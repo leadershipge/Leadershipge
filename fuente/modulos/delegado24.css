@@ -1,0 +1,77 @@
+/* delegado24 · portal de delegado de comité: ciudad → comité → directo a su labor (ver app/portales23.md) */
+.d24cg{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:20px}
+.d24cb{display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:14px;min-height:112px;padding:16px;border-radius:18px;background:var(--s1);border:1px solid var(--b);color:inherit;font:inherit;text-align:left;cursor:pointer;transition:border-color .15s,background .15s}
+.d24cb:hover{background:var(--s2);border-color:var(--bg2)}
+.d24cb:active{transform:scale(.98)}
+.d24cb:last-child:nth-child(odd){grid-column:1/-1;min-height:84px;flex-direction:row;align-items:center;justify-content:flex-start}
+.d24cb b{font-size:16px;font-weight:650;line-height:1.2}
+.d24ci{width:46px;height:46px;border-radius:14px;display:flex;align-items:center;justify-content:center;background:var(--gt,rgba(201,162,75,.12));color:var(--g3);flex:none}
+/* cabecera: ciudad · comité, evento y fecha */
+.d24h{margin:4px 0 14px}
+@media(max-width:640px){.d24h .d24k{display:none}.d24h h1{margin-top:2px}}
+.d24back{display:inline-flex;align-items:center;min-height:44px;color:var(--t2);text-decoration:none;font-size:15px;font-weight:500;margin:-6px 0 4px}
+.d24k{display:flex;align-items:center;gap:8px;font:600 12px/1.2 Inter,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:var(--g3)}
+.d24ki{display:inline-flex}
+.d24h h1{margin:8px 0 0;font-size:28px!important;line-height:1.15;letter-spacing:-.01em}
+.d24d{margin-top:6px;color:var(--t2);font-size:15px}
+.d24d b{color:var(--t1);font-weight:600}
+/* quién eres (opcional) */
+.d24id{display:flex;align-items:center;gap:8px;padding:0 2px;color:var(--t2);font-size:14px;margin:-4px 0 10px}
+.d24id b{color:var(--t1);font-weight:600}
+.d24lk{margin-left:auto;background:none;border:0;color:var(--g3);font:500 13px Inter,sans-serif;cursor:pointer;min-height:36px;padding:0 2px;white-space:nowrap}
+.d24ask{padding:16px;border-radius:18px;background:var(--s1);border:1px dashed var(--bg2,var(--b));margin:0 0 18px}
+.d24ah b{display:block;font-size:16px;font-weight:650}
+.d24ah span{color:var(--t2);font-size:13px}
+.d24ns{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.d24n{min-height:40px;padding:0 14px;border-radius:99px;border:1px solid var(--b);background:var(--s2);color:var(--t1);font:500 14px Inter,sans-serif;cursor:pointer}
+.d24n:hover{border-color:var(--g3)}
+.d24skip{display:block;margin-top:10px;background:none;border:0;color:var(--t2);font:500 14px Inter,sans-serif;cursor:pointer;min-height:40px;padding:0;text-decoration:underline;text-underline-offset:3px}
+/* tu labor hoy */
+.d24q{display:flex;align-items:center;gap:8px;font-size:15px!important;font-weight:600;color:var(--t2);margin:18px 0 10px;letter-spacing:0}
+.d24q.urg{color:var(--bad)}
+.d24t{display:flex;align-items:center;gap:8px;font-size:22px!important;font-weight:650;margin:8px 0 12px}
+.d24c{background:var(--s1);border-radius:18px;padding:14px 16px;margin:0 0 10px;border:1px solid transparent}
+.d24c.urg{border-color:rgba(229,72,77,.45)}
+.d24c h3{font-size:17px;line-height:1.25;font-weight:600;margin:4px 0 12px}
+.d24w{font-size:13px;color:var(--t3)}
+.d24w.v{color:var(--bad);font-weight:600}.d24w.w{color:var(--warn,#E5A33B);font-weight:600}.d24w.r{color:var(--g3)}
+.d24b{display:inline-flex;align-items:center;justify-content:center;width:100%;min-height:48px;border-radius:14px;border:0;background:var(--grad);color:var(--gink,#14110A);font:650 16px Inter,system-ui,sans-serif;cursor:pointer;text-decoration:none;padding:0 16px;text-align:center}
+.d24b.gh{background:var(--s3,#222227);color:var(--t1)}
+.d24b.sm{width:auto;min-height:44px;font-size:14px;flex:none;padding:0 14px}
+.d24b.on{opacity:.6}
+.d24ok{font-size:13px;color:var(--g3)}
+.d24all{display:flex;align-items:center;gap:10px;min-height:52px;padding:0 16px;border-radius:14px;background:var(--s1);color:var(--t1);text-decoration:none;font-weight:600;margin:4px 0 0}
+.d24all span:first-child{flex:1}
+.d24all svg{width:16px;height:16px;color:var(--t3)}
+.d24rev{color:var(--t3);font-size:13px;margin:10px 2px 0}
+/* la herramienta del comité */
+.d24tools{display:grid;gap:10px;margin-top:6px}
+.d24tool{display:flex;align-items:center;gap:14px;width:100%;min-height:76px;padding:14px 16px;border-radius:18px;background:var(--s1);border:1px solid var(--bg2,var(--b));color:var(--t1);text-decoration:none;font:inherit;text-align:left;cursor:pointer}
+.d24tool.pri{border-color:transparent;background:linear-gradient(var(--s1),var(--s1)) padding-box,var(--grad) border-box}
+.d24ti{width:46px;height:46px;border-radius:14px;display:flex;align-items:center;justify-content:center;background:var(--gt,rgba(201,162,75,.12));color:var(--g3);flex:none}
+.d24tool.pri .d24ti{background:var(--grad);color:var(--gink,#14110A)}
+.d24tt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.d24tt b{font-size:16px;font-weight:650}
+.d24tt span{font-size:13px;color:var(--t2);line-height:1.35}
+.d24tool>svg:last-child{width:16px;height:16px;color:var(--t3);flex:none}
+/* filas (ver todas, itinerario, minuto a minuto) */
+.d24list{display:grid;gap:8px}
+.d24r{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:14px;background:var(--s1);min-height:60px}
+.d24r.urg{box-shadow:inset 3px 0 0 var(--bad)}
+.d24rt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.d24rt b{font-weight:600;font-size:15px;line-height:1.3}
+.d24rt>span{font-size:13px;color:var(--t2)}
+.d24h12{flex:none;width:64px;font:600 13px Inter,sans-serif;color:var(--g3)}
+.d24dia{font:600 12px Inter,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--t3);margin:10px 2px 0}
+.d24ct{display:flex;align-items:center;gap:12px;padding:14px;border-radius:16px;background:var(--s1);flex-wrap:wrap}
+.d24ct .d24rt{min-width:140px}
+.d24fly{max-width:420px;margin:0 auto}
+.d24fly .fly{width:100%;height:auto;aspect-ratio:4/5;border-radius:16px;overflow:hidden}
+.d24fly canvas{width:100%;height:100%;display:block}
+.d24fb{display:grid;gap:10px;margin-top:16px}
+.d24aviso{margin-top:16px;padding:14px 16px;border-radius:14px;background:rgba(229,163,59,.12);color:var(--t1);display:flex;flex-direction:column;gap:4px}
+.d24aviso span{color:var(--t2);font-size:14px}
+.d24nota{color:var(--t3);font-size:13px;margin:12px 2px 0}
+.d24 .p23ess{margin-top:4px}
+.d24cbt{display:flex;gap:10px;flex-basis:100%}
+.d24cbt .d24b{flex:1}

@@ -1,0 +1,59 @@
+/* Sprint 4: boletería segura (boleta, escáner, panel de auditoría, venta manual) */
+.bolchk{display:flex;gap:10px;align-items:flex-start;font-size:13px;color:var(--t2);cursor:pointer;line-height:1.4}
+.bolchk input{width:18px;height:18px;margin:1px 0 0;flex:none;accent-color:var(--g5)}
+.bolback{display:flex;justify-content:flex-start;padding:12px max(5vw,16px);border-bottom:1px solid var(--b);background:var(--s1)}
+.bolw{padding:0 16px 40px}
+.pass.bol{margin-top:24px}
+.bolst{display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:6px 16px;border-radius:999px;font-weight:700;font-size:15px;margin:6px 0 14px}
+.bolst.ok{background:rgba(21,128,61,.12);color:#15803D}
+.bolst.par{background:rgba(217,119,6,.12);color:#B45309}
+.bolst.usa{background:rgba(217,119,6,.14);color:#B45309}
+.bolst.mal{background:rgba(220,38,38,.1);color:#B91C1C}
+.bolst.pen{background:var(--s2);color:var(--t2)}
+.bolqr{display:flex;justify-content:center;align-items:center;min-height:260px;padding:12px;background:#fff;border-radius:16px;margin:0 auto;max-width:290px;border:1px solid var(--b)}
+.bolqr img,.bolqr canvas{width:260px!important;height:260px!important;image-rendering:pixelated}
+.bolcod{font-size:20px;font-weight:600;margin-top:12px;letter-spacing:.04em}
+.bolfg{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;text-align:left;margin-top:16px;font-size:14px}
+.bolfg span{color:var(--t3)}.bolfg b{font-weight:600;overflow-wrap:anywhere}
+.bolintr{margin-top:14px;padding:8px 10px;border-radius:10px;border:1px dashed var(--bg2);color:var(--g7);font-size:13px;font-weight:600}
+/* panel en el evento */
+.bolp{margin-bottom:16px}
+.bolp .kpis{margin-bottom:14px}
+.bolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:8px}
+.bolaud{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:16px}
+.bolaud .eb{margin-bottom:8px}
+.bolli{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--b)}
+.regs .rg.anu{opacity:.55}.regs .rg.anu b{text-decoration:line-through}
+.bolci{display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+.bolact{display:flex;gap:10px}
+.bolact .lnk{background:none;border:0;padding:0;color:var(--g3);cursor:pointer;font-weight:600;text-decoration:underline;text-underline-offset:2px}
+.bolmed{display:flex;gap:8px;flex-wrap:wrap}
+.bolmed label{display:flex;align-items:center;gap:6px;padding:8px 12px;border:1px solid var(--b2);border-radius:10px;cursor:pointer;font-size:14px}
+.bolmed label:has(input:checked){border-color:var(--g5);background:rgba(184,145,63,.1)}
+/* escáner */
+.escw{max-width:560px;margin:0 auto;padding:12px 16px 40px;display:grid;gap:14px}
+.esch{display:flex;gap:10px;align-items:center}
+.escev{font-size:18px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.escst{font-size:14px;color:var(--t2);padding:10px 12px;border-radius:12px;background:var(--s1);border:1px solid var(--b)}
+.escst b{color:var(--t1);font-size:16px}
+.escon{color:#15803D;font-weight:600}.escoff{color:#B45309;font-weight:600}
+.esccam{position:relative;background:#111;border-radius:18px;overflow:hidden;aspect-ratio:1/1;display:grid;place-items:center}
+.esccam video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.esccam .escmsg{position:absolute;left:0;right:0;bottom:12px;text-align:center;color:#fff;font-size:13px;opacity:.85;padding:0 12px}
+.esccam .btn{position:relative;z-index:1;height:52px;font-size:16px}
+.escman input{flex:1;height:52px;font-size:18px;text-transform:uppercase;letter-spacing:.04em;border-radius:12px;border:1px solid var(--b2);padding:0 14px;background:var(--s1);color:var(--t1);min-width:0}
+.escman .btn{height:52px}
+.escman label{display:block;margin-bottom:6px;color:var(--t2)}
+.esctools{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.esctools input#escDisp{height:36px;border-radius:8px;border:1px solid var(--b2);padding:0 10px;margin-left:6px;width:130px;background:var(--s1);color:var(--t1)}
+.escres{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:24px;text-align:center;color:#fff}
+.escres.ok{background:#15803D}.escres.mal{background:#B91C1C}.escres.usa{background:#B45309}
+.escbig{font-size:clamp(44px,13vw,84px);font-weight:800;letter-spacing:.02em;line-height:1}
+.escn{font-size:24px;font-weight:700;max-width:520px}
+.escd{font-size:17px;opacity:.95;max-width:520px}
+.escsel{font-size:17px;display:flex;gap:10px;align-items:center}
+.escsel select{height:44px;font-size:18px;border-radius:10px;padding:0 10px}
+.escbtn{margin-top:14px;height:60px;min-width:min(320px,90vw);font-size:19px;background:#fff;color:#111;border-color:#fff}
+.escbtn2{height:48px;min-width:min(320px,90vw);color:#fff;border-color:rgba(255,255,255,.6);background:transparent}
+@media (max-width:640px){.bolaud{grid-template-columns:1fr}.bolci{align-items:stretch}.bolact{justify-content:flex-end}}
+.bolmed label input[type=radio]{width:18px!important;height:18px!important;min-height:0!important;padding:0!important;margin:0;flex:none;border-radius:50%;accent-color:var(--g5);background:none;box-shadow:none}

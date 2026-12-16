@@ -1,0 +1,41 @@
+# Leadership Las Américas · plataforma de las mesas
+
+Plataforma para que cada mesa de liderazgo (por ciudad) organice sus eventos con sus 7 comités: Oradores, Comunicaciones, Audiovisuales, Logística, Protocolo, Finanzas y Atención al orador.
+
+- **Entrada principal:** asistente de WhatsApp (cada rol trabaja desde el chat; hoy simulado en `#wa`).
+- **Registro y tableros:** 4 portales web: Administrativo ROYAL, Capitán de mesa, Capitán de comité, Delegado.
+- **Mapa de cómo está armada:** [`docs/arquitectura.html`](docs/arquitectura.html).
+
+## Qué hay en el repo
+
+| Carpeta | Qué es |
+|---|---|
+| `public/index.html` | La plataforma completa en un archivo (lo que publica Vercel). Hoy corre en **modo demostración** con datos de ejemplo. |
+| `fuente/` | Cómo se arma: `src27.html` (fuente sin logo), `modulos/` (un .js/.css por área) y `armado/` (scripts en Python que se aplicaron en orden, sprint por sprint). |
+| `pruebas/` | Pruebas automáticas con Playwright: evento completo solo por WhatsApp (94), simulación de operador (161), flujos (87), ROYAL (23), demostración (15). |
+| `supabase/migrations/` | Esquema de la base con seguridad por mesa (borrador, sin aplicar). |
+| `docs/` | Catálogo de WhatsApp para Meta (30 plantillas, 37 intenciones), notas de cada sprint y el mapa de arquitectura. |
+
+## Plan de paso a producción
+
+1. **Hecho:** código en GitHub y publicación automática en Vercel (`vercel.json` publica la carpeta `public`).
+2. **Base de datos:** aplicar `supabase/migrations/0001_base.sql`. Es una tabla de documentos con la misma forma que la base del prototipo y seguridad por mesa (RLS), para que el portal funcione sin reescribirse.
+3. **Conectar el portal:** el portal solo usa `collection(col).onSnapshot`, `doc(id).set/update/delete` y `batch()`. Se reemplaza esa capa por un adaptador de Supabase (con tiempo real) y se corren las mismas pruebas.
+4. **Login por celular:** Supabase Auth con código por SMS o WhatsApp; cada persona entra directo a su mesa y rol.
+5. **WhatsApp real:** función de Supabase como webhook de WhatsApp Cloud API, plantillas aprobadas por Meta y Claude Haiku para entender el texto libre (solo tareas de la mesa). Ver `docs/whatsapp-produccion.md`.
+6. **Fase 2:** boletería con QR firmado en el servidor, pasarela de pago (Wompi o Mercado Pago) y envío de la boleta al WhatsApp y al correo.
+
+## Reglas
+
+- Nunca subir claves: van en las variables de entorno de Vercel y en los secretos de Supabase.
+- La calificación de oradores (A/B/C) es interna: solo la ve el comité de Oradores de la mesa, el capitán y ROYAL.
+- Un capitán solo ve su mesa; solo ROYAL ve todas.
+
+## Correr las pruebas
+
+```bash
+npm install
+npm run pruebas
+```
+
+Las pruebas abren `fuente/src27.html` en Chromium en modo demostración con el reloj fijo (ver `pruebas/lib.js`); puede ser necesario ajustar las rutas de archivo al inicio de cada prueba.

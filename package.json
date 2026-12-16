@@ -1,0 +1,11 @@
+{
+  "name": "leadershipge",
+  "private": true,
+  "description": "Plataforma de las mesas de Leadership Las Américas",
+  "scripts": {
+    "pruebas": "node pruebas/wa27.js && node pruebas/sim.js && node pruebas/demo.js && node pruebas/royal.js && node pruebas/flows27.js"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.48.0"
+  }
+}

@@ -1,0 +1,95 @@
+/* portales23 · entrada a 4 portales y pantallas propias de cada uno (ver app/portales23.md) */
+.p23g .p23in{max-width:720px;margin:0 auto}
+.p23brand{display:flex;align-items:center;gap:12px;font:700 12px/1.35 Montserrat,Inter,sans-serif;letter-spacing:.18em}
+.p23brand img{width:44px;height:44px;border-radius:10px}
+.p23brand em{font-style:normal;color:var(--g5)}
+.p23g h1{margin:32px 0 0;font-size:34px!important;line-height:1.1;letter-spacing:-.01em}
+.p23sub{color:var(--t2);margin:8px 0 0;font-size:15px}
+.p23cards{display:grid;gap:12px;margin-top:28px}
+@media(min-width:760px){.p23cards{grid-template-columns:1fr 1fr}.p23card.p23-royal{grid-column:1/-1}}
+.p23card{display:flex;align-items:center;gap:16px;width:100%;padding:20px 18px;border-radius:20px;background:var(--s1);border:1px solid var(--b);color:inherit;text-align:left;cursor:pointer;font:inherit;min-height:104px;transition:border-color .15s,background .15s}
+.p23card:hover{background:var(--s2);border-color:var(--bg2)}
+.p23card:active{transform:scale(.99)}
+.p23ic{width:52px;height:52px;flex:none;border-radius:16px;display:flex;align-items:center;justify-content:center;background:var(--gt,rgba(201,162,75,.12));color:var(--g3)}
+.p23ct{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.p23ct b{font-size:18px;font-weight:650;line-height:1.2}
+.p23ct>span:last-child{color:var(--t2);font-size:14px;line-height:1.35}
+.p23k{font:600 11px/1.2 Inter,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--t3)}
+/* ROYAL: la tarjeta premium (dorada) */
+.p23card.p23-royal{position:relative;overflow:hidden;min-height:132px;padding:24px 20px;border:1px solid transparent;
+ background:linear-gradient(var(--s1),var(--s1)) padding-box,linear-gradient(135deg,#F0D795,#C9A24B 45%,#7A5A1E 75%,#E2C27A) border-box;
+ box-shadow:0 10px 40px -12px rgba(201,162,75,.45)}
+.p23card.p23-royal:before{content:"";position:absolute;inset:0;background:radial-gradient(120% 140% at 0% 0%,rgba(201,162,75,.28),transparent 55%);pointer-events:none}
+.p23card.p23-royal>*{position:relative}
+.p23card.p23-royal .p23ic{background:var(--grad);color:var(--gink,#14110A);width:58px;height:58px;box-shadow:0 0 24px rgba(201,162,75,.45)}
+.p23card.p23-royal b{font-size:21px;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.p23card.p23-royal .p23k{color:var(--g3)}
+.p23pub{display:inline-flex;align-items:center;gap:6px;margin-top:22px;color:var(--t2);text-decoration:none;font-size:14px;min-height:44px}
+.p23pub svg{width:14px;height:14px}
+.p23foot{color:var(--t3);font-size:12px;margin-top:24px;line-height:1.5;border-top:1px solid var(--b);padding-top:16px}
+/* pasos de la entrada */
+.p23top{display:flex;align-items:center;gap:10px;margin-top:28px;flex-wrap:wrap}
+.p23back{background:none;border:0;color:var(--t2);font:500 15px Inter,sans-serif;padding:10px 0;min-height:44px;cursor:pointer}
+.p23back:hover{color:var(--t1)}
+.p23chip{margin-left:auto;display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:99px;background:var(--s2);color:var(--t2);font-size:13px;font-weight:600}
+.p23chip.p23-royal{background:var(--gt2,rgba(201,162,75,.2));color:var(--g3)}
+.p23step{margin-top:18px;font:600 11px/1 Inter,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--g3)}
+.p23g .p23step+h1{margin-top:8px}
+.p23q{margin-top:20px;max-width:none}
+.p23q input{height:52px;font-size:16px;border-radius:14px}
+.p23list{display:grid;gap:10px;margin-top:16px}
+.p23who{display:flex;align-items:center;gap:14px;width:100%;padding:14px 16px;border-radius:16px;background:var(--s1);border:1px solid var(--b);color:inherit;text-align:left;font:inherit;cursor:pointer;min-height:72px}
+.p23who:hover{background:var(--s2);border-color:var(--bg2)}
+.p23who .av{width:44px;height:44px;flex:none}
+.p23wt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.p23wt b{font-weight:600;font-size:16px}
+.p23wt span{color:var(--t2);font-size:13px}
+/* barra inferior del delegado: 3 pestañas */
+.tabbar.p23-3 a{flex:1}
+.p23mfoot{color:var(--t3);font-size:12px;margin:14px 4px 4px;line-height:1.45}
+/* delegado: mis tareas y evento esencial */
+.p23mis{text-decoration:none;margin-top:16px}
+.p23mis .s22n{margin-left:auto;background:var(--s3);border-radius:99px;padding:1px 8px;color:var(--t2);font-size:13px}
+.p23t .s22r .s22rt span{white-space:normal}
+.p23sem{display:flex;align-items:center;gap:8px;margin:-8px 0 16px;padding:10px 14px;border-radius:14px;background:var(--gt,rgba(201,162,75,.12));color:var(--g3);font-size:14px;font-weight:600}
+.p23ess{background:var(--s1);border-radius:18px;overflow:hidden}
+.p23row{display:flex;flex-direction:column;gap:3px;padding:16px 18px;border-top:1px solid var(--b)}
+.p23row:first-child{border-top:0}
+.p23row b{font-size:18px;font-weight:600}
+.p23l{font:600 11px/1.2 Inter,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--t3)}
+.p23s{color:var(--t2);font-size:14px}
+.p23row .s22lk{align-self:flex-start;padding:6px 0;min-height:36px;color:var(--g3)}
+.p23av .av{width:40px;height:40px}
+/* ROYAL: mesas y ajustes */
+.p23m{max-width:1180px}
+.p23mg{display:grid;gap:12px;margin-top:20px}
+@media(min-width:760px){.p23mg{grid-template-columns:repeat(auto-fill,minmax(320px,1fr))}}
+.p23mc{display:flex;flex-direction:column;gap:14px;padding:16px 18px;border-radius:18px;background:var(--s1);border:1px solid var(--b);color:inherit;text-align:left;font:inherit;cursor:pointer}
+.p23mc:hover{border-color:var(--bg2);background:var(--s2)}
+.p23mh{display:flex;align-items:center;gap:12px}
+.p23mn{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.p23mn b{font-size:16px;font-weight:600}
+.p23mn>span{color:var(--t2);font-size:13px}
+.p23ms{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:10px;border-top:1px solid var(--b);padding-top:12px}
+.p23ms>span{display:flex;flex-direction:column;gap:2px;min-width:0}
+.p23ms b{font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.p23ms small{color:var(--t3);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.p23ms b small{color:var(--t3);font-weight:500}
+.p23aj{max-width:640px}
+.p23aj h1{margin-bottom:8px}
+/* capitán de mesa: organigrama compacto arriba de Equipo; repetir en Eventos */
+.p23org{margin:14px 0 4px}
+.p23org .s22org{margin:0}
+.p23rep{margin-left:6px}
+/* capitán de comité: delegado de la semana */
+.p23dls{background:var(--s1);border-radius:18px;padding:16px 18px;margin:16px 0;display:flex;flex-direction:column;gap:12px}
+.p23dlh{display:flex;align-items:center;gap:12px}
+.p23dlh>span{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.p23dlh b{font-weight:600}
+/* modo demostración: qué portal está en uso */
+.p23dm{display:flex;align-items:center;gap:8px;margin:8px 0 10px;padding:8px 12px;border-radius:12px;background:var(--gt,rgba(201,162,75,.12));color:var(--g3);font-size:13px}
+.p23dm b{color:var(--t1);font-weight:600}
+/* barra lateral: etiqueta del portal arriba */
+body.p23 #swBtn.plock{cursor:default}
+.p23mis>span:first-child{flex:1}
+.p23mis>span.s22n{flex:0 0 auto;margin-left:auto}

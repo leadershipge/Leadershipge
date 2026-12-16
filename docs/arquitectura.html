@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cómo está armada la plataforma</title>
+<meta name="claude:search" content="Mapa técnico de una plataforma de eventos por mesas y comités: cómo está organizado el código, cómo fluyen los datos entre portales y el asistente de WhatsApp, y el plan para pasarla a GitHub, Supabase y WhatsApp real. Diagramas de arquitectura en negro y dorado con fases del evento y tabla de módulos.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0b0b0c;--p:#151517;--p2:#1d1d20;--ink:#f3efe6;--mu:#a9a49a;--g:#d4af37;--g2:#8a7124;--ln:#2c2b29;--ok:#25d366}
+:root[data-theme=light]{color-scheme:light;--bg:#faf8f3;--p:#fff;--p2:#f1ede3;--ink:#17150f;--mu:#5f5a50;--g:#9a7a12;--g2:#c9a73e;--ln:#ddd6c6;--ok:#128c4a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+main{max-width:1240px;margin:0 auto;padding:0 20px 60px}
+h1{font-size:clamp(32px,5vw,50px);line-height:1.05;font-weight:800;margin:28px 0 10px}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.1;margin:56px 0 8px}
+h3{margin:0 0 6px;font-size:18px}
+p{max-width:70ch}
+.lead{color:var(--mu);font-size:18px}
+nav{display:flex;gap:8px;overflow-x:auto;padding:12px 0;border-bottom:1px solid var(--ln)}
+nav a{flex:none;color:var(--ink);text-decoration:none;padding:8px 14px;border:1px solid var(--ln);border-radius:99px;font-size:14px}
+nav a:hover{border-color:var(--g)}
+figure{margin:18px 0;background:var(--p);border:1px solid var(--ln);border-radius:16px;padding:16px}
+figcaption{color:var(--mu);font-size:14px;margin-top:10px}
+svg{width:100%;height:auto;display:block;color:var(--ink)}
+.box{fill:var(--p2);stroke:var(--ln);stroke-width:1.5}
+.gold{fill:none;stroke:var(--g);stroke-width:2}
+.goldf{fill:var(--g)}
+.t{font:600 14px Inter,sans-serif;fill:currentColor}
+.s{font:13px Inter,sans-serif;fill:var(--mu)}
+.a{stroke:currentColor;stroke-width:1.6;fill:none}
+.ag{stroke:var(--g);stroke-width:2;fill:none}
+.wa{stroke:var(--ok);stroke-width:2;fill:none}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:14px;margin-top:16px}
+.card{background:var(--p);border:1px solid var(--ln);border-radius:14px;padding:16px}
+.card p{margin:0;color:var(--mu);font-size:15px}
+.tag{display:inline-block;font-size:13px;color:var(--g);font-weight:600;margin-bottom:4px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--ln);vertical-align:top}
+th{color:var(--mu);font-weight:600}
+td:first-child{font-weight:600;white-space:nowrap}
+.n{text-align:right;font-variant-numeric:tabular-nums}
+.steps{counter-reset:s;list-style:none;padding:0;display:grid;gap:10px}
+.steps li{counter-increment:s;background:var(--p);border:1px solid var(--ln);border-radius:12px;padding:14px 14px 14px 58px;position:relative}
+.steps li::before{content:counter(s);position:absolute;left:14px;top:12px;width:30px;height:30px;border-radius:50%;background:var(--g);color:#111;font-weight:800;display:grid;place-items:center}
+.steps b{display:block}
+.steps span{color:var(--mu);font-size:15px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chips span{font-size:13px;padding:4px 10px;border-radius:99px;background:var(--p2);border:1px solid var(--ln)}
+.scroll{overflow-x:auto}
+.malla{table-layout:fixed;border-collapse:separate;border-spacing:3px;font-size:13px;min-width:820px}
+.malla th,.malla td{border:0;padding:6px 6px;text-align:center;white-space:nowrap}
+.malla td:first-child,.malla th:first-child{width:180px;white-space:normal;text-align:left;font-weight:600;background:none}
+.malla td{background:var(--p2);border-radius:6px}
+.w1{box-shadow:inset 0 3px 0 #d4af37}.w2{box-shadow:inset 0 3px 0 #2bb3a3}.w3{box-shadow:inset 0 3px 0 #5b8def}.w4{box-shadow:inset 0 3px 0 #c06ad8}
+.malla .cy{color:var(--g);font-weight:700}
+.malla .sup{display:block;color:var(--mu);font-size:12px}
+.foot{color:var(--mu);font-size:14px;margin-top:40px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;white-space:normal}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mu)}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<main>
+<h1>Cómo está armada la plataforma de las mesas</h1>
+<p class="lead">Hoy es un prototipo completo que funciona en un solo archivo. El siguiente paso es pasarlo a GitHub, crear la base de datos en Supabase y conectar WhatsApp real. Esta página muestra las tres cosas: cómo fluye el trabajo, cómo está escrito el código y cómo se conecta en producción.</p>
+<nav class="scroll">
+<a href="#flujo">1. Flujo del trabajo</a><a href="#areas">Tres áreas clave</a><a href="#malla">Malla de meses</a><a href="#codigo">2. Cómo está el código</a><a href="#datos">3. Datos</a><a href="#produccion">4. Producción</a><a href="#pasos">5. Pasos con Daniel</a>
+</nav>
+
+<h2 id="flujo">1. Quién usa qué, y adónde va cada acción</h2>
+<p>Todos trabajan sobre los mismos datos. La entrada principal es el asistente de WhatsApp; los 4 portales web son el registro y el tablero.</p>
+<figure>
+<svg viewBox="0 0 1000 470" role="img" aria-label="Las personas entran por WhatsApp o por uno de los 4 portales; ambos leen y escriben en la misma base de datos.">
+<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker>
+<marker id="arg" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#d4af37"/></marker>
+<marker id="arw" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#25d366"/></marker></defs>
+<text x="20" y="30" class="s">PERSONAS</text>
+<g>
+<rect x="20" y="45" width="210" height="52" rx="10" class="box"/><text x="36" y="70" class="t">Administrativo ROYAL</text><text x="36" y="88" class="s">ve todas las mesas</text>
+<rect x="20" y="107" width="210" height="52" rx="10" class="box"/><text x="36" y="132" class="t">Capitán de mesa</text><text x="36" y="150" class="s">crea eventos, aprueba</text>
+<rect x="20" y="169" width="210" height="52" rx="10" class="box"/><text x="36" y="194" class="t">Capitán de comité</text><text x="36" y="212" class="s">7 comités</text>
+<rect x="20" y="231" width="210" height="52" rx="10" class="box"/><text x="36" y="256" class="t">Delegado de comité</text><text x="36" y="274" class="s">rota por evento</text>
+<rect x="20" y="293" width="210" height="52" rx="10" class="box"/><text x="36" y="318" class="t">Orador</text><text x="36" y="336" class="s">un mensaje al día</text>
+<rect x="20" y="355" width="210" height="52" rx="10" class="box"/><text x="36" y="380" class="t">Público</text><text x="36" y="398" class="s">compra boleta</text>
+</g>
+<text x="330" y="30" class="s">ENTRADAS</text>
+<rect x="330" y="60" width="240" height="120" rx="14" class="box"/><rect x="330" y="60" width="240" height="120" rx="14" style="fill:none;stroke:#25d366;stroke-width:2"/>
+<text x="348" y="90" class="t">Asistente de WhatsApp</text><text x="348" y="112" class="s">menús, botones y texto libre</text><text x="348" y="132" class="s">identidad = número de celular</text><text x="348" y="152" class="s">la entrada principal</text>
+<rect x="330" y="205" width="240" height="100" rx="14" class="box"/>
+<text x="348" y="235" class="t">4 portales web</text><text x="348" y="257" class="s">registro, tableros, semáforo</text><text x="348" y="277" class="s">celular primero</text>
+<rect x="330" y="330" width="240" height="80" rx="14" class="box"/>
+<text x="348" y="360" class="t">Páginas públicas</text><text x="348" y="382" class="s">cartelera, evento, boleta QR</text>
+<path d="M230 71H280V100H326" class="wa" marker-end="url(#arw)"/>
+<path d="M230 133H280V120H326" class="wa"/><path d="M230 195H280V130H326" class="wa"/><path d="M230 257H280V140H326" class="wa"/><path d="M230 319H280V150H326" class="wa"/>
+<path d="M230 71H300V255H326" class="a" marker-end="url(#ar)" opacity=".55"/>
+<path d="M230 381H326" class="a" marker-end="url(#ar)"/>
+<text x="250" y="52" class="s" fill="#25d366">por chat</text>
+<rect x="680" y="150" width="290" height="170" rx="16" class="box"/><rect x="680" y="150" width="290" height="170" rx="16" class="gold"/>
+<text x="700" y="185" class="t">Base de datos compartida</text>
+<text x="700" y="210" class="s">mesas · personas · eventos</text><text x="700" y="230" class="s">tareas · boletas · gastos · caja</text><text x="700" y="250" class="s">oradores · calificaciones</text><text x="700" y="270" class="s">mensajes · acciones por WhatsApp</text>
+<text x="700" y="300" class="s">hoy: base del prototipo · luego: Supabase</text>
+<path d="M570 120H620V200H676" class="ag" marker-end="url(#arg)"/><text x="582" y="112" class="s">escribe</text>
+<path d="M570 255H676" class="ag" marker-end="url(#arg)"/><text x="590" y="247" class="s">lee y escribe</text>
+<path d="M570 370H620V290H676" class="ag" marker-end="url(#arg)"/><text x="582" y="390" class="s">solo lo publicado</text>
+<path d="M825 150V40H450V56" class="a" marker-end="url(#ar)" stroke-dasharray="5 4"/><text x="560" y="33" class="s">avisos y recordatorios automáticos</text>
+</svg>
+<figcaption>Lo que alguien hace por WhatsApp (marcar una tarea, registrar una venta) aparece de inmediato en el portal, marcado como "Hecho por WhatsApp". El motor de avisos escribe solo a quien tiene algo pendiente.</figcaption>
+</figure>
+
+<h3 style="margin-top:28px">Un evento pasa por 5 fases</h3>
+<figure>
+<svg viewBox="0 0 1000 150" role="img" aria-label="Un evento pasa por Planeación, Producción, Venta, Día del evento y Cierre; cada fase tiene una puerta de aprobación.">
+<g>
+<rect x="10" y="30" width="170" height="80" rx="12" class="box"/><text x="26" y="62" class="t">1 · Planeación</text><text x="26" y="84" class="s">capitán crea, Finanzas</text><text x="26" y="100" class="s">aprueba presupuesto</text>
+<rect x="210" y="30" width="170" height="80" rx="12" class="box"/><text x="226" y="62" class="t">2 · Producción</text><text x="226" y="84" class="s">orador confirmado,</text><text x="226" y="100" class="s">flyer, tareas por comité</text>
+<rect x="410" y="30" width="170" height="80" rx="12" class="box"/><text x="426" y="62" class="t">3 · Venta</text><text x="426" y="84" class="s">boleta con QR firmado,</text><text x="426" y="100" class="s">efectivo, Nequi, Daviplata</text>
+<rect x="610" y="30" width="170" height="80" rx="12" class="box"/><text x="626" y="62" class="t">4 · Día del evento</text><text x="626" y="84" class="s">check-in con escáner,</text><text x="626" y="100" class="s">minuto a minuto</text>
+<rect x="810" y="30" width="170" height="80" rx="12" class="box"/><rect x="810" y="30" width="170" height="80" rx="12" class="gold"/><text x="826" y="62" class="t">5 · Cierre</text><text x="826" y="84" class="s">caja, informe, encuesta,</text><text x="826" y="100" class="s">calificación del orador</text>
+</g>
+<g class="a" marker-end="url(#ar)"><path d="M182 70H206"/><path d="M382 70H406"/><path d="M582 70H606"/><path d="M782 70H806"/></g>
+<text x="210" y="134" class="s">No se publica nada sin orador confirmado · cada comité ve su ritmo: Listo, A ritmo, Atrasado</text>
+</svg>
+</figure>
+
+<h2 id="areas">Tres áreas clave</h2>
+<p>Además del flujo del evento, la plataforma tiene tres áreas que alimentan todo lo demás. El registro de oradores, los flyers, el informe, la encuesta del público y los compromisos ya están en el prototipo; el test por comité y la recopilación del asistente se terminan al construir.</p>
+<figure>
+<svg viewBox="0 0 1000 300" role="img" aria-label="Después del evento la mesa se reúne, responde un test, el asistente junta las respuestas y propone mejoras que entran al siguiente evento.">
+<text x="20" y="28" class="s">CICLO DE MEJORA DESPUÉS DE CADA EVENTO</text>
+<rect x="20" y="50" width="170" height="96" rx="12" class="box"/><text x="36" y="80" class="t">Evento termina</text><text x="36" y="102" class="s">caja cerrada y</text><text x="36" y="122" class="s">asistencia contada</text>
+<rect x="225" y="50" width="170" height="96" rx="12" class="box"/><text x="241" y="80" class="t">Reunión de mesa</text><text x="241" y="102" class="s">informe automático</text><text x="241" y="122" class="s">con los números</text>
+<rect x="430" y="50" width="170" height="96" rx="12" class="box"/><text x="446" y="80" class="t">Test post evento</text><text x="446" y="102" class="s">cada comité responde</text><text x="446" y="122" class="s">por WhatsApp o web</text>
+<rect x="635" y="50" width="170" height="96" rx="12" class="box"/><rect x="635" y="50" width="170" height="96" rx="12" class="gold"/><text x="651" y="80" class="t">Asistente recopila</text><text x="651" y="102" class="s">patrones entre eventos</text><text x="651" y="122" class="s">y entre mesas</text>
+<rect x="840" y="50" width="145" height="96" rx="12" class="box"/><text x="856" y="80" class="t">Compromisos</text><text x="856" y="102" class="s">con responsable</text><text x="856" y="122" class="s">y fecha</text>
+<g class="a" marker-end="url(#ar)"><path d="M192 98H221"/><path d="M397 98H426"/><path d="M602 98H631"/><path d="M807 98H836"/></g>
+<path d="M912 148V200H105V152" class="ag" marker-end="url(#arg)"/><text x="330" y="222" class="s">las mejoras entran al siguiente evento: tareas nuevas, alertas y referencias de costo</text>
+<text x="20" y="268" class="s">El público también responde una encuesta corta por link; el nivel del orador lo pone el comité de Oradores y no lo ve nadie más.</text>
+</svg>
+</figure>
+<div class="grid">
+<div class="card"><span class="tag">Base de oradores y líderes</span><p>Cada Diamante, Platino y Oro llena su ficha por un link: foto profesional, ciudad y país, rango, edificación (su historia), perfil, temas, producto favorito, redes, WhatsApp y autorización de imagen. Es la fuente de fotos de los flyers y de la malla de oradores.</p></div>
+<div class="card"><span class="tag">Creación gráfica de eventos</span><p>Un formato base por tipo de evento (Super Meeting, Academia, Seminario). Se elige el orador del banco y el flyer se arma solo con foto, fecha, hora con AM/PM, ciudad y lugar. Comunicaciones lo aprueba y se comparte; si cambia el orador, el flyer viejo se retira. Videos con HyperFrames o Remotion.</p></div>
+<div class="card"><span class="tag">Test post evento</span><p>Preguntas a la mesa por comité: qué salió bien, qué falló, qué faltó y qué cambiarían. El asistente junta las respuestas de todos los eventos, detecta lo que se repite y lo convierte en compromisos y mejoras de la plataforma.</p></div>
+</div>
+<h2 id="malla">Malla de varios meses: oradores y delegados</h2>
+<p>Las mesas planean varios meses adelante. La propuesta es una sola malla por mesa, organizada por <b>ciclo de Gano Excel</b> y por <b>semana</b>, con un color fijo por semana del ciclo que toda la mesa reconoce en el portal y en WhatsApp.</p>
+<div class="grid">
+<div class="card"><span class="tag">Qué es una semana</span><p>Propuesta: lunes a domingo, numerada dentro del ciclo (S1, S2, S3, S4). Es la unidad de trabajo: un delegado por comité queda a cargo de todos los eventos de su semana, desde la preparación del lunes hasta el cierre.</p></div>
+<div class="card"><span class="tag">Qué es un ciclo</span><p>El ciclo de la compañía, con sus fechas de inicio y fin cargadas en la plataforma una vez al año. La malla se arma por ciclos completos y se ve de 3 en 3.</p></div>
+<div class="card"><span class="tag">Colores</span><p>Un color por número de semana (S1 dorado, S2 turquesa, S3 azul, S4 violeta), el mismo en todas las mesas. El asistente le escribe al delegado: "Esta es tu semana dorada".</p></div>
+</div>
+<figure>
+<div class="scroll"><table class="malla">
+<thead><tr><th></th><th colspan="4" class="cy">Ciclo 1</th><th colspan="4" class="cy">Ciclo 2</th><th colspan="2" class="cy">Ciclo 3 …</th></tr>
+<tr><th></th><th class="w1">S1</th><th class="w2">S2</th><th class="w3">S3</th><th class="w4">S4</th><th class="w1">S1</th><th class="w2">S2</th><th class="w3">S3</th><th class="w4">S4</th><th class="w1">S1</th><th class="w2">S2</th></tr></thead>
+<tbody id="malla-b"></tbody></table></div>
+<figcaption>Ejemplo con nombres inventados. Arriba los eventos con orador titular y, debajo, el suplente; abajo el delegado de cada comité por semana. Un espacio vacío es una alerta: falta asignar.</figcaption>
+</figure>
+<h3>Reglas que la plataforma cuida sola</h3>
+<ol class="steps">
+<li><b>Se planea con 3 ciclos de anticipación</b><span>El capitán ve en rojo las semanas sin orador o sin delegado. El ciclo que empieza se "congela" y los cambios quedan registrados.</span></li>
+<li><b>Orador con titular y suplente</b><span>Nada se publica sin confirmación del titular. El mismo orador no repite en la misma mesa antes de 4 semanas, y su nivel A/B/C ayuda a elegir para eventos grandes.</span></li>
+<li><b>Rotación justa de delegados</b><span>Nadie queda dos semanas seguidas, y la plataforma reparte por igual entre los integrantes del comité. Si alguien dice "no puedo", propone a quien tiene menos turnos.</span></li>
+<li><b>Aviso por WhatsApp</b><span>El viernes antes, cada delegado recibe "tu semana empieza el lunes" con sus tareas; el orador recibe su fecha y la del suplente.</span></li>
+<li><b>Crear eventos desde la malla</b><span>Al confirmar la malla, los eventos recurrentes (Academia, Open) se crean solos para todo el ciclo, con sus tareas y su flyer en borrador.</span></li>
+</ol>
+<h2 id="codigo">2. Cómo está escrito el código hoy</h2>
+<p>Es JavaScript simple, sin frameworks. Cada parte de la plataforma está en su propio archivo (un módulo), y un script en Python los une en un solo HTML que se publica.</p>
+<figure>
+<svg viewBox="0 0 1000 250" role="img" aria-label="Los módulos fuente pasan por scripts de armado que producen un solo HTML, el cual se publica como prototipo.">
+<rect x="10" y="20" width="300" height="210" rx="14" class="box"/>
+<text x="28" y="48" class="t">Módulos fuente (.js + .css)</text>
+<text x="28" y="74" class="s">ficha · líderes · flyers · boletería</text>
+<text x="28" y="96" class="s">lugares y gastos · whatsapp · visita</text>
+<text x="28" y="118" class="s">diseño · portales · delegado · royal</text>
+<text x="28" y="140" class="s">arreglos · whatsapp27 (todo por chat)</text>
+<text x="28" y="172" class="s">≈ 6.000 líneas en 20 módulos</text>
+<text x="28" y="194" class="s">+ base src13 (núcleo, rutas, datos)</text>
+<rect x="370" y="60" width="230" height="130" rx="14" class="box"/>
+<text x="388" y="92" class="t">Scripts de armado</text><text x="388" y="116" class="s">Python, uno por sprint</text><text x="388" y="138" class="s">src26 + módulo → src27</text><text x="388" y="160" class="s">se aplican en orden</text>
+<rect x="660" y="60" width="150" height="130" rx="14" class="box"/><rect x="660" y="60" width="150" height="130" rx="14" class="gold"/>
+<text x="678" y="92" class="t">src27.html</text><text x="678" y="116" class="s">un solo archivo</text><text x="678" y="138" class="s">≈ 8.000 líneas</text><text x="678" y="160" class="s">+ logo incrustado</text>
+<rect x="860" y="60" width="130" height="130" rx="14" class="box"/>
+<text x="876" y="92" class="t">Prototipo</text><text x="876" y="116" class="s">publicado en</text><text x="876" y="138" class="s">Claude con base</text><text x="876" y="160" class="s">compartida</text>
+<g class="a" marker-end="url(#ar)"><path d="M312 125H366"/><path d="M602 125H656"/><path d="M812 125H856"/></g>
+</svg>
+<figcaption>Para GitHub esto se reorganiza: cada módulo pasa a ser una carpeta del proyecto y el "armado" lo hace una herramienta estándar (Vite), en vez de los scripts por sprint.</figcaption>
+</figure>
+<div class="scroll">
+<table class="stack">
+<thead><tr><th>Módulo</th><th>Qué hace</th><th class="n">Líneas</th></tr></thead>
+<tbody id="mods"></tbody>
+</table>
+</div>
+<p class="foot" style="margin-top:8px">Pruebas automáticas que pasan hoy: evento completo solo por WhatsApp 94/94, simulación de operador 161/161, flujos 87/87, portal ROYAL 23/23, demostración 15/15.</p>
+
+<h2 id="datos">3. Qué se guarda</h2>
+<p>Hoy son colecciones de documentos en la base del prototipo. En Supabase cada una pasa a ser una tabla, y cada fila lleva su <b>mesa</b> para que un capitán solo vea lo suyo.</p>
+<div class="grid" id="datos-g"></div>
+
+<h2 id="produccion">4. Cómo queda conectado en producción</h2>
+<p>El mismo código del portal, servido desde GitHub. Supabase guarda los datos y corre las funciones seguras. WhatsApp entra por un webhook y Claude entiende el texto libre, limitado a las tareas de la mesa.</p>
+<figure>
+<svg viewBox="0 0 1000 420" role="img" aria-label="En producción, GitHub publica el portal en un hosting; WhatsApp Cloud API llama a funciones de Supabase, que usan Claude Haiku y la base de datos con seguridad por mesa.">
+<rect x="20" y="30" width="200" height="90" rx="14" class="box"/><text x="38" y="62" class="t">GitHub</text><text x="38" y="84" class="s">repo leadership-americas</text><text x="38" y="104" class="s">código + historial</text>
+<rect x="20" y="170" width="200" height="90" rx="14" class="box"/><text x="38" y="202" class="t">Hosting web</text><text x="38" y="224" class="s">Vercel o Netlify</text><text x="38" y="244" class="s">portales + páginas públicas</text>
+<path d="M120 122V166" class="a" marker-end="url(#ar)"/><text x="130" y="150" class="s">publica solo</text>
+<rect x="20" y="310" width="200" height="80" rx="14" class="box"/><rect x="20" y="310" width="200" height="80" rx="14" style="fill:none;stroke:#25d366;stroke-width:2"/><text x="38" y="342" class="t">WhatsApp Cloud API</text><text x="38" y="364" class="s">número de Meta verificado</text>
+<rect x="330" y="60" width="380" height="320" rx="18" class="box"/><rect x="330" y="60" width="380" height="320" rx="18" class="gold"/>
+<text x="350" y="92" class="t">Supabase</text>
+<rect x="350" y="108" width="340" height="88" rx="10" style="fill:var(--bg);stroke:var(--ln)"/><text x="366" y="134" class="t">Base Postgres</text><text x="366" y="156" class="s">tablas por colección · seguridad por mesa</text><text x="366" y="176" class="s">(RLS: cada capitán ve solo su mesa)</text>
+<rect x="350" y="206" width="340" height="104" rx="10" style="fill:var(--bg);stroke:var(--ln)"/><text x="366" y="232" class="t">Funciones (Edge Functions)</text><text x="366" y="254" class="s">webhook de WhatsApp · avisos</text><text x="366" y="274" class="s">fase 2: QR firmado y pagos</text>
+<rect x="350" y="320" width="160" height="46" rx="10" style="fill:var(--bg);stroke:var(--ln)"/><text x="366" y="348" class="t">Login por celular</text>
+<rect x="530" y="320" width="160" height="46" rx="10" style="fill:var(--bg);stroke:var(--ln)"/><text x="546" y="348" class="t">Fotos (Storage)</text>
+<path d="M222 215H346V160" class="ag" marker-end="url(#arg)"/><text x="232" y="207" class="s">lee y escribe</text>
+<path d="M222 340H300V260H346" class="wa" marker-end="url(#arw)"/><text x="236" y="332" class="s">entra</text>
+<path d="M346 280H280V360H224" class="wa" marker-end="url(#arw)"/><text x="236" y="378" class="s">responde</text>
+<rect x="790" y="200" width="190" height="110" rx="14" class="box"/><text x="808" y="232" class="t">Claude Haiku</text><text x="808" y="254" class="s">entiende texto libre</text><text x="808" y="274" class="s">solo tareas de la mesa</text><text x="808" y="294" class="s">sin datos de otros</text>
+<path d="M712 255H786" class="a" marker-end="url(#ar)"/><text x="722" y="244" class="s">interpreta</text>
+<rect x="790" y="60" width="190" height="100" rx="14" class="box"/><text x="808" y="92" class="t">Correo</text><text x="808" y="114" class="s">boleta con QR</text><text x="808" y="134" class="s">(fase 2)</text>
+<path d="M712 150H750V110H786" class="a" marker-end="url(#ar)"/>
+</svg>
+<figcaption>Lo secreto (la llave que firma los QR, las claves de WhatsApp y de pagos) vive solo en las funciones de Supabase, nunca en el navegador. Esa es la diferencia de seguridad más grande frente al prototipo.</figcaption>
+</figure>
+<div class="grid">
+<div class="card"><span class="tag">Ya listo para pasar</span><p>Todas las pantallas, los 4 portales, el flujo de 5 fases, el simulador de WhatsApp y el catálogo de 30 plantillas y 37 intenciones.</p></div>
+<div class="card"><span class="tag">Se construye al pasar</span><p>Login real por celular, seguridad por mesa en la base, envío real por WhatsApp. En fase 2: firma de QR en el servidor y cobro en línea.</p></div>
+<div class="card"><span class="tag">Lo que decide Hernán</span><p>Plan de Supabase (Pro US$25/mes o pausar un proyecto), número de WhatsApp de Meta, pasarela de pago.</p></div>
+</div>
+
+<h2 id="pasos">5. Pasos para subirlo con Daniel</h2>
+<ol class="steps">
+<li><b>Crear el repo privado en GitHub</b><span>Nombre sugerido leadership-americas. Dar acceso a Claude instalando su app en el repo.</span></li>
+<li><b>Subir el código ordenado por módulos</b><span>Claude separa src27 en carpetas (portales, whatsapp, boletería, flyers…) con Vite y las pruebas automáticas.</span></li>
+<li><b>Crear el proyecto en Supabase</b><span>Tablas, seguridad por mesa y login por celular. Se cargan datos de ejemplo primero.</span></li>
+<li><b>Cambiar la base del prototipo por Supabase</b><span>Se reemplaza la capa de datos del prototipo por Supabase y se valida con los mismos 5 juegos de pruebas automáticas.</span></li>
+<li><b>Publicar el portal</b><span>Conectar el repo a Vercel o Netlify: cada cambio aprobado se publica solo.</span></li>
+<li><b>Conectar WhatsApp real</b><span>Verificar el negocio en Meta, registrar el número, aprobar plantillas y activar el webhook. Primero con una mesa piloto.</span></li>
+</ol>
+<h3 style="margin-top:28px">Qué entra en cada fase</h3>
+<div class="grid">
+<div class="card"><span class="tag">Fase 1 · salir a operar</span><p>Mesas, personas y comités; los 4 portales; eventos con sus 5 fases y tareas; oradores y calificación interna; flyers; lugares, gastos y caja; asistente de WhatsApp. Finanzas registra las ventas (efectivo, Nequi, Daviplata) y en la puerta se hace check-in por nombre o cédula, sin boleta QR.</p></div>
+<div class="card" style="border-color:var(--g)"><span class="tag">Fase 2 · boletería con QR</span><p>Compra en la página con pasarela (Wompi o Mercado Pago), boleta con QR firmado en el servidor y de un solo uso, envío al WhatsApp y al correo del comprador y escáner de QR en la puerta. El módulo ya existe en el prototipo; en fase 2 se conecta de verdad.</p></div>
+</div>
+<p class="foot">Mapa preparado el 16 de diciembre de 2026 a partir del prototipo publicado (versión con "todo por WhatsApp").</p>
+</main>
+<script>
+{
+const mods=[
+["Núcleo (src13)","Rutas, datos compartidos, mesas, eventos, tareas por comité, tableros",3400],
+["portales23 + delegado24 + royal25","Entrada con 4 portales, delegado directo a su labor, tablero continental ROYAL",535],
+["whatsapp + whatsapp27","Plantillas, motor de avisos, horario de silencio, simulador donde cada rol trabaja por chat",1255],
+["boleteria","Venta, boleta con QR firmado de un solo uso, escáner de entrada",332],
+["flyers","Motor de flyers por tipo de evento con foto del orador",357],
+["lideres + ficha","Banco de líderes y oradores con foto, malla de oradores, calificación A/B/C interna",568],
+["lugares","Auditorios, proveedores, gastos, caja y cierre",483],
+["visita","Itinerario del orador, informe, encuesta y compromisos",495],
+["design18 + simple22 + arreglos26","Tema oscuro con dorado, celular primero, simplificación y correcciones de la revisión",746],
+["demo21","Modo demostración con datos de ejemplo",142]
+];
+const W=["w1","w2","w3","w4","w1","w2","w3","w4","w1","w2"];
+const rows=[
+["Academia (martes)",["Laura M.|Jorge P.","Andrés R.|Laura M.","Paola G.|Andrés R.","Jorge P.|Paola G.","Diana C.|Jorge P.","Laura M.|Diana C.","Andrés R.|","|","|","|"]],
+["Open (jueves)",["Carlos V.|Diana C.","Diana C.|Carlos V.","Jorge P.|Carlos V.","Laura M.|Andrés R.","Paola G.|Laura M.","Carlos V.|Paola G.","|","|","|","|"]],
+["Super Meeting",["","","Diamante invitado|Paola G.","","","","","Diamante invitado|","",""]],
+["Delegado Logística",["Ana","Luis","Sara","Ana","Luis","Sara","Ana","","",""]],
+["Delegado Comunicaciones",["Pedro","Julia","Pedro","Julia","Pedro","Julia","","","",""]],
+["Delegado Audiovisuales",["Tomás","Camila","Tomás","Camila","Tomás","","","","",""]],
+["Delegado Protocolo",["Marta","Rosa","Elena","Marta","Rosa","Elena","Marta","","",""]]
+];
+const esc=x=>String(x).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+document.getElementById('malla-b').innerHTML=rows.map(r=>`<tr><td>${esc(r[0])}</td>${r[1].map((c,i)=>{const [t,u]=c.split('|');const empty=c===''||c==='|';const sup=u!==undefined;return `<td class="${W[i]}"${empty&&!(r[0]==='Super Meeting')?' style="outline:1px dashed #d9534f;background:none"':''}>${esc(t||'')}${sup&&u?`<span class="sup">${esc(u)}</span>`:''}</td>`}).join('')}</tr>`).join('');
+document.getElementById('mods').innerHTML=mods.map(m=>`<tr><td>${m[0]}</td><td>${m[1]}</td><td class="n">${m[2].toLocaleString('es-CO')}</td></tr>`).join('');
+const d=[
+["Organización",["mesas","personas","comités"]],
+["Eventos",["eventos","tareas","registros","avisos"]],
+["Oradores",["oradores","calificaciones","pedidosOrador","visitas"]],
+["Dinero",["boletas","llaves","gastos","cierres","proveedores","lugares"]],
+["WhatsApp",["mensajes","waAcciones"]],
+["Después del evento",["encuestas","reuniones","compromisos","evaluaciones"]]
+];
+document.getElementById('datos-g').innerHTML=d.map(g=>`<div class="card"><h3>${g[0]}</h3><div class="chips">${g[1].map(x=>`<span>${x}</span>`).join('')}</div></div>`).join('');
+}
+</script>
+</body>
+</html>

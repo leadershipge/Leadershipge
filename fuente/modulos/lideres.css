@@ -1,0 +1,67 @@
+/* Sprint 2: banco de líderes, nivel interno y malla de oradores */
+.nv{display:inline-flex;align-items:center;justify-content:center;gap:2px;height:22px;min-width:24px;padding:0 6px;border-radius:6px;font-size:12px;font-weight:700;letter-spacing:.02em;white-space:nowrap;flex:none;line-height:1}
+.nv i{font-style:normal;font-weight:700;font-size:11px}
+.nv.big{height:44px;min-width:48px;font-size:20px;border-radius:12px}
+.nv.big i{font-size:16px}
+.nv-A{background:#F6EBCB;color:#7A5A1E;box-shadow:inset 0 0 0 1px rgba(156,116,48,.45)}
+.nv-B{background:rgba(79,91,213,.1);color:#3B45B0}
+.nv-C{background:rgba(220,38,38,.09);color:#B91C1C}
+.nv-N{background:var(--s2);color:var(--t2);font-weight:600}
+.evint{border:1px solid var(--bg2);border-radius:14px;padding:14px;background:linear-gradient(160deg,#FFFDF7,#FFFFFF)}
+.evh{display:grid;gap:8px;margin-top:12px}
+.evhr{border-top:1px solid var(--b);padding-top:8px}
+.nvp{font-weight:600;font-size:13px;color:var(--g3)}
+.evc{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:4px;font-size:12px;color:var(--t2)}
+.evc b{color:var(--t1)}
+.evc .bad,.evc .bad b{color:var(--bad)}
+.evf{gap:16px}
+.evr{border:0;padding:0;margin:0;min-width:0}
+.evr legend{font-size:15px;font-weight:600;padding:0;margin-bottom:6px}
+.evr legend .t3{font-weight:400;display:block;margin-top:1px}
+.evb{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.evb label{position:relative;display:block}
+.evb input{position:absolute;opacity:0;width:1px;height:1px}
+.evb span{display:grid;place-items:center;height:48px;border-radius:12px;border:1px solid var(--b2);background:var(--s1);font-size:17px;font-weight:600;cursor:pointer;user-select:none}
+.evb input:checked+span{background:var(--g5);border-color:var(--g5);color:#14110A}
+.evb input:focus-visible+span{box-shadow:0 0 0 3px rgba(212,175,95,.4)}
+.osn{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.osn label{position:relative;cursor:pointer}
+.osn input{position:absolute;opacity:0;width:1px;height:1px}
+.osn label>span{display:flex;flex-direction:column;gap:2px;height:100%;padding:12px;border:1px solid var(--b2);border-radius:12px;background:var(--s1)}
+.osn input:checked+span{border-color:var(--g5);background:#FBF4E2;box-shadow:0 0 0 1px var(--g5)}
+.osn input:focus-visible+span{box-shadow:0 0 0 3px rgba(212,175,95,.4)}
+.omas{margin:14px 0 4px;border:1px solid var(--b);border-radius:12px;padding:10px 14px}
+.omas summary{cursor:pointer;font-weight:600;font-size:14px}
+.omas[open] summary{margin-bottom:10px}
+.ofoto{padding:14px;border:1px dashed var(--b2);border-radius:14px}
+#o_prev{flex:none;display:block}
+.ofp{display:flex;align-items:flex-end;gap:8px}
+.ofr{width:88px;height:110px;border-radius:12px;object-fit:cover;display:block;flex:none}
+.ofv{display:grid;place-items:center;background:var(--s2);color:var(--t3);font-size:28px;border:1px dashed var(--b2)}
+.ofc{width:40px;height:40px;border-radius:50%;object-fit:cover;border:2px solid var(--bg2)}
+.mlg{display:grid;gap:12px}
+.mll{padding:16px;display:grid;gap:12px}
+.mll.late{border-color:rgba(220,38,38,.35)}
+.mlh{display:flex;gap:12px;align-items:flex-start}
+.mld{flex:none;width:48px;text-align:center;border-radius:12px;background:var(--s2);padding:6px 0}
+.mld b{display:block;font-size:20px;line-height:1.1;color:var(--g3)}
+.mld span{font-size:11px;color:var(--t2);text-transform:uppercase;letter-spacing:.06em}
+.mls{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.slot{display:flex;gap:10px;align-items:center;padding:10px;border:1px solid var(--b);border-radius:12px;min-width:0}
+.slot .mn{flex:1;min-width:0}
+.slot .mn b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cad{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.cad div{border-radius:10px;padding:8px 10px;background:var(--s2);font-size:12px;display:flex;flex-direction:column;gap:1px;color:var(--t2)}
+.cad div b{color:var(--t1)}
+.cad .ok{background:rgba(21,128,61,.08);color:var(--ok)}
+.cad .late{background:rgba(220,38,38,.08);color:var(--bad);font-weight:600}
+.cad .late b{color:var(--bad)}
+.pk.on{border-color:var(--g5);background:#FBF4E2}
+.pk .nv{margin-left:4px}
+@media(max-width:640px){
+ .mls{grid-template-columns:1fr}
+ .cad{grid-template-columns:1fr 1fr}
+ .slot .btn{width:auto}
+ .mll .wbtns .btn{flex:1 1 auto}
+ .osn{grid-template-columns:1fr}
+}

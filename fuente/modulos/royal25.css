@@ -1,0 +1,85 @@
+/* royal25 · ROYAL «Resumen continental»: cifras grandes de tamaño y alcance de la red (ver app/portales23.md) */
+.r25 .r25h{flex-wrap:wrap;gap:8px}
+.r25bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:18px}
+.r25seg{display:inline-flex;padding:4px;border-radius:12px;background:var(--s2);border:1px solid var(--b)}
+.r25seg button{border:0;background:none;color:var(--t2);font:600 14px/1 Inter,sans-serif;padding:0 16px;min-height:38px;border-radius:9px;cursor:pointer}
+.r25seg button[aria-pressed=true]{background:var(--s1);color:var(--t1);box-shadow:var(--e1),inset 0 -2px 0 var(--g5)}
+.r25fr{font-variant-numeric:tabular-nums}
+.r25f{display:inline-flex;align-items:center;gap:6px;padding:4px 6px 4px 12px;border-radius:99px;background:var(--gt2,rgba(201,162,75,.2));color:var(--g3);font-weight:600;font-size:13px}
+.r25f button{border:0;background:none;color:inherit;cursor:pointer;width:28px;height:28px;border-radius:50%;font-size:12px}
+.r25f button:hover{background:rgba(201,162,75,.2)}
+.r25g{display:grid;gap:12px;margin-top:16px}
+.r25g1{grid-template-columns:repeat(6,minmax(0,1fr));margin-top:20px}
+.r25g2{grid-template-columns:repeat(4,minmax(0,1fr))}
+.r25k{display:flex;flex-direction:column;gap:6px;min-width:0;padding:16px 18px 14px;border-radius:16px;background:var(--s1);border:1px solid var(--b);box-shadow:var(--e1)}
+.r25l{font:600 11px/1.25 Inter,sans-serif;min-height:2.5em;letter-spacing:.1em;text-transform:uppercase;color:var(--t3)}
+.r25v{font:700 44px/1 Montserrat,Inter,sans-serif;letter-spacing:-.02em;color:var(--t1);font-variant-numeric:tabular-nums;white-space:nowrap}
+.r25v small{font-size:.5em;font-weight:600;color:var(--t3);letter-spacing:0}
+.r25s{font-size:13px;color:var(--t2);line-height:1.3}
+.r25g2 .r25v{font-size:30px}
+.r25g2 .r25l{min-height:0}
+.r25g2 .r25k{padding:14px 18px 13px;background:var(--s2);box-shadow:none}
+.r25k.gold{border:1px solid transparent;background:linear-gradient(var(--s1),var(--s1)) padding-box,linear-gradient(135deg,#F0D795,#C9A24B 45%,#7A5A1E 75%,#E2C27A) border-box}
+.r25k.gold .r25v{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.r25k.gold .r25v small{-webkit-text-fill-color:var(--t3)}
+.r25k.gold .r25l{color:var(--g3)}
+.r25mid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;margin-top:16px;align-items:stretch}
+.r25 .uni.r25map{margin-top:0;height:auto;min-height:440px}
+.r25map .nd.off .co{fill:#6b5d40;stroke:#D4AF5F;stroke-opacity:.55;stroke-width:.8}
+.r25map .nd.off text{fill:#8A8378}
+.r25map .nd.on .co{fill:#F3DDA3;stroke:#fff;stroke-opacity:.8}
+.r25lg{position:absolute;left:16px;bottom:14px;display:flex;gap:16px;flex-wrap:wrap;padding:8px 14px;border-radius:12px;background:rgba(14,13,12,.72);backdrop-filter:blur(8px);border:1px solid var(--b);font-size:13px;color:var(--t2)}
+.r25lg span{display:inline-flex;align-items:center;gap:8px}
+.r25lg b{color:var(--t1);font-variant-numeric:tabular-nums}
+.r25lg i{width:10px;height:10px;border-radius:50%;flex:none}
+.r25lg i.on{background:#F3DDA3;box-shadow:0 0 8px #D4AF5F}
+.r25lg i.off{background:#6b5d40;border:1px solid rgba(212,175,95,.45)}
+.r25pp{display:flex;flex-direction:column;min-width:0}
+.r25pp .ch{flex-wrap:wrap}
+.r25t{table-layout:fixed;width:100%}
+.r25t th:first-child{width:24%}
+.r25t th{padding:0;white-space:normal;vertical-align:bottom}
+.r25t td{padding:11px 8px}
+.r25t th.num .r25th{text-align:right}
+.r25t td:first-child{white-space:normal;line-height:1.25}
+.r25demo{padding:10px 14px;gap:12px;font-size:14px;align-items:center}
+.r25demo span{flex:1}
+.r25th{display:inline-flex;align-items:center;gap:4px;border:0;background:none;color:var(--t3);font:600 10.5px/1.2 Inter,sans-serif;letter-spacing:.03em;text-transform:uppercase;padding:10px 8px 10px 10px;min-height:40px;cursor:pointer;white-space:normal;text-align:inherit;line-height:1.2}
+.r25t th.num .r25th{justify-content:flex-end;width:100%}
+.r25th.on,.r25th:hover{color:var(--g3)}
+.r25t tbody tr{cursor:pointer}
+.r25t tbody tr:hover{background:var(--s2)}
+.r25t tbody tr.sel{background:var(--gt,rgba(201,162,75,.12))}
+.r25t tbody tr.sel td:first-child{box-shadow:inset 3px 0 0 var(--g5)}
+.r25t td{font-variant-numeric:tabular-nums}
+.r25t td b{font-weight:600}
+.r25 .r25att{margin-top:16px}
+@media(min-width:1000px){.r25att .s22list{display:grid;grid-template-columns:1fr 1fr;column-gap:0}.r25att .s22list>.s22r:nth-child(odd){border-right:1px solid var(--b)}.r25att .s22x{grid-column:1/-1}}
+.r25q{margin-top:28px}
+.r25links{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+.r25a{display:flex;align-items:center;gap:12px;min-height:60px;padding:10px 14px;border-radius:14px;background:var(--s1);border:1px solid var(--b);color:var(--t1);text-decoration:none}
+.r25a:hover{border-color:var(--bg2);background:var(--s2)}
+.r25a>span:nth-child(2){flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.r25a b{font-weight:600;font-size:15px}.r25a>span:nth-child(2)>span{font-size:13px;color:var(--t2)}
+.r25ai{width:36px;height:36px;flex:none;border-radius:10px;display:grid;place-items:center;background:var(--gt,rgba(201,162,75,.12));color:var(--g3)}
+.r25old{margin-top:20px}
+.r25sh{display:none}
+@media(max-width:1280px){.r25v{font-size:38px}}
+@media(max-width:1100px){.r25g1{grid-template-columns:repeat(3,minmax(0,1fr))}.r25mid{grid-template-columns:1fr}}
+@media(max-width:700px){
+ .r25g1,.r25g2{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ .r25k{padding:14px 14px 12px}.r25demo{font-size:13px;padding:8px 12px}.r25v{font-size:34px}.r25g2 .r25v{font-size:24px}.r25s{font-size:12px}
+ .r25seg{width:100%}.r25seg button{flex:1;padding:0 8px}
+ .r25 .uni.r25map{min-height:360px;height:360px}
+ .r25lg{left:10px;right:10px;bottom:10px;gap:10px;font-size:12px}
+ .r25 .r25h .btn{min-height:40px}
+ .r25sh{display:inline}.r25lgL{display:none}
+ .r25 .r25h>.btn{display:none}
+ .r25t th:nth-child(2),.r25t td:nth-child(2){display:none}
+ .r25t th:first-child{width:34%}
+ .r25th{font-size:10px;letter-spacing:0;padding:10px 4px 10px 6px}
+ .r25t td{padding:10px 6px}
+}
+[data-theme=light] .r25map .nd.off .co{fill:#E6DCC6;stroke:#9C7430;stroke-opacity:.5}
+[data-theme=light] .r25lg{background:rgba(255,255,255,.88)}
+[data-theme=light] .r25lg i.off{background:#E6DCC6}

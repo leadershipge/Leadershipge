@@ -1,0 +1,91 @@
+/* ===== arreglos26 · informe crítico de UX (ver app/arreglos26.md) ===== */
+/* moneda pegada al campo */
+.m26in{display:flex;align-items:stretch;border:1px solid var(--b2);border-radius:12px;background:var(--s2);overflow:hidden}
+.m26in:focus-within{border-color:var(--g3);box-shadow:0 0 0 3px rgba(212,175,95,.18)}
+.m26cur{display:flex;align-items:center;padding:0 12px;font-weight:700;font-size:15px;color:var(--g3);background:var(--s3);border-right:1px solid var(--b2);letter-spacing:.04em}
+.m26in input{flex:1;min-width:0;border:0!important;border-radius:0!important;box-shadow:none!important;background:transparent!important;min-height:48px}
+.g26w:empty{display:none}.g26w{margin-top:8px;display:grid;gap:8px}.g26w .wwarn{display:grid;gap:6px;font-size:14px}
+.g26f{font-size:14px;color:var(--warn,#E0A84B);font-weight:600}
+label.lg-foto.err26{outline:2px solid var(--bad,#E5484D);outline-offset:2px;border-radius:12px}
+.ck26{display:flex!important;align-items:center;gap:12px;min-height:44px;font-size:15px;font-weight:600;cursor:pointer}
+.ck26 input{width:24px;height:24px;flex:none;accent-color:var(--g3)}
+/* cierre de caja */
+.cj26{border:1px solid var(--b2);border-radius:14px;padding:14px;margin:12px 0;display:grid;gap:8px;background:var(--s1)}
+.cj26 h3,.cj26h{margin:0;font-size:15px;font-weight:700}.cj26h{margin-top:14px}
+.cj26.v{border-color:var(--bad,#E5484D);background:rgba(229,72,77,.08)}.cj26 ul{margin:0;padding-left:18px;display:grid;gap:4px;font-size:14px}
+.cj26d{font-size:15px;font-weight:700}.ok26{color:var(--ok,#3FB27F)}.bad26{color:var(--bad,#E5484D)}.warn26{color:var(--warn,#E0A84B)}
+/* «Hoy»: primero el cierre del evento */
+.cierre26{border:1px solid rgba(212,175,95,.45);background:linear-gradient(180deg,rgba(212,175,95,.10),rgba(212,175,95,.02));border-radius:16px;padding:14px 14px 6px;margin:4px 0 18px}
+.c26k{font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--g3)}
+.cierre26 h2{margin:4px 0 8px;font-size:19px;line-height:1.25}.cierre26 h2 span{display:block;font-size:14px;font-weight:500;color:var(--t2)}
+.c26l{display:grid}.c26r{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--b1,rgba(255,255,255,.06));min-height:56px}
+.c26i{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:14px;font-weight:700;background:var(--s3);color:var(--t1)}
+.c26r.ok .c26i{background:rgba(63,178,127,.18);color:var(--ok,#3FB27F)}.c26r.ok .c26t b{color:var(--t2)}
+.c26t{flex:1;min-width:0;display:grid;gap:2px}.c26t b{font-size:15px;font-weight:600}.c26t span{font-size:13px;color:var(--t2)}
+.c26r .s22b{flex:none}
+.v26 .s22r{min-height:56px}
+.ch26{border-top:0!important;padding-top:0!important}.ch26 .s22rt span{font-size:13px;color:var(--t2)}
+/* deshabilitado con motivo */
+.d24tool.dis26{opacity:1;cursor:not-allowed;background:var(--s1);border-style:dashed;color:var(--t2);text-align:left;width:100%}
+.d24tool.dis26 b{color:var(--t2)}.dis26m{display:block;font-size:14px;color:var(--warn,#E0A84B)!important;font-weight:600}.dis26q{display:block;font-size:13px;color:var(--t2)}
+.dis26b{opacity:.55;cursor:not-allowed}.dis26t{display:block;width:100%;font-size:13px;color:var(--t2);margin-top:4px}
+.d24aviso.ok26b{border-color:rgba(63,178,127,.5)}
+/* sugerencias de orador: filas de 56 px */
+.sug26{display:grid;gap:6px;margin-bottom:12px}.sug26h{font-size:13px;font-weight:700;color:var(--t2);letter-spacing:.04em;text-transform:uppercase}
+.sug26r{display:flex;align-items:center;gap:12px;min-height:56px;padding:8px 12px;border:1px solid var(--b2);border-radius:12px;background:var(--s2);color:var(--t1);text-align:left;cursor:pointer;font:inherit;width:100%}
+.sug26r.on{border-color:var(--g3);background:rgba(212,175,95,.12)}
+.sug26a{flex:none;width:36px;height:36px;border-radius:50%;overflow:hidden;display:grid;place-items:center}.sug26a img,.sug26a>*{width:36px;height:36px;border-radius:50%;object-fit:cover}
+.sug26t{flex:1;min-width:0;display:grid}.sug26t b{font-size:15px;font-weight:600}.sug26t span{font-size:13px;color:var(--t2)}
+.sug26u{flex:none;font-size:14px;font-weight:700;color:var(--g3)}
+/* evento rápido */
+.rap26t{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.rap26c{position:relative}.rap26c input{position:absolute;opacity:0;width:1px;height:1px}
+.rap26c span{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--b2);background:var(--s2);font-size:15px;font-weight:600;cursor:pointer}
+.rap26c input:checked+span{border-color:var(--g3);background:rgba(212,175,95,.16);color:var(--g3)}
+.rap26c input:focus-visible+span{outline:2px solid var(--g3);outline-offset:2px}
+.rap26ls{display:grid;gap:8px;margin-bottom:12px}
+.rap26l{display:flex;align-items:center;gap:12px;min-height:56px;padding:8px 14px;border:1px solid var(--b2);border-radius:12px;background:var(--s2);cursor:pointer}
+.rap26l input{width:22px;height:22px;flex:none;accent-color:var(--g3)}.rap26l>span{display:grid}.rap26l b{font-size:15px;font-weight:600}.rap26l span span{font-size:13px;color:var(--t2)}
+.rap26l:has(input:checked){border-color:var(--g3);background:rgba(212,175,95,.10)}
+.rap26h{margin-top:14px;border:1px solid var(--b2);border-radius:12px;padding:0 14px}.rap26h summary{min-height:48px;display:flex;align-items:center;font-size:14px;font-weight:600;cursor:pointer}
+.rap26h .fg{margin:4px 0 12px}.rap26h .btn{margin-bottom:14px}
+.r26b{color:var(--g3)!important;font-weight:700}
+/* cargando: el botón muestra que está trabajando */
+.busy26{pointer-events:none;opacity:.9}
+.busy26::before{content:"";display:inline-block;width:16px;height:16px;margin-right:8px;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;animation:spin26 .7s linear infinite;vertical-align:-3px;flex:none}
+@keyframes spin26{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.busy26::before{animation-duration:2s}}
+/* WhatsApp con palabra */
+a.wa26{width:auto!important;min-width:44px;padding:0 12px!important;gap:6px;border-radius:999px!important;display:inline-flex!important;align-items:center;justify-content:center}
+.wa26t{font-size:14px;font-weight:600}
+/* puerta: búsqueda por nombre o documento */
+.bus26{display:grid;gap:8px;text-align:left}.bus26.no{text-align:center}
+.bus26r{display:flex;align-items:center;gap:12px;min-height:56px;padding:8px 14px;border-radius:12px;border:1px solid var(--b2);background:var(--s2);color:var(--t1);font:inherit;text-align:left;cursor:pointer;width:100%}
+.bus26r>span:first-child{flex:1;display:grid}.bus26r b{font-size:16px}.bus26r span span{font-size:13px;color:var(--t2)}.bus26b{font-weight:700;color:var(--g3)}
+.bus26r:disabled{opacity:.6;cursor:not-allowed}
+
+/* ===== 10 · toques de 44 px y letras de 13 px en los 3 portales de celular ===== */
+body.m26 .btn,body.m26 .btn.s,body.m26 .s22b,body.m26 .s22b.sm,body.m26 .d24b,body.m26 .d24b.sm,body.m26 .chips button,body.m26 .s22sub button,body.m26 .s22evt button,
+body.m26 .s22lk,body.m26 .d24lk,body.m26 .d24skip,body.m26 .d24n,body.m26 .lnk,body.m26 .igw,body.m26 .p23back,body.m26 a.s22lk,body.m26 .s22x,body.m26 .d24back,
+body.m26 .qrow,body.m26 #dlg .btn,body.m26 .tabs button,body.m26 .lg-gb,body.m26 .lg-ga .btn{min-height:44px}
+body.m26 .btn.s,body.m26 .s22b.sm,body.m26 .d24b.sm{height:auto;padding-top:0;padding-bottom:0}
+body.m26 .lnk,body.m26 .s22lk,body.m26 .d24lk,body.m26 .d24back,body.m26 .s22x{display:inline-flex;align-items:center;min-width:44px}
+body.m26 .igw{width:auto;min-width:44px;height:44px}
+body.m26 input[type=checkbox],body.m26 input[type=radio],#dlg input[type=checkbox],#dlg input[type=radio]{min-width:24px;min-height:24px;width:24px;height:24px}
+body.m26 label:has(>input[type=checkbox]),body.m26 label:has(>input[type=radio]),#dlg label:has(>input[type=checkbox]),#dlg label:has(>input[type=radio]){min-height:44px;display:flex;align-items:center;gap:10px}
+body.m26 .xs,body.m26 .t3.xs,body.m26 .t2.xs,body.m26 .eb,body.m26 .s22k,body.m26 .d24w,body.m26 .pill,body.m26 .s22n,body.m26 .d24nota,body.m26 .hp,
+#dlg .xs,#dlg .hp,#dlg .eb{font-size:13px!important}
+body.m26 .field label,body.m26 .lb,#dlg .field label,#dlg .lg-lb{font-size:14px}
+body.m26 #tabbar a span,body.m26 #tabbar button span{font-size:13px}
+body.m26 .s22c p,body.m26 .s22rt span,body.m26 .d24rt span{font-size:14px}
+#dlg .df .btn{min-height:48px}
+#dlg .lg-rub label span,#dlg .bolmed label span{min-height:44px;display:inline-flex;align-items:center}
+.esctools .btn,.escman .btn,.esch .btn,.bolbar .btn{min-height:44px}
+/* filas del «Mi día» original, casillas del checklist y ayudas */
+body.m26 .mdw,body.m26 .mdck,body.m26 .mdlk{min-height:44px!important;display:inline-flex;align-items:center;justify-content:center}
+body.m26 .mdck{min-width:44px}
+body.m26 .ck{width:26px;height:26px;border-radius:13px}body.m26 .ck::after{inset:-10px}
+body.m26 .s22tip{width:44px;height:44px}
+body.m26 #app :is(.mdsec,.mdsec span,.mdw,.mdlk,.evh-meta span,th,.dch span,.lg span,.kpi .l,.kpi .h,.p23l,.igd,.dblk span,.vl,.vbx span,.s22big span,.s22nums span,.s22os span,.smleg span,.oc-badge,.oc-p,.oc-del,.oc-del b,.oc-del span,.oc-pct,.tnt b,.tx b,.rk,.mld span,.cad div,.cad b,.cad span,.nv,.s22cpt){font-size:13px!important}
+body.m26 .wa-code{display:none}
+.g26eco{font-size:14px;color:var(--mut,#aaa);margin:6px 0 2px}.g26eco b{color:var(--gold,#d4af37)}

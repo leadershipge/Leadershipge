@@ -1,0 +1,142 @@
+
+/* ===== Sprint 5: lugares, proveedores, gastos y caja (usa los tokens de design18) ===== */
+.lg-sr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.lgv .hrow .btn{height:44px}
+.lg-fil{display:grid;gap:10px;margin-bottom:14px}
+.lg-fil .field,.lg-apf .field{margin:0}
+.lg-q input{height:48px}
+.lg-fg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.lg-fg .field label,.lg-apf .field label{font-size:12px;margin-bottom:4px}
+.lg-apf{margin:18px 0 6px}
+.lg-h2{font-size:18px;margin:18px 0 0}
+.lg-list{padding:0;overflow:hidden}
+.lg-it{display:flex;align-items:center;gap:12px;width:100%;min-height:64px;padding:12px 20px;background:none;border:0;border-top:1px solid var(--b);color:inherit;text-align:left;cursor:pointer;font:inherit}
+.lg-list>.lg-it:first-child,.lg-cs>.lg-it:first-child{border-top:0}
+.lg-it:hover{background:var(--neub)}
+.lg-ic{flex:none;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:var(--gt);color:var(--g3);border:1px solid var(--bg2)}
+.lg-tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.lg-tx>b{font-weight:600;overflow-wrap:anywhere}
+.lg-m{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;font-size:12.5px;color:var(--t2)}
+.lg-st{display:inline-flex;gap:1px;color:var(--s4);font-size:14px;line-height:1;letter-spacing:0}
+.lg-st i{font-style:normal}
+.lg-st i.on{color:var(--g5)}
+.lg-st i.half{background:linear-gradient(90deg,var(--g5) 50%,var(--s4) 50%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.lg-st.sm{font-size:13px}
+.lg-foot{margin-top:16px}
+.lg-foot .qrow{border:1px solid var(--b);border-radius:var(--r2);background:var(--s1)}
+/* ficha de lugar o proveedor (diálogo) */
+.lg-dbd{gap:12px;grid-auto-rows:max-content;align-content:start}
+.lg-k{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:var(--b);border:1px solid var(--b);border-radius:14px;overflow:hidden}
+.lg-k>div{background:var(--s2);padding:12px 14px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.lg-k b{font-size:17px;font-weight:600;overflow-wrap:anywhere}
+.lg-fg2{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:12px}
+.lg-fg2>div{min-width:0;overflow-wrap:anywhere}
+.lg-nota{padding:10px 12px;border-radius:12px;background:var(--s2);border:1px solid var(--b);font-size:14px;color:var(--t2)}
+.lg-wa{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:48px;width:100%;text-decoration:none}
+.lg-fotos{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none}
+.lg-fotos img{height:120px;width:auto;max-width:80%;border-radius:12px;object-fit:cover;flex:none}
+.lg-rs,.lg-hs{display:grid;gap:8px}
+.lg-r{padding:10px 12px;border-radius:12px;background:var(--s2);display:grid;gap:4px}
+.lg-h{display:flex;align-items:center;gap:10px;min-height:48px;border-top:1px solid var(--b);padding-top:6px}
+.lg-h .btn{height:44px}
+.lg-ta{width:100%;min-height:84px;padding:10px 12px;border-radius:12px;background:var(--s2);border:1px solid var(--b2);color:var(--t1);font:inherit;font-size:16px;resize:vertical}
+.lg-lb{display:block;font-size:13px;font-weight:500;color:var(--t2);margin-bottom:6px}
+.lg-chk,.lg-rub{display:flex;flex-wrap:wrap;gap:8px}
+.lg-chk label,.lg-rub label{position:relative;cursor:pointer}
+.lg-chk input,.lg-rub input,.lg-stars input{position:absolute;opacity:0;width:1px;height:1px}
+.lg-chk span,.lg-rub span{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--b2);background:var(--s2);color:var(--t2);font-size:14px;font-weight:500}
+.lg-chk input:checked+span,.lg-rub input:checked+span{background:var(--gt2);border-color:var(--g5);color:var(--g3)}
+.lg-chk input:focus-visible+span,.lg-rub input:focus-visible+span,.lg-stars input:focus-visible+span{outline:2px solid var(--g5);outline-offset:2px}
+.g2w{min-width:0}
+/* ficha del evento: paso Lugar */
+.lg-wz{display:grid;gap:10px;padding:12px;border:1px solid var(--bg2);border-radius:16px;background:var(--gt)}
+.lg-wzh{display:flex;align-items:center;gap:8px;min-height:36px}
+.lg-wzh .eb{flex:1}
+.lg-wzh .btn,.lg-more{height:44px}
+.lg-pks{display:grid;gap:8px}
+.lg-pk{display:flex;align-items:center;gap:10px;width:100%;min-height:60px;padding:10px 12px;border-radius:14px;border:1px solid var(--b2);background:var(--s1);color:inherit;text-align:left;cursor:pointer;font:inherit}
+.lg-pk.on{border-color:var(--g5);box-shadow:0 0 0 2px rgba(201,162,75,.22);background:var(--gt2)}
+.lg-add{border-top:1px solid var(--b);padding-top:6px}
+.lg-add summary{min-height:44px;display:flex;align-items:center;cursor:pointer;color:var(--g3);font-weight:600;font-size:14px}
+.lg-addb{display:grid;gap:0;padding-top:6px}
+.lg-hint{display:flex;align-items:center;gap:10px;margin:-2px 0 8px;padding:8px 10px;border-radius:10px;background:var(--gt);border:1px solid var(--bg2);font-size:12.5px;color:var(--t2)}
+.lg-hint>span{flex:1;min-width:0}
+.lg-hint b{color:var(--g3)}
+.lg-hint .btn{height:44px;flex:none}
+.lg-hint.top{margin:0 0 12px}
+.lg-hint a{color:var(--g3);font-weight:600}
+/* pestaña Gastos y caja */
+.lg-kp{margin-top:8px}
+.lg-g2{align-items:start}
+.lg-pr{display:grid;gap:14px}
+.lg-pri{display:grid;gap:6px}
+.lg-prh{display:flex;justify-content:space-between;gap:10px;font-size:14px}
+.lg-prf{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.lg-bar{height:8px;border-radius:99px;background:var(--s3);overflow:hidden}
+.lg-bar i{display:block;height:100%;border-radius:99px;background:var(--g5)}
+.lg-bar.h i{background:var(--ok)}.lg-bar.v i{background:var(--bad)}.lg-bar.w i{background:var(--warn)}.lg-bar.p i{background:var(--g5)}
+.lg-prt{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 10px;padding-top:12px;border-top:1px solid var(--b)}
+.lg-prt b{font-size:18px}
+.lg-gl{display:grid}
+.lg-g{border-top:1px solid var(--b)}
+.lg-gb{display:flex;align-items:center;gap:12px;width:100%;min-height:64px;padding:10px 20px;background:none;border:0;color:inherit;text-align:left;cursor:pointer;font:inherit}
+.lg-gb:hover{background:var(--neub)}
+.lg-gi{flex:none;width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:var(--s3);color:var(--t2);overflow:hidden}
+.lg-gi img{width:100%;height:100%;object-fit:cover}
+.lg-gv{display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex:none;text-align:right}
+.lg-gv b{font-size:14px;white-space:nowrap}
+.lg-ga{display:flex;gap:8px;justify-content:flex-end;padding:0 20px 12px}
+.lg-ga .btn{height:44px;min-width:104px}
+.lg-cj{display:grid;gap:2px}
+.lg-cl{display:flex;justify-content:space-between;gap:10px;padding:6px 0;font-size:14px;color:var(--t2)}
+.lg-cl b{color:var(--t1);font-weight:600;white-space:nowrap}
+.lg-cl.sub{border-top:1px solid var(--b);padding-top:10px;color:var(--t1)}
+.lg-cl.tot{border-top:1px solid var(--b2);padding-top:12px;margin-top:4px;font-size:16px;color:var(--t1)}
+.lg-cl.tot b{font-size:20px}
+.lg-cl.tot.pos b{color:var(--ok)}.lg-cl.tot.neg b{color:var(--bad)}
+.lg-k2,.lg-eq{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
+.lg-eq{grid-template-columns:repeat(3,minmax(0,1fr))}
+.lg-k2>div,.lg-eq>div{background:var(--s2);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.lg-k2 b,.lg-eq b{font-size:15px;overflow-wrap:anywhere}
+.lg-full{width:100%;height:48px}
+.lg-rl{display:grid;gap:2px;margin-bottom:12px}
+.lg-rli{display:flex;align-items:center;gap:10px;min-height:48px;border-top:1px solid var(--b)}
+.lg-rli:first-child{border-top:0}
+/* formulario de gasto */
+.lg-big{height:56px!important;font-size:22px!important;font-weight:600}
+.lg-foto{position:relative;display:flex;align-items:center;gap:12px;min-height:64px;padding:10px 12px;border:1px dashed var(--b2);border-radius:14px;cursor:pointer;background:var(--s2)}
+.lg-foto input{position:absolute;opacity:0;width:1px;height:1px}
+.lg-comp{width:100%;max-height:60vh;object-fit:contain;border-radius:12px;background:var(--s2)}
+/* calificación */
+.lg-rate{border:1px solid var(--b);border-radius:14px;padding:10px 12px 12px;margin:0;display:grid;gap:8px;min-width:0}
+.lg-rate legend{display:flex;flex-direction:column;padding:0 4px}
+.lg-stars{display:flex;gap:4px}
+.lg-stars label{position:relative;cursor:pointer}
+.lg-stars span[aria-hidden]{display:grid;place-items:center;width:48px;height:48px;border-radius:12px;font-size:26px;color:var(--s4);background:var(--s2);transition:color .12s}
+.lg-stars label:has(~label input:checked) span[aria-hidden],.lg-stars input:checked+span{color:var(--g5)}
+.lg-in{width:100%;height:44px;padding:0 12px;border-radius:12px;background:var(--s2);border:1px solid var(--b2);color:var(--t1);font-size:16px}
+/* Mi día y tarjetas */
+.mdw.lg-mdw{min-height:44px;height:auto;min-width:84px;border:0;cursor:pointer;font:inherit}
+.lg-cs .rw,.lg-cs .lg-it{padding-left:0;padding-right:0}
+.lg-cs .rw:first-child{border-top:0}
+@media(max-width:640px){
+ .lg-fg{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .lg-fg>.field:first-child{grid-column:1/-1}
+ .lg-apf.lg-fg>.field:first-child{grid-column:auto}
+ .lgv .hrow .btn{flex:1}
+ .lg-it{padding:12px 16px}
+ .lg-gb{padding:10px 16px}
+ .lg-ga{padding:0 16px 12px}
+ .lg-ga .btn{flex:1}
+ .lg-eq{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+ .lg-eq>div{padding:8px}
+ .lg-eq b{font-size:13.5px}
+ .lg-fg2{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important}
+ .lg-stars{justify-content:space-between}
+ .lg-stars span[aria-hidden]{width:52px;height:52px}
+ .lg-k b{font-size:16px}
+}
+
+.lg-kp .kpi .v{overflow-wrap:anywhere;white-space:normal}
+@media(max-width:640px){.lg-kp .kpi:not(.big) .v{font-size:17px}}
+.btn[data-a^="lg"],.btn[data-a^="pv"]{min-height:44px}

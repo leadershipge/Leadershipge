@@ -1,0 +1,27 @@
+
+/* Sprint 3: motor de flyers */
+.fly.fly2{padding:0;background:#0d1b33;border:0;display:block}
+.fly.fly2 canvas{display:block;width:100%;height:100%}
+.fy-w{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(300px,1fr);gap:16px;align-items:start}
+@media (max-width:960px){.fy-w{grid-template-columns:minmax(0,1fr)}}
+.fy-al{margin:0 0 12px}
+.fy-sizes{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.72fr);gap:12px;align-items:start}
+.fy-wide{grid-column:1/-1}
+@media (max-width:560px){.fy-sizes{grid-template-columns:minmax(0,1fr)}}
+.fy-fig{margin:0;background:var(--s1);border:1px solid var(--b);border-radius:14px;padding:10px}
+.fy-fig canvas,.fy-vid canvas,.fy-comc{display:block;width:100%;height:auto;border-radius:8px;background:#0d1b33}
+.fy-cap{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px;font-size:13px;flex-wrap:wrap}
+.fy-vw{display:grid;grid-template-columns:minmax(0,260px) minmax(0,1fr);gap:16px;align-items:start}
+@media (max-width:560px){.fy-vw{grid-template-columns:minmax(0,1fr)}}
+.fy-btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.fy-btns .btn[disabled]{opacity:.45;cursor:not-allowed}
+.fy-chk{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px}
+.fy-chk li{display:flex;gap:8px;font-size:13px;line-height:1.4;align-items:flex-start}
+.fy-chk i{flex:none;width:8px;height:8px;border-radius:50%;margin-top:6px;background:var(--t3)}
+.fy-chk .v i{background:var(--bad)}.fy-chk .w i{background:var(--warn)}.fy-chk .ok i{background:var(--ok)}
+.fy-chk .v span{color:var(--bad)}
+.fy-sp{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--b)}
+.fy-sp:first-child{border-top:0;padding-top:0}
+.fy-sp .mn{flex:1;min-width:0}.fy-sp .mn b{display:block;font-weight:500}
+.fy-add{display:flex;gap:8px;margin-top:12px}.fy-add select{flex:1;min-width:0;height:38px}
+.fy-comc{max-width:300px;margin-top:12px}
