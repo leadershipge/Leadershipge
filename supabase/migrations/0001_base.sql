@@ -1,5 +1,5 @@
 -- Leadership Las Américas · esquema base (fase 1)
--- Borrador para revisar con Daniel antes de aplicarlo.
+-- Aplicado el 16 dic 2026 en el proyecto de Leadership (Supabase).
 -- Paso 1 de la migración: una tabla de documentos con la misma forma que la base del prototipo
 -- (colección + id + datos JSON), con seguridad por mesa. Así el portal funciona sin reescribirlo.
 -- Paso 2 (después del piloto): pasar las colecciones grandes (eventos, tareas, registros, gastos) a tablas propias.
@@ -64,3 +64,9 @@ create policy docs_calif_restringe on public.docs as restrictive for select to a
 
 -- Tiempo real para que el portal y el asistente se vean al instante
 alter publication supabase_realtime add table public.docs;
+
+-- Las funciones de apoyo no se llaman desde afuera
+revoke execute on function public.es_royal() from public, anon;
+revoke execute on function public.en_mesa(text) from public, anon;
+grant execute on function public.es_royal() to authenticated;
+grant execute on function public.en_mesa(text) to authenticated;
