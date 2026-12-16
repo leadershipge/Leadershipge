@@ -1,12 +1,12 @@
 // src27 · Un evento completo SOLO por el simulador de WhatsApp (#wa). Cada paso se verifica en la base y en el portal.
-// Uso: LA_OFF=<ms a las 04:40 UTC> node /tmp/op/wa27.js [src27]
+// Uso: node pruebas/wa27.js [src27]  (el reloj se fija solo a las 04:40 UTC; LA_OFF lo cambia)
 // Capitán crea por chat → Finanzas aprueba (plantilla FIN-01) → Oradores confirma → Comunicaciones aprueba y comparte el flyer →
 // delegados marcan tareas (con foto) → capitán aprueba → Finanzas vende (efectivo y Nequi) y registra un gasto con comprobante →
 // otra persona de Finanzas lo aprueba → puerta (check-in) → cierre de caja con conteo → informe y calificación del orador.
-const L=require('/tmp/op/lib.js');const fs=require('fs');const SRC=process.argv[2]||'src27';
-const S0=fs.readFileSync('/home/claude/la/app/'+SRC+'.html','utf8').replace(/^(genDemo\(\);.*mix\(\);render\(\);)$/m,'$1window.__ev=s=>eval(s);');fs.writeFileSync('/tmp/op/t27wa.html',S0);
-const OUT='/mnt/project-files/diseno/whatsapp/';const SH='/tmp/op/shots27/';fs.mkdirSync(SH,{recursive:true});
-(async()=>{const T=await L({url:'file:///tmp/op/t27wa.html'});const {p,ev,W,errs,step,check,R}=T;const H=require('/tmp/wa27/h.js')(T);const {J}=H;
+const L=require('./lib.js');const fs=require('fs');const SRC=process.argv[2]||'src27';
+const URLW=require('./preparar.js')(SRC,'t27wa.html');
+const OUT=require('path').join(require('./preparar.js').SAL,'wa')+'/';const SH=OUT;fs.mkdirSync(OUT,{recursive:true});fs.mkdirSync(SH,{recursive:true});
+(async()=>{const T=await L({url:URLW});const {p,ev,W,errs,step,check,R}=T;const H=require('./ayuda-wa.js')(T);const {J}=H;
 const shot=async n=>{await p.screenshot({path:SH+n+'.png'})};
 const setDay=async(d,h)=>{await T.setDay(d,h)};
 const TEL={cap:'+57 316 505 5320',fin:'+57 308 274 6688',fin2:'+57 307 294 2016',ora:'+57 307 412 5981',com:'+57 317 370 5993',log:'+57 312 746 3834',lucia:'+57 326 100 5464',pro:'+57 300 997 6515',orador:'+57 300 000 0010',av:'+57 315 193 6037',aten:'+57 321 887 5251'};
@@ -182,5 +182,5 @@ check(!errs.length,'Sin errores de JavaScript',errs.join(' | '));
 
 const ok=R.filter(r=>r.ok===true).length,fail=R.filter(r=>r.ok===false).length;
 console.log('\nERRORES JS: '+(errs.length?errs.join('\n'):'ninguno'));console.log(`\nRESUMEN wa27 ${SRC}: ${ok} PASS · ${fail} FAIL`);
-fs.writeFileSync('/tmp/op/result_wa27.json',JSON.stringify({R,X,errs},null,1));
+fs.writeFileSync(require('path').join(require('./preparar.js').SAL,'result_wa27.json'),JSON.stringify({R,X,errs},null,1));
 await T.b.close()})().catch(e=>{console.error('FALLO',e);process.exit(1)});

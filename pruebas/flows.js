@@ -1,10 +1,10 @@
 // arreglos26 · reproduce los 10 problemas del informe crítico (src25) y verifica que estén arreglados en src26.
-// Uso: LA_OFF=<ms a las 04:40 UTC> node /tmp/arreglos26/flows.js [src26]
-const L=require('/tmp/op/lib.js');const fs=require('fs');
-const SRC=process.argv[2]||'src26';require('child_process').execSync('/tmp/op/mk.sh '+SRC);
+// Uso: node pruebas/flows.js [src27]  (el reloj se fija solo a las 04:40 UTC; LA_OFF lo cambia)
+const L=require('./lib.js');const fs=require('fs');
+const SRC=process.argv[2]||'src27';const URL0=require('./preparar.js')(SRC);
 (async()=>{const T=await L();const {p,c,ev,act,go,txt,step,check,W,errs,R,setDay}=T;
 const J=async s=>{const r=await ev('JSON.stringify('+s+')');return r===undefined?null:JSON.parse(r)};
-const shot=async(n,full)=>{await p.screenshot({path:'/tmp/arreglos26/'+n+'.png',fullPage:!!full})};
+const shot=async(n,full)=>{await p.screenshot({path:require('path').join(require('./preparar.js').SAL,'flows_'+n+'.png'),fullPage:!!full})};
 const MED='demo-med',BOG='demo-bog';
 const cdp=await c.newCDPSession(p);const lento=r=>cdp.send('Emulation.setCPUThrottlingRate',{rate:r});
 const hoy0=await ev('today()');
@@ -50,7 +50,7 @@ const nG0=await ev(`S.gastos.filter(g=>g.eventoId==='${EV}').length`);
 await tap('#dlg [type=submit]',600);let nG1=await ev(`S.gastos.filter(g=>g.eventoId==='${EV}').length`);
 check(nG1===nG0&&await ev(`$('#dlg').open`),'COP 150.000 sin foto: no se registra (foto obligatoria desde COP 80.000)');await shot('01_gasto_sin_foto');
 await p.fill('#lgg_val','150000000');await W(250);dl=await dlgTxt();check(/más de 3 veces lo normal/.test(dl)&&await T.has('#g26ok'),'COP 150.000.000: avisa «más de 3 veces lo normal» y pide confirmar',dl.match(/Es más[^.]*\./)?.[0]);
-await p.setInputFiles('#lgg_foto','/tmp/boltest/qr.png');await W(500);await tap('#dlg [type=submit]',600);
+await p.setInputFiles('#lgg_foto',require('path').join(__dirname,'fixtures','qr.png'));await W(500);await tap('#dlg [type=submit]',600);
 nG1=await ev(`S.gastos.filter(g=>g.eventoId==='${EV}').length`);check(nG1===nG0,'Sin marcar «Revisé el valor» no se registra');await shot('01_gasto_aviso');
 await p.fill('#lgg_val','150000');await W(250);check(!(await T.has('#g26ok')),'COP 150.000 en refrigerio: sin aviso (es normal en Medellín)');
 await tap('#dlg [type=submit]',800);nG1=await ev(`S.gastos.filter(g=>g.eventoId==='${EV}').length`);const g1=await J(`S.gastos.filter(g=>g.eventoId==='${EV}').slice(-1)[0]`);
@@ -184,7 +184,7 @@ await go('malla');await W(300);tx=await txt();check(!/\bD-\d/.test(tx)&&/días a
 check(!(await ev(`document.body.innerText.includes('Panel de salud')`)),'Ningún «Panel de salud» en pantalla');
 await ev(`entrar23('royal')`);await go('mesas');await W(300);const typ=await p.$$eval('.p23mc .typ',x=>x.slice(0,3).map(e=>e.textContent));check(typ.every(t=>/^Tipo [ABC]$/.test(t)),'ROYAL › Mesas: «Tipo A» en vez de «A»',typ.join());
 // ?debug=1 trae las herramientas de técnicos
-const p2=await c.newPage();await p2.goto('file:///tmp/op/t.html?debug=1');await p2.waitForTimeout(900);await p2.evaluate(id=>window.__ev(`P23.como('${id}','capcom');location.hash='evento';eventoId='demo-e12';S.evTab='flyer';render()`),com.id);await p2.waitForTimeout(600);
+const p2=await c.newPage();await p2.goto(URL0+'?debug=1');await p2.waitForTimeout(900);await p2.evaluate(id=>window.__ev(`P23.como('${id}','capcom');location.hash='evento';eventoId='demo-e12';S.evTab='flyer';render()`),com.id);await p2.waitForTimeout(600);
 check(await p2.evaluate(()=>!!document.querySelector('[data-a=flyWebm]')||!window.__ev('flyRecOK()')),'Con ?debug=1 vuelve «Exportar WebM»');await p2.close();
 
 // =============================================================== 2 · ROYAL › Mesas
@@ -241,4 +241,4 @@ await p.fill('#escIn','zzz noexiste');await p.press('#escIn','Enter');await W(50
 await p.fill('#escIn','LA-K7M2QX');await p.press('#escIn','Enter');await W(600);et=await txt('#escRes');check(/VÁLIDA|YA USADA/.test(et),'El código sigue funcionando igual',et.slice(0,40));
 
 console.log('\nERRORES JS:',errs.length?errs.join('\n'):'ninguno');const ko=R.filter(r=>r.ok===false);console.log(`RESUMEN flows26: ${R.filter(r=>r.ok).length} PASS · ${ko.length} FAIL`);ko.forEach(r=>console.log(' - '+r.step+' :: '+r.msg+' :: '+r.det));
-fs.writeFileSync('/tmp/arreglos26/flows_result.json',JSON.stringify(R,null,1));await T.b.close()})().catch(e=>{console.error('CRASH',e);process.exit(1)});
+fs.writeFileSync(require('path').join(require('./preparar.js').SAL,'flows_result.json'),JSON.stringify(R,null,1));await T.b.close()})().catch(e=>{console.error('CRASH',e);process.exit(1)});

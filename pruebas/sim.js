@@ -1,11 +1,11 @@
 // Sprint 8 · Operador simulador: un Super Meeting nuevo de punta a punta en la mesa demo de Bogotá.
-// Uso: node /tmp/op/sim.js [src20|src21] [hasta-paso]
-// Reloj: /tmp/op/lib.js reemplaza Date con un desplazamiento (window.__setOff) ANTES de que cargue la app:
+// Uso: node pruebas/sim.js [src27] [hasta-paso]
+// Reloj: pruebas/lib.js reemplaza Date con un desplazamiento (window.__setOff) ANTES de que cargue la app:
 // mover el reloj = mover today(), las fechas de la plataforma y el reloj de WhatsApp (waNow = Date.now()+waOff, waOff=0).
-const L=require('/tmp/op/lib.js');const fs=require('fs');
-const SRC=process.argv[2]||'src20';const HASTA=+(process.argv[3]||99);
-require('child_process').execSync('/tmp/op/mk.sh '+SRC);
-(async()=>{const T=await L(/^src2[6-9]/.test(SRC)?{url:'file:///tmp/op/t.html?debug=1'}:{});/* src26: «Simular sin internet» solo con ?debug=1 */const {p,ev,act,go,txt,shot,mobile,desk,setDay:setDay1,step,check,note,click,has,W,errs,R}=T;
+const L=require('./lib.js');const fs=require('fs');
+const SRC=process.argv[2]||'src27';const HASTA=+(process.argv[3]||99);
+const URL0=require('./preparar.js')(SRC);
+(async()=>{const T=await L(/^src2[6-9]/.test(SRC)?{url:URL0+'?debug=1'}:{url:URL0});/* src26: «Simular sin internet» solo con ?debug=1 */const {p,ev,act,go,txt,shot,mobile,desk,setDay:setDay1,step,check,note,click,has,W,errs,R}=T;
 const setDay=async(d,h)=>{X.hoyActual=d;await setDay1(d,h)};const J=async s=>{const r=await ev('JSON.stringify('+s+')');return r===undefined?null:JSON.parse(r)};
 const X={};const addD=(ymd,n)=>{const [y,m,d]=ymd.split('-').map(Number);const t=new Date(Date.UTC(y,m-1,d+n));return t.toISOString().slice(0,10)};const MESA='demo-bog',OTRA='demo-med';
 await setDay(await ev('today()'),'09:30');const HOY0=await ev('today()');X.hoy0=HOY0;X.fecha=await ev(`addDays(today(),25)`);
@@ -229,7 +229,7 @@ pasos.push(async()=>{step('6. Ventas: 3 compras en línea + 1 venta Nequi de Fin
  const med=await p.$$eval('input[name=vmM]',x=>x.map(e=>e.value));console.log(' medios',med.join());
  await p.fill('#vmN','Pedro Nel Ospina');await p.fill('#vmD','80123456');await p.fill('#vmT','+57 315 444 5566');
  const nq=med.find(m=>/nequi/i.test(m));if(nq)await p.check(`input[name=vmM][value="${nq}"]`);await p.fill('#vmR','NEQ-778812');
- await p.setInputFiles('#vmF','/tmp/boltest/qr.png');await W(600);await p.check('#vmA');await shot('06_manual');await click('#dlg [type=submit]',1200);
+ await p.setInputFiles('#vmF',require('path').join(__dirname,'fixtures','qr.png'));await W(600);await p.check('#vmA');await shot('06_manual');await click('#dlg [type=submit]',1200);
  const er=await txt('#vmErr').catch(()=>'');if(er)console.log(' vmErr',er);
  const regs=await J(`S.registros.filter(r=>r.eventoId===${JSON.stringify(X.id)}).map(r=>({id:r.id,n:r.nombre,pago:r.pago,medio:r.medio,total:r.total,cod:r.codigoBoleta,firma:!!(r.firma||r.sig),codigo:r.codigo,mon:r.moneda}))`);
  console.log(' registros',JSON.stringify(regs));X.regs=regs;
@@ -331,7 +331,7 @@ pasos.push(async()=>{step('9. Cierre: gastos, caja, calificaciones, encuesta, ev
   const sel=`[data-a=lgGastoNuevo][data-id="${X.id}"]`;if(!(await has(sel))){check(false,c+': botón Registrar gasto',(await btns()).join('|').slice(0,300));continue}
   await click(sel,400);await p.check(`input[name=lgg_rub][value=${rub}]`);await W(150);await p.fill('#lgg_val',String(val));
   if(ref){const o=await p.$$eval('#lgg_ref option',x=>x.map(e=>e.value));const v=o.find(x=>x.startsWith(ref));if(v)await p.selectOption('#lgg_ref',v)}else if(await p.$eval('#lggOtro',e=>!e.hidden))await p.fill('#lgg_otro','Proveedor '+rub);
-  await p.setInputFiles('#lgg_foto','/tmp/boltest/qr.png');await W(500);await click('#dlg [type=submit]',700)}
+  await p.setInputFiles('#lgg_foto',require('path').join(__dirname,'fixtures','qr.png'));await W(500);await click('#dlg [type=submit]',700)}
  let gs=await J(`S.gastos.filter(g=>g.eventoId===${JSON.stringify(X.id)}).map(g=>({id:g.id,r:g.rubro,v:g.valor,e:g.estado,c:g.comite,por:g.porNombre,foto:!!g.comprobante}))`);console.log('  gastos',JSON.stringify(gs));
  check(gs.filter(g=>g.e==='pendiente').length===5,'5 gastos registrados por los comités, con foto',gs.filter(g=>g.e==='pendiente').length);
  const plan=gs.filter(g=>g.e==='planeado');if(plan.length)console.log('  planeados que siguen:',plan.map(g=>g.r+':'+g.v).join());
@@ -431,5 +431,5 @@ pasos.push(async()=>{step('10. Portal central: métricas, tendencias, costos de 
 let n=0;for(const f of pasos){n++;if(n>HASTA)break;try{await f()}catch(err){check(false,'EXCEPCIÓN en el paso: '+err.message.split('\n')[0]);await shot('err_'+n)}}
 console.log('\nERRORES JS:',errs.length?errs.join('\n'):'ninguno');
 const ok=R.filter(r=>r.ok===true).length,ko=R.filter(r=>r.ok===false).length;console.log(`\nRESUMEN ${SRC}: ${ok} PASS · ${ko} FAIL · ${R.filter(r=>r.note).length} notas`);
-fs.writeFileSync('/tmp/op/result_'+SRC+'.json',JSON.stringify({X,R,errs},null,1));
+fs.writeFileSync(require('path').join(require('./preparar.js').SAL,'result_'+SRC+'.json'),JSON.stringify({X,R,errs},null,1));
 await T.b.close()})();

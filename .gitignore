@@ -3,6 +3,6 @@ node_modules/
 .env.*
 .vercel/
 .supabase/
-capturas/
+pruebas/.salida/
 *.log
 .DS_Store

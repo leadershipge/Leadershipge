@@ -5,6 +5,7 @@ Plataforma para que cada mesa de liderazgo (por ciudad) organice sus eventos con
 - **Entrada principal:** asistente de WhatsApp (cada rol trabaja desde el chat; hoy simulado en `#wa`).
 - **Registro y tableros:** 4 portales web: Administrativo ROYAL, Capitán de mesa, Capitán de comité, Delegado.
 - **Mapa de cómo está armada:** [`docs/arquitectura.html`](docs/arquitectura.html).
+- **Brief completo para quien continúa el desarrollo:** [`docs/BRIEF.md`](docs/BRIEF.md).
 
 ## Qué hay en el repo
 
@@ -13,13 +14,13 @@ Plataforma para que cada mesa de liderazgo (por ciudad) organice sus eventos con
 | `public/index.html` | La plataforma completa en un archivo (lo que publica Vercel). Hoy corre en **modo demostración** con datos de ejemplo. |
 | `fuente/` | Cómo se arma: `src27.html` (fuente sin logo), `modulos/` (un .js/.css por área) y `armado/` (scripts en Python que se aplicaron en orden, sprint por sprint). |
 | `pruebas/` | Pruebas automáticas con Playwright: evento completo solo por WhatsApp (94), simulación de operador (161), flujos (87), ROYAL (23), demostración (15). |
-| `supabase/migrations/` | Esquema de la base con seguridad por mesa (borrador, sin aplicar). |
+| `supabase/migrations/` | Esquema de la base con seguridad por mesa (aplicado en Supabase, ver `supabase/PRUEBA-RLS.md`). |
 | `docs/` | Catálogo de WhatsApp para Meta (30 plantillas, 37 intenciones), notas de cada sprint y el mapa de arquitectura. |
 
 ## Plan de paso a producción
 
 1. **Hecho:** código en GitHub y publicación automática en Vercel (`vercel.json` publica la carpeta `public`).
-2. **Base de datos:** aplicar `supabase/migrations/0001_base.sql`. Es una tabla de documentos con la misma forma que la base del prototipo y seguridad por mesa (RLS), para que el portal funcione sin reescribirse.
+2. **Hecho · base de datos:** migraciones 0001 a 0003 aplicadas. Es una tabla de documentos con la misma forma que la base del prototipo y seguridad por mesa (RLS), para que el portal funcione sin reescribirse.
 3. **Conectar el portal:** el portal solo usa `collection(col).onSnapshot`, `doc(id).set/update/delete` y `batch()`. Se reemplaza esa capa por un adaptador de Supabase (con tiempo real) y se corren las mismas pruebas.
 4. **Login por celular:** Supabase Auth con código por SMS o WhatsApp; cada persona entra directo a su mesa y rol.
 5. **WhatsApp real:** función de Supabase como webhook de WhatsApp Cloud API, plantillas aprobadas por Meta y Claude Haiku para entender el texto libre (solo tareas de la mesa). Ver `docs/whatsapp-produccion.md`.
@@ -35,7 +36,8 @@ Plataforma para que cada mesa de liderazgo (por ciudad) organice sus eventos con
 
 ```bash
 npm install
+npx playwright-core install chromium   # si no tienes Chromium
 npm run pruebas
 ```
 
-Las pruebas abren `fuente/src27.html` en Chromium en modo demostración con el reloj fijo (ver `pruebas/lib.js`); puede ser necesario ajustar las rutas de archivo al inicio de cada prueba.
+Cada prueba prepara su copia en `pruebas/.salida/` y fija el reloj a las 04:40 UTC (horario de silencio de WhatsApp). Resultado del 16 dic 2026: 380 de 380.

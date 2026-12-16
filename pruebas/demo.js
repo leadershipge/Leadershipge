@@ -1,5 +1,5 @@
 // Prueba del «Modo demostración» (Parte D): portal central en escritorio y hoja «Más» en celular.
-const L=require('/tmp/op/lib.js');(async()=>{const T=await L();const {p,ev,act,go,txt,shot,W,errs,check}=T;
+const L=require('./lib.js');(async()=>{const T=await L();const {p,ev,act,go,txt,shot,W,errs,check}=T;
 const J=async s=>{const r=await ev('JSON.stringify('+s+')');return r===undefined?null:JSON.parse(r)};
 await T.desk();await act('portal','central');await go('interno');
 check(await T.has('#dm21Btn'),'Botón «Modo demostración» en el portal central');await shot('d0_central');

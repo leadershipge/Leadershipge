@@ -1,7 +1,7 @@
 // Prueba royal25: ROYAL «Resumen continental» (cifras, períodos, mapa, Por país, filtro, ejemplos)
-const L=require('/tmp/op/lib.js');(async()=>{const T=await L({url:'file:///tmp/op/t.html'});const {p,ev,act,go,W,errs,check,step}=T;
+const L=require('./lib.js');(async()=>{const T=await L({});const {p,ev,act,go,W,errs,check,step}=T;
 const J=async s=>JSON.parse(await ev('JSON.stringify('+s+')'));
-const shot=n=>p.screenshot({path:'/tmp/royal/'+n+'.png'});const full=n=>p.screenshot({path:'/tmp/royal/'+n+'.png',fullPage:true});
+const shot=n=>p.screenshot({path:require('path').join(require('./preparar.js').SAL,'royal_'+n+'.png')});const full=n=>p.screenshot({path:require('path').join(require('./preparar.js').SAL,'royal_'+n+'.png'),fullPage:true});
 // cálculo independiente (no usa funciones de royal25)
 const indep=`((per,pais)=>{const hoy=today();const [y,m,d]=hoy.split('-').map(Number);const D0=new Date(Date.UTC(y,m-1,d));let a,b;
  const iso=t=>t.toISOString().slice(0,10);
