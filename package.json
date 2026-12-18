@@ -3,9 +3,11 @@
   "private": true,
   "description": "Plataforma de las mesas de Leadership Las Américas",
   "scripts": {
-    "pruebas": "node pruebas/wa27.js && node pruebas/sim.js && node pruebas/demo.js && node pruebas/royal.js && node pruebas/flows.js"
+    "pruebas": "node pruebas/wa27.js && node pruebas/sim.js && node pruebas/demo.js && node pruebas/royal.js && node pruebas/flows.js && node pruebas/supabase.js && node pruebas/admin.js && node pruebas/base.js && node pruebas/admin-usuarios.mjs && node pruebas/auth-whatsapp.mjs",
+    "publicar": "node fuente/publicar.js"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.2.17",
     "playwright-core": "^1.48.0"
   }
 }

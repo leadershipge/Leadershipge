@@ -2403,6 +2403,52 @@ body.wa27 .side,body.wa27 .tabbar,body.wa27 .top{display:none!important}
 .w27prod .xs,.w27q .xs,.w27c .xs{font-size:13px}
 
 </style>
+<style id="supabase28">
+/* supabase28 · entrada, cuenta y administración (usa los tokens del portal: oscuro con dorado y tema claro) */
+.sb-capa{position:fixed;inset:0;z-index:300;background:rgba(0,0,0,.62);display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto}
+.sb-caja{position:relative;width:100%;max-width:400px;background:var(--s1);color:var(--t1);border:1px solid var(--b2);border-radius:16px;padding:24px 20px;box-shadow:var(--e2)}
+.sb-x{position:absolute;top:8px;right:8px;width:44px;height:44px;border:0;background:none;color:var(--t2);font-size:26px;cursor:pointer;border-radius:10px}
+.sb-marca{display:flex;align-items:center;gap:10px;margin-bottom:18px}.sb-marca .logo{width:40px;height:40px;border-radius:10px}
+.sb-marca span{font-weight:700;letter-spacing:.12em;font-size:13px;line-height:1.25}.sb-marca em{font-style:normal;color:var(--g5)}
+.sb-h{font-size:22px;margin:0 0 6px}.sb-h1{font-size:26px;margin:4px 0 0}.sb-h3{font-size:16px;margin:18px 0 8px}
+.sb-p{margin:0 0 12px;color:var(--t2);font-size:14px;line-height:1.45}.sb-xs{font-size:13px;margin-bottom:6px}
+.sb-f{display:grid;gap:8px;margin-top:4px}.sb-l{display:grid;gap:4px;font-size:13px;color:var(--t2);font-weight:600}
+.sb-in{height:44px;border-radius:10px;border:1px solid var(--b2);background:var(--s2);color:var(--t1);padding:0 12px;font-size:16px;width:100%;box-sizing:border-box}
+.sb-in:focus-visible{outline:2px solid var(--g5);outline-offset:1px}
+.sb-b{width:100%;margin-top:6px}.sb-link{background:none;border:0;color:var(--g5);font-size:14px;min-height:44px;cursor:pointer;text-decoration:underline}
+.sb-msg{min-height:20px;margin:10px 0 0;font-size:14px;color:var(--t1)}
+.sb-tabs{display:flex;gap:4px;overflow-x:auto;margin:6px 0 14px;border-bottom:1px solid var(--b)}
+.sb-tab{flex:0 0 auto;min-height:44px;padding:0 12px;border:0;background:none;color:var(--t2);font-size:14px;font-weight:600;cursor:pointer;border-bottom:2px solid transparent}
+.sb-tab[aria-selected=true]{color:var(--t1);border-bottom-color:var(--g5)}
+.sb-cuenta{position:fixed;right:16px;bottom:96px;z-index:120;min-width:44px;height:44px;padding:0 14px;border-radius:22px;border:1px solid var(--bg2);background:var(--s1);color:var(--g5);font-weight:700;font-size:14px;cursor:pointer;box-shadow:var(--e2)}
+.sb-cuenta.on{padding:0;width:44px}
+@media (min-width:900px){.sb-cuenta{bottom:20px;right:20px}}
+html.sb-fija,html.sb-fija body{overflow:hidden}
+.sb-adm{position:fixed;inset:0;z-index:200;background:var(--bg);color:var(--t1);overflow:auto;-webkit-overflow-scrolling:touch}
+.sb-admh,.sb-adm>.sb-tabs,.sb-admm{max-width:960px;margin-left:auto;margin-right:auto;padding-left:16px;padding-right:16px;box-sizing:border-box}
+.sb-admh{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;padding-top:20px}
+.sb-admm{padding-bottom:48px}
+.sb-bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}.sb-bar .sb-in{flex:1 1 220px}
+.sb-lista{display:grid;gap:10px}
+.sb-u{padding:14px 16px;display:grid;gap:10px}.sb-u1{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap}
+.sb-un{font-weight:600;font-size:15px;display:block}
+.sb-chips{display:flex;flex-wrap:wrap;gap:6px}
+.sb-chip{font-size:13px;padding:3px 10px;border-radius:999px;border:1px solid var(--b2);color:var(--t2)}
+.sb-chip.g{border-color:var(--bg2);color:var(--g5)}.sb-chip.bad{border-color:var(--bad);color:var(--bad)}
+.sb-acc{display:flex;gap:8px;flex-wrap:wrap}.sb-fin{justify-content:flex-end;margin-top:16px}
+.sb-form{padding:18px 16px;display:grid;gap:6px}.sb-2{display:grid;gap:8px}@media (min-width:640px){.sb-2{grid-template-columns:1fr 1fr}}
+.sb-mrow{display:grid;gap:8px;padding:12px;border:1px solid var(--b);border-radius:12px;margin-bottom:8px}
+@media (min-width:760px){.sb-mrow{grid-template-columns:1.4fr 1fr 1fr 1.2fr auto;align-items:end}}
+.sb-chk{display:flex;gap:10px;align-items:center;min-height:44px;font-size:14px;cursor:pointer}
+.sb-chk input,.sb-sw input{width:22px;height:22px;accent-color:var(--g5);flex:0 0 auto}
+.sb-sw{display:flex;gap:12px;align-items:flex-start;padding:14px 16px;cursor:pointer}.sb-sw .sb-p{display:block;margin:4px 0 0}
+.sb-perm{display:grid;gap:10px}.sb-pf{padding:12px 16px;margin:0}.sb-pf legend{padding:0 4px}
+.sb-pg{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:0 12px}
+.sb-clave{padding:16px;margin-bottom:14px;border-color:var(--bg2)}
+.sb-clv{font:600 24px/1.2 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.06em;margin:8px 0;word-break:break-all;color:var(--t1)}
+.sb-err{border:1px solid var(--bad);color:var(--bad);border-radius:10px;padding:10px 12px;margin-bottom:12px;font-size:14px}
+.sb-adm .btn,.sb-capa .btn{height:44px;min-height:44px}
+</style>
 </head>
 <body>
 <aside class="side" id="side">
@@ -3405,7 +3451,7 @@ function estadoEv(e){
  if(f.i===0)return{k:'PLANEACIÓN',falta:fv};
  return fv.length?{k:'PRODUCCIÓN',falta:fv}:{k:'VENTA',falta:[]};
 }
-const publicable=e=>{if(!aprobadoEv(e))return false;const k=estadoEv(e).k;return k==='VENTA'||(k==='DÍA'&&!faltaVenta(e).length)}; // Fix17: también el día del evento exige la compuerta
+const publicable=e=>{if(e&&e._publico)return !!e._venta;if(!aprobadoEv(e))return false;const k=estadoEv(e).k;return k==='VENTA'||(k==='DÍA'&&!faltaVenta(e).length)}; // Fix17: también el día del evento exige la compuerta
 // Fix17: la fase que se pinta sale del mismo estado que la píldora
 const EST_FASE={'PLANEACIÓN':0,'PRODUCCIÓN':1,VENTA:2,'DÍA':3,CIERRE:4,CERRADO:5};
 const faseVis=e=>{const k=estadoEv(e).k;return EST_FASE[k]==null?faseEv(e).i:EST_FASE[k]};
@@ -7973,11 +8019,284 @@ setInterval(()=>{const r=ruta27();if(!r||r.k!=='chat'||!S.loaded||document.hidde
 // Acceso para pruebas automáticas
 window.WA27={S,LIM27,CAT27,INT27,q27,ctx27,int27,entrada:entrada27,plata:plata27,fecha:fecha27,hora:hora27,lim:lim27,viol:()=>S.wa27.viol.slice(),reset:()=>{S.wa27.ses={};S.wa27.viol=[]}};
 
+// ===== Adaptador Supabase · imita la base del prototipo (collection/doc/onSnapshot/batch) sobre public.docs =====
+// Tres modos:
+//  · miembro con sesión → dbSupabase: lee y escribe sus mesas (RLS) y mantiene la copia pública de sus eventos.
+//  · visitante sin sesión en una página pública (link de WhatsApp) → dbPublico: solo la copia pública,
+//    y solo puede enviar encuestas y registros de orador (función publico_enviar).
+//  · sin clave, en file:// (pruebas) o sin sesión en el portal → modo demostración, como antes.
+// La clave "publishable/anon" es pública por diseño: lo que protege los datos es la seguridad por mesa (RLS).
+const LA_SB={url:'https://rgcuaaxsmdiuuwjcfwjo.supabase.co',key:'sb_publishable_3QBrvhY7J1zMp1XUhWqzjQ_PPINElA7',lib:'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.99.3/+esm'};
+// Lo que se ve sin ajustes cargados (mismos valores por defecto que la migración 0004)
+const LA={sb:null,modo:'',user:null,acceso:null,ajustes:{
+ entrada:{correo_clave:true,correo_enlace:false,whatsapp:false,demo_sin_sesion:true,mostrar_demo:false},
+ publico:{cartelera:true,pagina_evento:true,encuesta:true,registro_orador:true,asistente_publico:true},permisos:{}}};
+// Campos que salen en la copia pública (el servidor vuelve a filtrar con la misma lista)
+const PUB_EV28=['id','mesaId','nombre','tipo','fecha','hora','horaInicio','horaApertura','lugar','direccion','piso','lugarCiudad','formato','orador','oradorConfirmado','entradas','moneda','precio','modo','cupo','cupos','capacidad','estado','flyerPub'];
+const PUB_EV_MIN28=['id','mesaId','nombre','tipo','fecha','estado'];
+const PUB_MESA28=['id','nombre','ciudad','pais','moneda','intransferible','segmento','tipo'];
+const elige28=(o,ks)=>{const r={};for(const k of ks)if(o[k]!==undefined)r[k]=o[k];return r};
+const canon28=v=>Array.isArray(v)?'['+v.map(canon28).join(',')+']':v&&typeof v==='object'?'{'+Object.keys(v).sort().map(k=>JSON.stringify(k)+':'+canon28(v[k])).join(',')+'}':JSON.stringify(v);
+
+function dbSupabase(sb){
+ const cache={},subs={},cargadas=new Set();
+ const mapa=col=>cache[col]||(cache[col]=new Map());
+ const snap=col=>({metadata:{fromCache:false},docs:[...mapa(col)].map(([id,r])=>({id,data:()=>r.data}))});
+ const emit=col=>{for(const [cb] of subs[col]||[])try{cb(snap(col))}catch(e){console.error(e)}try{LA.alCambiar&&LA.alCambiar(col)}catch(e){console.error(e)}};
+ // A qué mesa pertenece el documento: su mesaId; la mesa misma; la mesa de su evento; o global (null, p. ej. el banco de oradores)
+ const mesaDe=(col,id,o,prev)=>{if(o&&o.mesaId)return String(o.mesaId);if(col==='mesas')return String(id);if(prev&&prev.mesa_id)return prev.mesa_id;const ev=o&&o.eventoId&&cache.eventos?.get(String(o.eventoId));return ev?ev.mesa_id:null};
+ const fila=(col,id,data,prev)=>({col,id:String(id),mesa_id:mesaDe(col,id,data,prev),data,actualizado:new Date().toISOString()});
+ const local=f=>mapa(f.col).set(f.id,{mesa_id:f.mesa_id,data:f.data});
+ const ok=r=>{if(r.error)throw r.error;return r.data};
+ const ref=(col,id)=>({col,id:String(id),
+  set:async o=>{const f=fila(col,id,o,mapa(col).get(String(id)));ok(await sb.from('docs').upsert(f));local(f);emit(col)},
+  update:async o=>{const k=String(id);let prev=mapa(col).get(k);
+   if(!prev)prev=ok(await sb.from('docs').select('mesa_id,data').eq('col',col).eq('id',k).maybeSingle());
+   if(!prev)throw new Error('No existe '+col+'/'+k);
+   const f=fila(col,k,Object.assign({},prev.data,o),prev);ok(await sb.from('docs').update({mesa_id:f.mesa_id,data:f.data,actualizado:f.actualizado}).eq('col',col).eq('id',k));local(f);emit(col)},
+  delete:async()=>{ok(await sb.from('docs').delete().eq('col',col).eq('id',String(id)));mapa(col).delete(String(id));emit(col)}});
+ // Lee la colección completa en páginas de 1000 (RLS ya filtra lo que este usuario puede ver)
+ const cargar=async col=>{const m=new Map();for(let i=0;;i+=1000){const d=ok(await sb.from('docs').select('id,mesa_id,data').eq('col',col).order('id').range(i,i+999));for(const r of d)m.set(r.id,{mesa_id:r.mesa_id,data:r.data});if(d.length<1000)break}cache[col]=m;cargadas.add(col);emit(col)};
+ // Tiempo real: un solo canal para toda la tabla; al reconectar se recarga lo abierto para no perder cambios
+ let conectado=false;
+ sb.channel('docs').on('postgres_changes',{event:'*',schema:'public',table:'docs'},p=>{
+  if(p.eventType==='DELETE'){const o=p.old||{};if(!o.col)return;mapa(o.col).delete(o.id);emit(o.col);return}
+  const n=p.new;if(!n||!n.col)return;local({col:n.col,id:n.id,mesa_id:n.mesa_id,data:n.data});emit(n.col)
+ }).subscribe(st=>{if(st!=='SUBSCRIBED')return;if(conectado)for(const c of cargadas)cargar(c).catch(()=>{});conectado=true});
+ return{
+  collection:col=>({doc:id=>ref(col,id),onSnapshot:(cb,err)=>{(subs[col]=subs[col]||[]).push([cb,err]);cargar(col).catch(e=>{console.error(e);if(err)err(e)});return()=>{subs[col]=subs[col].filter(x=>x[0]!==cb)}}}),
+  batch:()=>{const ops=[];return{set:(r,o)=>{ops.push(fila(r.col,r.id,o,mapa(r.col).get(r.id)))},commit:async()=>{if(!ops.length)return;ok(await sb.from('docs').upsert(ops));ops.forEach(local);new Set(ops.map(f=>f.col)).forEach(emit)}}}
+ };
+}
+
+// Visitante sin sesión: solo la copia pública (eventos y mesas) y dos envíos permitidos
+function dbPublico(sb){
+ const cache={eventos:new Map(),mesas:new Map()},subs={};
+ const snap=col=>({metadata:{fromCache:false},docs:[...(cache[col]||new Map())].map(([id,d])=>({id,data:()=>d}))});
+ const emit=col=>{for(const cb of subs[col]||[])try{cb(snap(col))}catch(e){console.error(e)}};
+ const ok=r=>{if(r.error)throw r.error;return r.data};
+ const cargar=async col=>{if(!cache[col]){emit(col);return}const m=new Map();for(let i=0;;i+=1000){const d=ok(await sb.from('publicos').select('id,data').eq('col',col).order('id').range(i,i+999));for(const r of d)m.set(r.id,r.data);if(d.length<1000)break}cache[col]=m;emit(col)};
+ sb.channel('publicos').on('postgres_changes',{event:'*',schema:'public',table:'publicos'},p=>{
+  if(p.eventType==='DELETE'){const o=p.old||{};if(cache[o.col]){cache[o.col].delete(o.id);emit(o.col)}return}
+  const n=p.new;if(n&&cache[n.col]){cache[n.col].set(n.id,n.data);emit(n.col)}}).subscribe();
+ const no=()=>Promise.reject(new Error('Para esto necesitas entrar a la plataforma.'));
+ const ref=(col,id)=>({col,id:String(id),
+  set:async o=>{if(col!=='encuestas'&&col!=='oradores')return no();ok(await sb.rpc('publico_enviar',{p_col:col,p_id:String(id),p_data:o}))},
+  update:no,delete:no});
+ return{collection:col=>({doc:id=>ref(col,id),onSnapshot:(cb,err)=>{(subs[col]=subs[col]||[]).push(cb);cargar(col).catch(e=>{console.error(e);if(err)err(e)});return()=>{}}}),
+  batch:()=>({set(){},commit:no})};
+}
+
+// Copia pública: cada miembro con sesión mantiene la de los eventos que puede ver (idempotente, solo escribe diferencias)
+function publicador28(sb){
+ let t=0,hay=null;const fallo=new Map();// lo que la base rechazó (p. ej. sin permiso) no se reintenta hasta que cambie
+ const correr=async()=>{if(!S.loaded||!S.db)return;
+  if(!hay){hay=new Map();const d=await sb.from('publicos').select('col,id,mesa_id,data');if(d.error){hay=null;return}for(const r of d.data)hay.set(r.col+'|'+r.id,r)}
+  const quiero=new Map(),mesasCon=new Set();
+  for(const e of S.R.eventos||[]){if(!e.mesaId||isDemo(e.id)||!aprobadoEv(e))continue;let v=false;try{v=publicable(e)}catch(_){}
+   quiero.set('eventos|'+e.id,{col:'eventos',id:String(e.id),mesa_id:String(e.mesaId),data:Object.assign(elige28(e,v?PUB_EV28:PUB_EV_MIN28),{id:String(e.id),_publico:true,_venta:v})});mesasCon.add(String(e.mesaId))}
+  for(const m of S.R.mesas||[])if(mesasCon.has(String(m.id)))quiero.set('mesas|'+m.id,{col:'mesas',id:String(m.id),mesa_id:String(m.id),data:Object.assign(elige28(m,PUB_MESA28),{id:String(m.id),_publico:true})});
+  const veo=new Set((S.R.mesas||[]).map(m=>String(m.id)));
+  const sube=[...quiero].filter(([k,f])=>(!hay.has(k)||canon28(hay.get(k).data)!==canon28(f.data))&&fallo.get(k)!==canon28(f.data)).map(([,f])=>f);
+  const quita=[...hay].filter(([k,r])=>!quiero.has(k)&&veo.has(r.mesa_id)&&fallo.get(k)!=='borrar').map(([,r])=>r);
+  for(const f of sube){const k=f.col+'|'+f.id;const r=await sb.from('publicos').upsert(f);if(r.error)fallo.set(k,canon28(f.data));else{hay.set(k,f);fallo.delete(k)}}
+  for(const r of quita){const k=r.col+'|'+r.id;const x=await sb.from('publicos').delete().eq('col',r.col).eq('id',r.id);if(x.error)fallo.set(k,'borrar');else{hay.delete(k);fallo.delete(k)}}};
+ return()=>{clearTimeout(t);t=setTimeout(()=>{correr().catch(e=>console.error(e))},2000)};
+}
+
+// Al entrar, cada persona va directo a su mesa, su rol y su comité (mesas_miembros)
+function aplicarAcceso28(a){
+ const ms=(a&&a.miembros)||[];const royal=!!(a&&a.admin)||ms.some(m=>m.rol==='royal');
+ const vale=p=>p&&(royal||(p!=='central'&&ms.some(m=>m.mesa_id===p)));
+ if(vale(S.portal))return;
+ if(royal){S.portal='central';S.tipo='';ls.set('la-portal','central');ls.set('la-tipo23','');return}
+ const orden=['capitan_mesa','capitan_comite','delegado','orador'];const m=ms.slice().sort((x,y)=>orden.indexOf(x.rol)-orden.indexOf(y.rol))[0];
+ if(!m){S.portal='';ls.set('la-portal','');return}
+ const t={capitan_mesa:'capmesa',capitan_comite:'capcom',delegado:'deleg'}[m.rol]||'';
+ S.portal=m.mesa_id;ls.set('la-portal',m.mesa_id);S.tipo=t;ls.set('la-tipo23',t);
+ if(m.comite){S.com23=m.comite;ls.set('la-com23',m.comite)}if(m.persona_id)ls.set('la-yo-'+m.mesa_id,m.persona_id)}
+
+// ----- Pantallas de entrada y cuenta -----
+const rutaPublica28=()=>{const h=(location.hash||'').slice(1).split('/')[0];return h==='cartelera'||PUB23.includes(h)};
+function capa28(id,html,cerrable){let d=document.getElementById(id);if(d)d.remove();d=document.createElement('div');d.id=id;d.className='sb-capa';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');
+ d.innerHTML=`<div class="sb-caja">${cerrable?'<button type="button" class="sb-x" data-sb="cerrar" aria-label="Cerrar">×</button>':''}<div class="sb-marca"><img class="logo" alt="" src="data:image/jpeg;base64,LOGO_B64"><span>LEADERSHIP<br><em>LAS AMÉRICAS</em></span></div>${html}</div>`;
+ document.body.appendChild(d);d.addEventListener('click',ev=>{if(ev.target.closest('[data-sb=cerrar]')){d.remove();if(location.hash==='#entrar')history.replaceState(null,'',location.pathname+location.search)}});return d}
+function entrar28(sb,obligatoria){
+ const E=LA.ajustes.entrada;const met=[E.correo_clave&&['clave','Correo y clave'],E.whatsapp&&['wa','Código por WhatsApp'],E.correo_enlace&&['enlace','Enlace al correo']].filter(Boolean);
+ if(!met.length)met.push(['clave','Correo y clave']);
+ const tabs=met.length>1?`<div class="sb-tabs" role="tablist">${met.map(([k,n],i)=>`<button type="button" role="tab" class="sb-tab" aria-selected="${i===0}" data-sbt="${k}">${n}</button>`).join('')}</div>`:'';
+ const campo=(id,l,t,extra)=>`<label class="sb-l" for="${id}">${l}</label><input id="${id}" class="sb-in" type="${t}" ${extra||''}>`;
+ const f={clave:`<form data-sbf="clave" class="sb-f">${campo('sbCor','Correo','email','required autocomplete="email"')}${campo('sbCla','Clave','password','required autocomplete="current-password" minlength="6"')}<button class="btn pri sb-b">Entrar</button><button type="button" class="sb-link" data-sb="olvide">Olvidé mi clave</button></form>`,
+  wa:`<form data-sbf="wa" class="sb-f">${campo('sbTel','Tu WhatsApp','tel','required autocomplete="tel" inputmode="tel" placeholder="300 000 0000"')}<div class="sb-cod" hidden>${campo('sbCod','Código que te llegó','text','inputmode="numeric" autocomplete="one-time-code" maxlength="10"')}</div><button class="btn pri sb-b">Enviarme el código</button></form>`,
+  enlace:`<form data-sbf="enlace" class="sb-f">${campo('sbCorE','Correo','email','required autocomplete="email"')}<button class="btn pri sb-b">Enviarme el enlace</button></form>`};
+ const d=capa28('sbEntrar',`<h2 class="sb-h">Entrar</h2><p class="sb-p">Usa los datos que te dio la administración de Leadership.</p>${tabs}${met.map(([k],i)=>`<div data-sbp="${k}" ${i?'hidden':''}>${f[k]}</div>`).join('')}<p class="sb-msg" role="status" aria-live="polite"></p>${obligatoria?'':'<p class="sb-p sb-xs">Sin entrar puedes ver la plataforma con datos de ejemplo.</p>'}`,!obligatoria);
+ const msg=t=>{d.querySelector('.sb-msg').textContent=t};
+ d.addEventListener('click',async ev=>{const t=ev.target.closest('[data-sbt]');if(t){d.querySelectorAll('[data-sbt]').forEach(b=>b.setAttribute('aria-selected',b===t));d.querySelectorAll('[data-sbp]').forEach(p=>p.hidden=p.dataset.sbp!==t.dataset.sbt);msg('');return}
+  if(ev.target.closest('[data-sb=olvide]')){const c=d.querySelector('#sbCor').value.trim();if(!c){msg('Escribe tu correo y vuelve a tocar «Olvidé mi clave».');return}
+   const {error}=await sb.auth.resetPasswordForEmail(c,{redirectTo:location.origin+location.pathname});msg(error?'No pudimos enviar el correo. Intenta en un momento.':'Si ese correo está registrado, te llegó un enlace para poner una clave nueva.')}});
+ d.addEventListener('submit',async ev=>{ev.preventDefault();const fm=ev.target;const b=fm.querySelector('.sb-b');const txt=b.textContent;b.disabled=true;b.textContent='Un momento…';msg('');
+  try{const k=fm.dataset.sbf;
+   if(k==='clave'){const {error}=await sb.auth.signInWithPassword({email:fm.querySelector('#sbCor').value.trim(),password:fm.querySelector('#sbCla').value});if(error)msg(/invalid/i.test(error.message)?'Correo o clave incorrectos.':'No pudimos entrar. Intenta de nuevo.');else msg('Entrando…')}
+   if(k==='enlace'){const {error}=await sb.auth.signInWithOtp({email:fm.querySelector('#sbCorE').value.trim(),options:{emailRedirectTo:location.origin+location.pathname,shouldCreateUser:false}});msg(error?'No pudimos enviar el enlace. Revisa el correo o pídele acceso a tu capitán.':'Listo. Abre el enlace que te llegó al correo desde este mismo celular.')}
+   if(k==='wa'){const tel=fm.querySelector('#sbTel').value.replace(/[^\d+]/g,'');const phone=tel.startsWith('+')?tel:(/^3\d{9}$/.test(tel)?'+57'+tel:'+'+tel);const cod=fm.querySelector('.sb-cod');
+    if(cod.hidden){const {error}=await sb.auth.signInWithOtp({phone,options:{shouldCreateUser:false,channel:'sms'}});if(error){msg('No pudimos enviar el código. Revisa el número o entra con tu correo.')}else{cod.hidden=false;b.textContent='Entrar';fm.querySelector('#sbCod').focus();msg('Te enviamos un código por WhatsApp.');b.disabled=false;return}}
+    else{const {error}=await sb.auth.verifyOtp({phone,token:fm.querySelector('#sbCod').value.trim(),type:'sms'});msg(error?'Código incorrecto o vencido.':'Entrando…');if(!error)return}}
+  }catch(e){console.error(e);msg('No pudimos conectarnos. Revisa tu internet.')}
+  b.disabled=false;b.textContent=txt});
+ setTimeout(()=>d.querySelector('.sb-in')?.focus(),30)}
+function cambiarClave28(sb,obligatoria){
+ const d=capa28('sbClave',`<h2 class="sb-h">${obligatoria?'Crea tu clave':'Cambiar mi clave'}</h2><p class="sb-p">${obligatoria?'Es tu primera vez o te dieron una clave temporal. Escoge una clave tuya para seguir.':'Escribe tu clave nueva.'}</p>
+  <form class="sb-f"><label class="sb-l" for="sbN1">Clave nueva</label><input id="sbN1" class="sb-in" type="password" required minlength="8" autocomplete="new-password"><label class="sb-l" for="sbN2">Repítela</label><input id="sbN2" class="sb-in" type="password" required minlength="8" autocomplete="new-password"><p class="sb-p sb-xs">Mínimo 8 caracteres.</p><button class="btn pri sb-b">Guardar mi clave</button></form><p class="sb-msg" role="status" aria-live="polite"></p>`,!obligatoria);
+ d.addEventListener('submit',async ev=>{ev.preventDefault();const a=d.querySelector('#sbN1').value,b=d.querySelector('#sbN2').value;const m=d.querySelector('.sb-msg');
+  if(a!==b){m.textContent='Las dos claves no son iguales.';return}if(a.length<8){m.textContent='Mínimo 8 caracteres.';return}
+  const btn=d.querySelector('.sb-b');btn.disabled=true;const {error}=await sb.auth.updateUser({password:a,data:{cambiar_clave:false}});btn.disabled=false;
+  if(error){m.textContent=/different|same/i.test(error.message)?'Usa una clave distinta a la temporal.':'No pudimos guardarla. Intenta de nuevo.';return}
+  d.remove();toast('Clave guardada')});
+ setTimeout(()=>d.querySelector('#sbN1')?.focus(),30)}
+function cuenta28(sb){
+ let b=document.getElementById('sbCuenta');if(!b){b=document.createElement('button');b.id='sbCuenta';b.type='button';document.body.appendChild(b)}
+ const con=!!LA.user;const n=(LA.user?.user_metadata?.nombre||LA.user?.email||'').trim();
+ b.className='sb-cuenta'+(con?' on':'');b.setAttribute('aria-label',con?'Mi cuenta':'Entrar');
+ b.innerHTML=con?esc(n.split(/\s+/).map(w=>w[0]).slice(0,2).join('').toUpperCase()||'Yo'):'Entrar';
+ b.onclick=()=>{if(!con){entrar28(sb,false);return}
+  const d=capa28('sbMenu',`<h2 class="sb-h">${esc(n||'Mi cuenta')}</h2><p class="sb-p">${esc(LA.user.email||LA.user.phone||'')}</p><div class="sb-f">${LA.acceso?.admin?'<a class="btn sb-b" href="#admin" data-sb="cerrar">Administración</a>':''}<button type="button" class="btn sb-b" data-sb="clave">Cambiar mi clave</button><button type="button" class="btn sb-b" data-sb="salir">Salir</button></div>`,true);
+  d.addEventListener('click',async ev=>{if(ev.target.closest('[data-sb=clave]')){d.remove();cambiarClave28(sb,false)}if(ev.target.closest('[data-sb=salir]')){ls.set('la-portal','');ls.set('la-tipo23','');await sb.auth.signOut()}})}}
+
+async function laDb(){
+ if(!LA_SB.key||location.protocol==='file:')return null;
+ const {createClient}=await import(LA_SB.lib);
+ const sb=LA.sb=createClient(LA_SB.url,LA_SB.key);
+ try{const r=await sb.from('ajustes').select('clave,valor');for(const x of r.data||[])LA.ajustes[x.clave]=Object.assign({},LA.ajustes[x.clave],x.valor)}catch(e){console.error(e)}
+ const {data:{session}}=await sb.auth.getSession();LA.user=session?.user||null;
+ sb.auth.onAuthStateChange((e,s)=>{if(e==='PASSWORD_RECOVERY'){cambiarClave28(sb,true);return}if((e==='SIGNED_IN'&&!LA.user)||e==='SIGNED_OUT')location.reload()});
+ addEventListener('hashchange',()=>{if(location.hash==='#entrar'&&!LA.user)entrar28(sb,false)});
+ const demo=v=>{S.demo=!!v;mix()};
+ if(session){
+  LA.modo='miembro';try{const r=await sb.rpc('mi_acceso');LA.acceso=r.data||{admin:false,miembros:[]}}catch(e){LA.acceso={admin:false,miembros:[]}}
+  aplicarAcceso28(LA.acceso);demo(LA.ajustes.entrada.mostrar_demo);cuenta28(sb);
+  if(LA.user.user_metadata?.cambiar_clave)cambiarClave28(sb,true);
+  if(!LA.acceso.admin&&!LA.acceso.miembros.length)toast('Tu usuario aún no tiene mesa. Pídele acceso a la administración.');
+  const db=dbSupabase(sb);LA.alCambiar=publicador28(sb);setTimeout(admRender28);return db}
+ if(rutaPublica28()){LA.modo='publico';demo(false);return dbPublico(sb)}
+ LA.modo='sin-sesion';cuenta28(sb);setTimeout(admRender28);
+ if(location.hash==='#entrar'||!LA.ajustes.entrada.demo_sin_sesion)entrar28(sb,!LA.ajustes.entrada.demo_sin_sesion);
+ return null}
+// ===== fin adaptador Supabase =====
+// ===== Módulo de administración (#admin) · solo para la tabla public.admins =====
+// Usuarios (crear con clave temporal, mesas y roles, nueva clave, desactivar), permisos, formas de entrar y páginas públicas.
+// Los usuarios se manejan con la función admin-usuarios (la llave de servicio nunca llega al navegador);
+// los ajustes se guardan directo en public.ajustes (RLS: solo admins escriben).
+const ADM28={tab:'usuarios',usuarios:null,q:'',err:'',ed:null,clave:null,ocupado:false};
+const ACC28=[['oradores_crear','Agregar oradores al banco nacional'],['oradores_editar','Editar oradores del banco nacional'],['oradores_borrar','Borrar oradores del banco nacional'],['calificaciones_ver','Ver la calificación interna de oradores (A/B/C)'],['publicar_eventos','Publicar eventos en la Cartelera y los links']];
+const ROLES28=[['royal','ROYAL'],['capitan_mesa','Capitán de mesa'],['capitan_comite','Capitán de comité'],['delegado','Delegado'],['orador','Orador']];
+const COMITES28=['Oradores','Comunicaciones','Audiovisuales','Logística','Protocolo','Finanzas','Atención al orador'];
+const ENT28=[['correo_clave','Correo y clave','La forma principal. Tú creas el usuario con una clave temporal y la persona escoge la suya al entrar.'],
+ ['whatsapp','Código por WhatsApp','La persona escribe su celular y le llega un código de 6 dígitos. Necesita el número verificado en Meta, la plantilla aprobada y el hook activo (ver docs/admin28.md).'],
+ ['correo_enlace','Enlace al correo','Le llega un enlace al correo y entra sin clave.'],
+ ['demo_sin_sesion','Mostrar ejemplos a quien no ha entrado','Si lo apagas, la plataforma pide entrar antes de mostrar algo. Las páginas públicas siguen abiertas.'],
+ ['mostrar_demo','Mostrar las mesas de ejemplo a quien ya entró','Sirve para capacitar. Apágalo en la operación real.']];
+const PUBA28=[['cartelera','Cartelera de eventos','La lista de próximos eventos de todas las mesas.'],['pagina_evento','Página de cada evento','El link que se comparte por WhatsApp: fecha, lugar, orador y entradas.'],['encuesta','Encuesta al público','Se abre desde el día del evento.'],['registro_orador','Registro de oradores por link','Llegan al banco nacional marcados como pendientes de revisión.'],['asistente_publico','Asistente público','Responde dónde y cuándo hay eventos. No da datos personales.']];
+const rolN28=r=>(ROLES28.find(x=>x[0]===r)||[r,r])[1];
+const mesaN28=id=>id==='central'?'Leadership (todas)':((S.R.mesas||[]).find(m=>m.id===id)?.nombre||(S.R.mesas||[]).find(m=>m.id===id)?.ciudad||id);
+async function admFn28(body){const {data,error}=await LA.sb.functions.invoke('admin-usuarios',{body});
+ if(error){let m='No se pudo completar. Revisa tu conexión.';try{const j=await error.context.json();if(j&&j.error)m=j.error}catch(_){}throw new Error(m)}if(data&&data.error)throw new Error(data.error);return data}
+async function admCargar28(){ADM28.err='';try{ADM28.usuarios=(await admFn28({accion:'listar'})).usuarios}catch(e){ADM28.err=e.message;ADM28.usuarios=ADM28.usuarios||[]}admRender28()}
+async function admAjuste28(clave,valor){const r=await LA.sb.from('ajustes').update({valor}).eq('clave',clave).select('clave');
+ if(r.error||!(r.data||[]).length)throw new Error('No se pudo guardar el ajuste.');LA.ajustes[clave]=valor}
+
+function admUsuarios28(){
+ if(ADM28.usuarios===null)return '<p class="sb-p">Cargando usuarios…</p>';
+ const q=(ADM28.q||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
+ const us=ADM28.usuarios.filter(u=>!q||[u.nombre,u.email,u.telefono,...u.miembros.map(m=>mesaN28(m.mesa_id))].join(' ').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().includes(q));
+ const clave=ADM28.clave?`<section class="card sb-clave" role="status"><div class="eb g">Clave temporal de ${esc(ADM28.clave.nombre)}</div><div class="sb-clv">${esc(ADM28.clave.clave)}</div>
+  <p class="sb-p sb-xs">Solo se muestra esta vez. Al entrar, la plataforma le pide escoger su propia clave.</p><div class="sb-acc"><button type="button" class="btn" data-adm="copiar">Copiar</button>${ADM28.clave.wa?`<a class="btn" target="_blank" rel="noopener" href="${esc(ADM28.clave.wa)}">Enviar por WhatsApp</a>`:''}<button type="button" class="btn gh" data-adm="ocultarClave">Listo</button></div></section>`:'';
+ const form=ADM28.ed?admForm28():'';
+ return clave+(form||`<div class="sb-bar"><input class="sb-in" id="admQ" type="search" placeholder="Buscar por nombre, correo o mesa" value="${esc(ADM28.q)}" aria-label="Buscar usuarios"><button type="button" class="btn pri" data-adm="nuevo">+ Nuevo usuario</button></div>
+  <p class="sb-p sb-xs">${us.length} de ${ADM28.usuarios.length} usuarios</p><div class="sb-lista">${us.map(u=>`<article class="card sb-u"><div class="sb-u1"><div><div class="sb-un">${esc(u.nombre||u.email||u.telefono)}</div><div class="sb-p sb-xs">${esc([u.email,u.telefono].filter(Boolean).join(' · '))}</div></div>
+   <div class="sb-chips">${u.admin?'<span class="sb-chip g">Admin</span>':''}${u.activo?'':'<span class="sb-chip bad">Desactivado</span>'}${u.cambiar_clave?'<span class="sb-chip">Clave temporal</span>':''}</div></div>
+   <div class="sb-chips">${u.miembros.length?u.miembros.map(m=>`<span class="sb-chip">${esc(mesaN28(m.mesa_id))} · ${esc(rolN28(m.rol))}${m.comite?' · '+esc(m.comite):''}</span>`).join(''):'<span class="sb-p sb-xs">Sin mesa: entra pero no ve nada.</span>'}</div>
+   <div class="sb-acc"><button type="button" class="btn s" data-adm="editar" data-id="${esc(u.id)}">Editar</button><button type="button" class="btn s" data-adm="nuevaClave" data-id="${esc(u.id)}">Nueva clave temporal</button><button type="button" class="btn s gh" data-adm="${u.activo?'desactivar':'activar'}" data-id="${esc(u.id)}">${u.activo?'Desactivar':'Activar'}</button></div></article>`).join('')||emptyBox('Sin resultados','Prueba con otro nombre o crea un usuario nuevo.','')}</div>`)}
+function admForm28(){const e=ADM28.ed;const mesas=[{id:'central',nombre:'Leadership (todas las mesas)'},...(S.R.mesas||[]).filter(m=>!isDemo(m.id))];
+ const op=(v,n,sel)=>`<option value="${esc(v)}" ${v===sel?'selected':''}>${esc(n)}</option>`;
+ const fila=(m,i)=>{const ps=(S.R.personas||[]).filter(p=>p.mesaId===m.mesa_id);return `<div class="sb-mrow" data-i="${i}">
+  <label class="sb-l">Mesa<select class="sb-in" data-k="mesa_id">${op('','Escoge…',m.mesa_id)}${mesas.map(x=>op(x.id,x.nombre||x.ciudad||x.id,m.mesa_id)).join('')}</select></label>
+  <label class="sb-l">Rol<select class="sb-in" data-k="rol">${ROLES28.map(([v,n])=>op(v,n,m.rol)).join('')}</select></label>
+  <label class="sb-l">Comité<select class="sb-in" data-k="comite">${op('','Ninguno',m.comite||'')}${COMITES28.map(c=>op(c,c,m.comite||'')).join('')}</select></label>
+  <label class="sb-l">Es la persona<select class="sb-in" data-k="persona_id">${op('','Sin enlazar',m.persona_id||'')}${ps.map(p=>op(p.id,p.nombre,m.persona_id||'')).join('')}</select></label>
+  <button type="button" class="btn s gh" data-adm="quitarMesa" data-i="${i}" aria-label="Quitar esta mesa">Quitar</button></div>`};
+ return `<form class="card sb-form" id="admForm"><h2 class="sb-h">${e.id?'Editar usuario':'Nuevo usuario'}</h2>
+  <label class="sb-l" for="admN">Nombre completo</label><input class="sb-in" id="admN" required value="${esc(e.nombre||'')}">
+  <div class="sb-2"><div><label class="sb-l" for="admE">Correo</label><input class="sb-in" id="admE" type="email" value="${esc(e.email||'')}" autocomplete="off"></div>
+  <div><label class="sb-l" for="admT">Celular (WhatsApp)</label><input class="sb-in" id="admT" type="tel" inputmode="tel" placeholder="+57 300 000 0000" value="${esc(e.telefono||'')}"></div></div>
+  <p class="sb-p sb-xs">Con correo entra con correo y clave. Con celular puede entrar con código por WhatsApp cuando lo actives.</p>
+  ${e.id?'':`<label class="sb-l" for="admC">Clave temporal (opcional)</label><input class="sb-in" id="admC" type="text" minlength="8" autocomplete="off" placeholder="Si la dejas vacía, se genera una"><p class="sb-p sb-xs">Al entrar la primera vez, la plataforma le pide cambiarla.</p>`}
+  <label class="sb-chk"><input type="checkbox" id="admA" ${e.admin?'checked':''}> Administrador de la plataforma (ve todo y entra a este módulo)</label>
+  <h3 class="sb-h3">Mesas y roles</h3><div id="admMs">${(e.miembros||[]).map(fila).join('')||'<p class="sb-p sb-xs">Sin mesa todavía.</p>'}</div>
+  <button type="button" class="btn s" data-adm="agregarMesa">+ Agregar mesa</button>
+  <div class="sb-acc sb-fin"><button type="button" class="btn gh" data-adm="cancelar">Cancelar</button><button class="btn pri" ${ADM28.ocupado?'disabled':''}>${ADM28.ocupado?'Guardando…':e.id?'Guardar cambios':'Crear usuario'}</button></div></form>`}
+function admLeerForm28(){const f=document.getElementById('admForm');if(!f||!ADM28.ed)return;const v=id=>f.querySelector('#'+id)?.value??'';
+ Object.assign(ADM28.ed,{nombre:v('admN'),email:v('admE'),telefono:v('admT'),clave:v('admC'),admin:!!f.querySelector('#admA')?.checked,
+  miembros:[...f.querySelectorAll('.sb-mrow')].map(r=>{const o={};r.querySelectorAll('[data-k]').forEach(s=>o[s.dataset.k]=s.value||null);return o})})}
+function admPermisos28(){const P=LA.ajustes.permisos||{};const cols=[...ROLES28.filter(([r])=>r!=='orador'),...COMITES28.map(c=>['comite:'+c,'Comité de '+c])];
+ return `<p class="sb-p">Marca quién puede hacer cada cosa. El admin siempre puede todo. «Comité de…» incluye a cualquier rol de ese comité en su mesa.</p>
+  <div class="sb-perm">${ACC28.map(([k,n])=>`<fieldset class="card sb-pf"><legend class="sb-un">${esc(n)}</legend><div class="sb-pg">${cols.map(([v,l])=>`<label class="sb-chk"><input type="checkbox" data-perm="${k}" value="${esc(v)}" ${(P[k]||[]).includes(v)?'checked':''}> ${esc(l)}</label>`).join('')}</div></fieldset>`).join('')}</div>
+  <div class="sb-acc sb-fin"><button type="button" class="btn pri" data-adm="guardarPermisos">Guardar permisos</button></div>`}
+function admInter28(lista,clave,tit){const A=LA.ajustes[clave]||{};
+ return `<p class="sb-p">${tit}</p><div class="sb-lista">${lista.map(([k,n,d])=>`<label class="card sb-sw"><input type="checkbox" role="switch" data-aj="${clave}" value="${k}" ${A[k]?'checked':''}><span><span class="sb-un">${esc(n)}</span><span class="sb-p sb-xs">${esc(d)}</span></span></label>`).join('')}</div>
+  <div class="sb-acc sb-fin"><button type="button" class="btn pri" data-adm="guardarAjuste" data-id="${clave}">Guardar</button></div>`}
+function admRender28(){
+ const abierto=location.hash==='#admin';let d=document.getElementById('sbAdmin');
+ if(!abierto){if(d){d.remove();document.documentElement.classList.remove('sb-fija')}return}
+ if(!d){d=document.createElement('div');d.id='sbAdmin';d.className='sb-adm';document.body.appendChild(d);document.documentElement.classList.add('sb-fija');admEventos28(d)}
+ const top=`<header class="sb-admh"><div><div class="eb g">Administración</div><h1 class="sb-h1">Plataforma Leadership</h1></div><a class="btn" href="#">Volver a la plataforma</a></header>`;
+ if(!LA.sb||!LA.user){d.innerHTML=top+`<div class="sb-admm">${emptyBox('Entra para administrar','La administración funciona en la plataforma publicada, con tu usuario de administrador.','<a class="btn pri" href="#entrar">Entrar</a>')}</div>`;return}
+ if(!LA.acceso?.admin){d.innerHTML=top+`<div class="sb-admm">${emptyBox('Solo para administradores','Tu usuario no tiene permiso para entrar aquí.','')}</div>`;return}
+ if(ADM28.tab==='usuarios'&&ADM28.usuarios===null&&!ADM28.cargando){ADM28.cargando=true;admCargar28().finally(()=>{ADM28.cargando=false})}
+ const T=[['usuarios','Usuarios'],['permisos','Permisos'],['entrada','Formas de entrar'],['publico','Páginas públicas']];
+ const foco=document.activeElement?.id;const pos=foco==='admQ'?document.activeElement.selectionStart:null;
+ d.innerHTML=top+`<nav class="sb-tabs" role="tablist">${T.map(([k,n])=>`<button type="button" role="tab" class="sb-tab" aria-selected="${ADM28.tab===k}" data-adm="tab" data-id="${k}">${n}</button>`).join('')}</nav>
+  <div class="sb-admm">${ADM28.err?`<div class="sb-err" role="alert">${esc(ADM28.err)}</div>`:''}${ADM28.tab==='usuarios'?admUsuarios28():ADM28.tab==='permisos'?admPermisos28():ADM28.tab==='entrada'?admInter28(ENT28,'entrada','Escoge cómo pueden entrar las personas. Puedes dejar varias: la persona escoge en la pantalla de entrada.'):admInter28(PUBA28,'publico','Lo que se puede abrir sin entrar, por ejemplo desde un link de WhatsApp. Solo se muestra lo publicado: nunca teléfonos, correos, finanzas ni tareas.')}</div>`;
+ if(foco==='admQ'){const q=d.querySelector('#admQ');if(q){q.focus();try{q.setSelectionRange(pos,pos)}catch(_){}}}}
+function admEventos28(d){
+ d.addEventListener('input',ev=>{if(ev.target.id==='admQ'){ADM28.q=ev.target.value;admRender28()}});
+ d.addEventListener('change',ev=>{if(ev.target.closest('.sb-mrow')&&ev.target.dataset.k==='mesa_id'){admLeerForm28();admRender28()}});
+ d.addEventListener('submit',async ev=>{if(ev.target.id!=='admForm')return;ev.preventDefault();admLeerForm28();const e=ADM28.ed;
+  const ms=(e.miembros||[]).filter(m=>m.mesa_id);if(ms.some(m=>(m.rol==='capitan_comite'||m.rol==='delegado')&&!m.comite)){ADM28.err='Escoge el comité para los capitanes de comité y los delegados.';admRender28();return}
+  ADM28.ocupado=true;ADM28.err='';admRender28();
+  try{const base={nombre:e.nombre,email:e.email||null,telefono:e.telefono||null,admin:e.admin,miembros:ms};
+   if(e.id){await admFn28(Object.assign({accion:'actualizar',id:e.id},base));toast('Usuario actualizado')}
+   else{const r=await admFn28(Object.assign({accion:'crear',clave:e.clave||undefined},base));ADM28.clave=admClave28(e.nombre,e.telefono,e.email,r.clave_temporal)}
+   ADM28.ed=null;await admCargar28()}catch(x){ADM28.err=x.message}ADM28.ocupado=false;admRender28();d.scrollTo(0,0)});
+ d.addEventListener('click',async ev=>{const b=ev.target.closest('[data-adm]');if(!b)return;const a=b.dataset.adm,id=b.dataset.id;
+  const u=id&&(ADM28.usuarios||[]).find(x=>x.id===id);
+  if(a==='tab'){ADM28.tab=id;ADM28.err='';ADM28.ed=null;admRender28();return}
+  if(a==='nuevo'){ADM28.ed={miembros:[{mesa_id:'',rol:'capitan_mesa'}]};ADM28.clave=null;admRender28();return}
+  if(a==='editar'){ADM28.ed=JSON.parse(JSON.stringify(u));ADM28.clave=null;admRender28();return}
+  if(a==='cancelar'){ADM28.ed=null;ADM28.err='';admRender28();return}
+  if(a==='agregarMesa'){admLeerForm28();ADM28.ed.miembros.push({mesa_id:'',rol:'delegado'});admRender28();return}
+  if(a==='quitarMesa'){admLeerForm28();ADM28.ed.miembros.splice(+b.dataset.i,1);admRender28();return}
+  if(a==='ocultarClave'){ADM28.clave=null;admRender28();return}
+  if(a==='copiar'){try{await navigator.clipboard.writeText(ADM28.clave.clave);toast('Clave copiada')}catch(_){toast('Cópiala a mano')}return}
+  const conf=(t)=>confirm(t);
+  try{
+   if(a==='nuevaClave'){if(!conf('¿Darle una clave temporal nueva a '+(u.nombre||u.email)+'? La que tiene deja de servir.'))return;const r=await admFn28({accion:'restablecer_clave',id});ADM28.clave=admClave28(u.nombre,u.telefono,u.email,r.clave_temporal);await admCargar28();return}
+   if(a==='desactivar'){if(!conf('¿Desactivar a '+(u.nombre||u.email)+'? No podrá entrar hasta que lo actives.'))return;await admFn28({accion:'desactivar',id});toast('Usuario desactivado');await admCargar28();return}
+   if(a==='activar'){await admFn28({accion:'activar',id});toast('Usuario activado');await admCargar28();return}
+   if(a==='guardarPermisos'){const v={};for(const [k] of ACC28)v[k]=[...d.querySelectorAll(`[data-perm="${k}"]:checked`)].map(x=>x.value);await admAjuste28('permisos',Object.assign({},LA.ajustes.permisos,v));toast('Permisos guardados');return}
+   if(a==='guardarAjuste'){const v=Object.assign({},LA.ajustes[id]);d.querySelectorAll(`[data-aj="${id}"]`).forEach(x=>v[x.value]=x.checked);
+    if(id==='entrada'&&!v.correo_clave&&!v.whatsapp&&!v.correo_enlace){ADM28.err='Deja al menos una forma de entrar.';admRender28();return}
+    await admAjuste28(id,v);ADM28.err='';toast('Guardado');admRender28();return}
+  }catch(x){ADM28.err=x.message;admRender28()}})}
+function admClave28(nombre,tel,email,clave){const t=String(tel||'').replace(/\D/g,'');const n=(nombre||'').split(' ')[0];
+ const msg=`Hola ${n}. Ya tienes usuario en la plataforma de Leadership Las Américas.\nEntra en ${location.origin}/#entrar\nUsuario: ${email||tel}\nClave temporal: ${clave}\nAl entrar te pide escoger tu propia clave.`;
+ return{nombre,clave,wa:t?'https://wa.me/'+(t.length===10?'57'+t:t)+'?text='+encodeURIComponent(msg):''}}
+addEventListener('hashchange',admRender28);
+// ===== fin módulo de administración =====
 addEventListener('hashchange',render);
 genDemo();demoOradores();demoFicha();demoLugares();demoMalla();demoFlyers();vsArranque();mix();render();
 (async()=>{
- const timer=setTimeout(()=>{if(!S.loaded){S.err='La plataforma no pudo conectarse a sus datos. Recarga la página o inicia sesión en Claude.';render()}},12000);
- let db=null;try{db=await claude.use('db')}catch(e){}
+ const timer=setTimeout(()=>{if(!S.loaded){S.err='La plataforma no pudo conectarse a sus datos. Recarga la página o vuelve a entrar.';render()}},12000);
+ let db=null;try{db=await laDb()}catch(e){console.error(e)}if(!db)try{db=await claude.use('db')}catch(e){}
  if(!db){clearTimeout(timer);S.loaded=true;render();if(S.portal&&!(enMesa()&&isDemo(S.portal)))toast('Inicia sesión para usar la plataforma.');return} // simple22 · portales23
  S.db=db;const got=new Set();
  for(const col of COLS){

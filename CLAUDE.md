@@ -4,8 +4,8 @@
 
 Reglas cortas:
 - Todo en español de Colombia (interfaz, mensajes, commits). Horas con AM/PM, dinero en COP por mesa.
-- La fuente de verdad del portal es `fuente/src27.html`; `public/index.html` es esa misma con el logo incrustado (reemplaza `LOGO_B64`). Si cambias uno, regenera el otro.
-- Ningún cambio entra si baja alguna de las 5 pruebas (`node pruebas/<suite>.js`): wa27 94, sim 161, flows 87, royal 23, demo 15.
+- La fuente de verdad del portal es `fuente/src27.html`; `public/index.html` es esa misma con el logo incrustado (reemplaza `LOGO_B64`). Si cambias `src27.html`, regenera el otro con `npm run publicar`.
+- Ningún cambio entra si baja alguna de las 5 pruebas (`node pruebas/<suite>.js`): wa27 94, sim 161, flows 87, royal 23, demo 15 (y `pruebas/supabase.js` 28 para el adaptador).
 - Seguridad por mesa: un capitán nunca ve otra mesa; solo ROYAL ve todas. La calificación A/B/C de oradores es interna.
 - Cero datos personales reales y cero claves en el repo. Secretos en Vercel/Supabase.
 - Supabase: cambios de esquema solo como archivo nuevo en `supabase/migrations/` (numerado) y aplicado igual en el proyecto.
