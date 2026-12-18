@@ -5,7 +5,7 @@ const R=[];const check=(c,m,d)=>{R.push(!!c);console.log((c?'PASS ':'FAIL ')+m+(
 const U={admin:'00000000-0000-0000-0000-00000000000a',royal:'00000000-0000-0000-0000-00000000000b',capCali:'00000000-0000-0000-0000-00000000000c',
  oraCali:'00000000-0000-0000-0000-00000000000d',logCali:'00000000-0000-0000-0000-00000000000e',capPer:'00000000-0000-0000-0000-00000000000f',nadie:'00000000-0000-0000-0000-000000000010'};
 (async()=>{const db=new PGlite();
-await db.exec(`create role anon nologin; create role authenticated nologin;
+await db.exec(`create role anon nologin; create role authenticated nologin; create role service_role nologin bypassrls;
  create schema auth; create table auth.users(id uuid primary key, email text);
  create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true),'')::uuid $$;
  grant usage on schema auth, public to anon, authenticated; grant execute on function auth.uid() to anon, authenticated;
@@ -87,6 +87,12 @@ check((await env('eventos','zz',{})).error,'No puede escribir eventos ni otras c
 check((await env('encuestas','x'.repeat(200),{eventoId:'ec'})).error,'Rechaza ids gigantes');
 await db.exec(`update ajustes set valor=jsonb_set(valor,'{registro_orador}','false') where clave='publico'`);
 check((await env('oradores','or10',{nombre:'x'})).error,'Con el registro apagado en el admin, se rechaza');
+
+console.log('\n### La llave de servicio (función admin-usuarios)');
+const srv=async sql=>{await db.exec('begin');try{await db.exec('set local role service_role');return (await db.query(sql)).rows}catch(e){return {error:e.message}}finally{await db.exec('rollback')}};
+const s1=await srv(`insert into admins values ('${U.nadie}') returning user_id`);check(!s1.error,'Puede crear administradores',s1.error);
+const s2=await srv(`insert into mesas_miembros(mesa_id,user_id,rol) values ('cali','${U.nadie}','delegado') returning rol`);check(!s2.error,'Puede dar mesas y roles',s2.error);
+const s3=await srv(`select count(*) from mesas_miembros`);check(!s3.error,'Puede listar miembros',s3.error);
 
 console.log('\n### Con qué entra cada persona');
 const acc=async u=>(await como(u,`select mi_acceso() a`))[0]?.a;
