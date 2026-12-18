@@ -39,13 +39,17 @@ Hoy `LA_SB.key` está vacía: la versión publicada sigue en modo demostración 
 2. **Auth → URL Configuration:**
    - Site URL: `https://leadershipge.vercel.app`.
    - Redirect URLs: la misma URL y `http://localhost:*` para pruebas.
-3. **Usuarios del piloto:** crear cada usuario en Auth → Users e insertar su fila en `mesas_miembros` (mesa, rol, comité). Sin esa fila, la persona entra pero no ve nada (RLS).
+3. **Usuarios del piloto:** se crean desde `#admin` con su mesa, rol y comité (ver `admin28.md`). Sin mesa, la persona entra pero no ve nada (RLS).
 4. **Verificar:** entrar en dos navegadores con usuarios de la misma mesa, crear un evento en uno y comprobar que aparece en el otro. Con un usuario de otra mesa no debe aparecer.
 
-## Pendientes que salen de esto (decisión de Hernán o de Daniel)
+## Pendientes que salen de esto
 
-- **Banco de oradores:** los oradores son globales (`mesa_id null`). Según RLS solo ROYAL puede crearlos, así que un capitán que agregue un orador recibirá un error. Hay dos opciones:
-  - una migración `0004` que permita a cualquier miembro de mesa crear y editar en `oradores`;
-  - el registro por link con una Edge Function, que hace falta de todos modos para las páginas públicas.
-- **Páginas públicas** (cartelera, página del evento, encuesta, registro de orador): siguen sin acceso para `anon`, como dice el brief.
+Resueltos en [`admin28.md`](admin28.md):
+
+- **Banco de oradores:** quién puede agregar, editar o borrar oradores se configura en #admin (migración `0004`).
+- **Páginas públicas:** usan una copia limpia (`public.publicos`) y `publico_enviar()`.
+- **Entrada:** correo y clave por defecto; código por WhatsApp y enlace al correo se prenden en #admin.
+
+Sigue pendiente:
+
 - **Fotos:** siguen en base64 dentro de los documentos. Hay que pasarlas a Storage antes de cargar muchas.
