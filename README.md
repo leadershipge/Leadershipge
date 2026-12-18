@@ -21,7 +21,7 @@ Plataforma para que cada mesa de liderazgo (por ciudad) organice sus eventos con
 
 1. **Hecho:** código en GitHub y publicación automática en Vercel (`vercel.json` publica la carpeta `public`).
 2. **Hecho · base de datos:** migraciones 0001 a 0003 aplicadas. Es una tabla de documentos con la misma forma que la base del prototipo y seguridad por mesa (RLS), para que el portal funcione sin reescribirse.
-3. **Conectar el portal:** el portal solo usa `collection(col).onSnapshot`, `doc(id).set/update/delete` y `batch()`. Se reemplaza esa capa por un adaptador de Supabase (con tiempo real) y se corren las mismas pruebas.
+3. **Hecho en código · conectar el portal** (ver [`docs/supabase28.md`](docs/supabase28.md); falta pegar la clave pública y crear usuarios): el portal solo usa `collection(col).onSnapshot`, `doc(id).set/update/delete` y `batch()`. Se reemplaza esa capa por un adaptador de Supabase (con tiempo real) y se corren las mismas pruebas.
 4. **Login por celular:** Supabase Auth con código por SMS o WhatsApp; cada persona entra directo a su mesa y rol.
 5. **WhatsApp real:** función de Supabase como webhook de WhatsApp Cloud API, plantillas aprobadas por Meta y Claude Haiku para entender el texto libre (solo tareas de la mesa). Ver `docs/whatsapp-produccion.md`.
 6. **Fase 2:** boletería con QR firmado en el servidor, pasarela de pago (Wompi o Mercado Pago) y envío de la boleta al WhatsApp y al correo.
@@ -40,4 +40,4 @@ npx playwright-core install chromium   # si no tienes Chromium
 npm run pruebas
 ```
 
-Cada prueba prepara su copia en `pruebas/.salida/` y fija el reloj a las 04:40 UTC (horario de silencio de WhatsApp). Resultado del 16 dic 2026: 380 de 380.
+Cada prueba prepara su copia en `pruebas/.salida/` y fija el reloj a las 04:40 UTC (horario de silencio de WhatsApp). Resultado del 18 dic 2026: 380 de 380 en las 5 suites, más 28 de 28 del adaptador Supabase (`pruebas/supabase.js`).
