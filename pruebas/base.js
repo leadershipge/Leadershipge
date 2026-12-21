@@ -33,6 +33,8 @@ check(ids(await como(U.royal,`select id from docs where col='eventos'`))==='ec,e
 check(ids(await como(U.admin,`select id from docs where col in ('eventos','calificaciones')`))==='ec,ep,qc,qp','Admin ve todo, como ROYAL');
 check(ids(await como(U.nadie,`select id from docs where col='eventos'`))==='','Usuario sin mesa no ve eventos');
 check((await como(null,`select id from docs`)).error,'Anónimo no puede leer docs');
+check(ids(await como(U.nadie,`select id from docs where col='oradores'`))==='','Usuario sin mesa (p. ej. creado fuera del admin) no ve el banco de oradores');
+check(ids(await como(U.logCali,`select id from docs where col='oradores'`))==='o1','Miembro de cualquier mesa sí ve el banco de oradores');
 const ins=(u,col,id,mesa)=>como(u,`insert into docs(col,id,mesa_id,data) values($1,$2,$3,'{}') returning id`,[col,id,mesa]);
 check(!(await ins(U.logCali,'eventos','x','cali')).error,'Miembro de Cali crea en Cali');
 check((await ins(U.logCali,'eventos','x','pereira')).error,'Miembro de Cali no puede crear en Pereira');
