@@ -1,5 +1,5 @@
-// Prueba de la base (migraciones 0001-0004) en un Postgres real embebido (PGlite), sin Docker ni Supabase.
-// Imita lo que Supabase trae de fábrica: roles anon/authenticated, auth.users, auth.uid() y la publicación de Realtime.
+// Prueba de la base en un Postgres real embebido (PGlite), sin Docker ni Supabase.
+// Imita lo que Supabase trae de fábrica: roles anon/authenticated, auth.users, auth.uid(), storage y la publicación de Realtime.
 const fs=require('fs'),path=require('path');const {PGlite}=require('@electric-sql/pglite');
 const R=[];const check=(c,m,d)=>{R.push(!!c);console.log((c?'PASS ':'FAIL ')+m+(!c&&d!=null?'  :: '+String(d).slice(0,300):''))};
 const U={admin:'00000000-0000-0000-0000-00000000000a',royal:'00000000-0000-0000-0000-00000000000b',capCali:'00000000-0000-0000-0000-00000000000c',
@@ -9,6 +9,13 @@ await db.exec(`create role anon nologin; create role authenticated nologin; crea
  create schema auth; create table auth.users(id uuid primary key, email text);
  create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true),'')::uuid $$;
  grant usage on schema auth, public to anon, authenticated; grant execute on function auth.uid() to anon, authenticated;
+ create schema storage;
+ create table storage.buckets(id text primary key, name text not null, public boolean default false, file_size_limit bigint, allowed_mime_types text[]);
+ create table storage.objects(bucket_id text references storage.buckets(id), name text, owner uuid, primary key(bucket_id, name));
+ alter table storage.objects enable row level security;
+ grant usage on schema storage to anon, authenticated;
+ grant select, insert, update, delete on storage.objects to authenticated;
+ grant select on storage.objects to anon;
  create publication supabase_realtime;`);
 const dir=path.join(__dirname,'..','supabase','migrations');
 for(const f of fs.readdirSync(dir).filter(f=>f.endsWith('.sql')).sort()){try{await db.exec(fs.readFileSync(path.join(dir,f),'utf8'));check(true,'Migración '+f+' aplica')}catch(e){check(false,'Migración '+f+' aplica',e.message);process.exit(1)}}
