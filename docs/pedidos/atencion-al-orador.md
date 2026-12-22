@@ -8,6 +8,17 @@
 
 El acercamiento de los comités al orador es lo que más se siente en un evento. Hoy cada delegado le escribe por su lado. Hernán quiere que la plataforma ordene esa atención sin perder lo humano: **muy formal y a la vez muy familiar**.
 
+## Encaje con el trabajo de Daniel (revisado el 22 dic con el PR 4 abierto)
+
+- **Base:** construir sobre lo que deje el PR 4 "WhatsApp real".
+  - El asistente real corre el mismo código del portal en el servidor (`wa-webhook`, `wa-cron`, `supabase/functions/_compartido/`).
+  - Todo mensaje nuevo que se agregue al portal sale también por WhatsApp real, con su plantilla.
+- **Plantillas para Meta:** hoy son 47, generadas desde `CAT27`. No escribir el catálogo a mano en `docs/whatsapp-produccion.md`, porque se regenera con `node fuente/plantillas-meta.mjs --md`.
+- **Visita:** el PR 4 ya cambió el saludo del itinerario en `vsTextoOrador` ("Hola, [nombre]. Este es tu itinerario…"). Respetarlo y ampliarlo; no reescribirlo.
+- **Encendido:** el interruptor de WhatsApp (`#admin` → WhatsApp) y los números del piloto ya existen. Los mensajes nuevos deben respetarlos.
+- **Esquema:** si hace falta guardar algo fuera de `docs` (no debería), usar una migración nueva después de la 0008.
+- **Texto libre:** Claude Haiku sigue pendiente de la decisión de Hernán. Mientras tanto, las respuestas del orador (gustos, retraso del vuelo) deben entrar por botones y listas, o por el reconocedor de palabras actual.
+
 ## Qué ya existe (no rehacer)
 
 - **Visita del orador** (`visitas`, funciones `vs*` en `fuente/src27.html`):
@@ -89,7 +100,7 @@ Ejemplo de instrucción de llegada (local con transporte):
 
 > Diamante Laura, todo listo para recibirte este sábado. Te esperamos a las 4:30 p. m. en el Hotel X, Calle 00 # 00-00 (mapa: link). Puedes parquear en el sótano; entra por el lobby principal y allí te recibe Andrés, de Protocolo (celular). El evento empieza a las 5:30 p. m. Gracias por acompañarnos; es un honor tenerte en casa.
 
-Las plantillas nuevas (gustos, instrucción de llegada, confirmación de vuelo, "te recoge") van al catálogo de `docs/whatsapp-produccion.md` como *utility*, en es_CO.
+Las plantillas nuevas (gustos, instrucción de llegada, confirmación de vuelo, "te recoge") se agregan **al catálogo del portal (`CAT27`)**, que es de donde salen las plantillas de Meta con `fuente/plantillas-meta.mjs` (PR 4). Van como *utility* en es_CO, sin empezar ni terminar con variable, y deben pasar `pruebas/wa-real.mjs`.
 
 ## Cómo saber que está listo
 
