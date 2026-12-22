@@ -32,6 +32,24 @@ El acercamiento de los comités al orador es lo que más se siente en un evento.
 - **Intención `itinerario`:** reconoce hotel, vuelo y recogida.
 - **Simulador `#wa`:** el orador confirma, manda material y escribe "voy en camino" y "llegué".
 
+## Lo que dijeron los comités (encuesta del 10 dic, 52 comités de 12 ciudades)
+
+- **Atención al orador** (5 respuestas):
+  - Qué hace: coordina llegada, transporte, hotel y comida, y acompaña al orador antes, durante y después del evento.
+  - Qué le cuesta: pocos integrantes, falta de vehículos y no saber a tiempo qué necesita el orador.
+- **Protocolo** (6 respuestas): atiende el VIP de diamantes y oradores, **sirve el producto (Ganocafé)**, cuida la presentación personal y entrega los reconocimientos.
+- **Yopal** propuso un **formulario previo para el orador** con restricciones de comida y producto favorito.
+
+Qué cambia en este pedido:
+- **Los gustos se preguntan una sola vez** (el formulario previo de Yopal) y los ven los dos comités, cada uno en lo suyo:
+  - Protocolo: producto que sirve (Ganocafé y cómo lo toma) y lo del VIP.
+  - Atención al orador: viaje, transporte, hotel y comida.
+- **La pregunta sale apenas el orador confirma**, no a última hora, porque la queja es justo "no sabemos a tiempo".
+- **Pocos integrantes y pocos vehículos:**
+  - Cada traslado puede asignarse a cualquier persona de la mesa que tenga vehículo, no solo a Atención al orador. En la ficha de la persona se marca "tengo vehículo".
+  - Si un traslado queda sin responsable a 48 h, el capitán recibe la alerta.
+  - En mesas pequeñas, un solo encargado ve todo junto.
+
 ## La lógica según de dónde viene el orador
 
 El tipo se calcula solo, comparando la ciudad y el país del orador con los de la mesa, y se puede corregir a mano:
