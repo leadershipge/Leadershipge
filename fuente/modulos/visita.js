@@ -82,9 +82,9 @@ function vsItems(e,v,conCancel){const it=[];const hm=vsHM(e);v=v||{};
 const vsDias=items=>[...new Set(items.map(x=>x.f))].sort();
 const vsLinea=x=>`${x.h?h12(x.h):'Hora por definir'} · ${x.t}${x.lug&&x.k!=='hotel'?' · '+x.lug:x.k==='hotel'?': '+x.lug:''}${x.det&&['llegada','regreso','hotel'].includes(x.k)?' ('+x.det+')':''}${x.quienOr?'. '+x.quienOr:''}`;
 // texto del itinerario para el orador (WhatsApp ORA-05, copiar y compartir). Sin costos ni nombres de invitados.
-function vsTextoOrador(e,v){const ms=S.mesas.find(m=>m.id===e.mesaId);const o=vsOrador(e);const nom=vsFirst(o?.nombre||e.orador)||'Hola';const items=vsItems(e,v);
+function vsTextoOrador(e,v){const ms=S.mesas.find(m=>m.id===e.mesaId);const o=vsOrador(e);const nom=vsFirst(o?.nombre||e.orador)||'orador';const items=vsItems(e,v);
  const enc=encargados(e,'Atención al orador')[0];
- let t=`${nom}, este es tu itinerario para la Visita a ${ms?.ciudad||ms?.nombre||'la mesa'}:`;
+ let t=`Hola, ${nom}. Este es tu itinerario para la Visita a ${ms?.ciudad||ms?.nombre||'la mesa'}:`;
  for(const d of vsDias(items)){t+=`\n\n${vsDiaL(d)}`;for(const x of items.filter(y=>y.f===d))t+=`\n• ${vsLinea(x)}`}
  if(enc)t+=`\n\nTu encargado: ${enc.nombre}${enc.telefono?' ('+enc.telefono+')':''}.`;
  return t+'\nCada cambio te llega por aquí.'}

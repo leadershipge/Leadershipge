@@ -65,7 +65,18 @@ await db.exec(`update ajustes set valor=jsonb_set(valor,'{calificaciones_ver}','
 console.log('\n### Ajustes');
 check((await como(U.capCali,`update ajustes set valor='{}' where clave='entrada' returning clave`)).length===0,'Un capitán no puede cambiar ajustes');
 check(ids(await como(null,`select clave as id from ajustes`))==='entrada,publico','Anónimo lee solo los ajustes públicos (entrada y páginas públicas)');
-check(ids(await como(U.logCali,`select clave as id from ajustes`))==='entrada,permisos,publico','Con sesión se leen todos los ajustes');
+check(ids(await como(U.logCali,`select clave as id from ajustes`))==='entrada,permisos,publico','Con sesión se leen los ajustes (menos el de WhatsApp)');
+check(ids(await como(U.admin,`select clave as id from ajustes`))==='entrada,permisos,publico,whatsapp','La administración también lee ajustes.whatsapp (celulares del piloto)');
+check((await como(U.admin,`select valor from ajustes where clave='whatsapp'`))[0]?.valor?.envio_real===false,'WhatsApp real arranca apagado');
+
+console.log('\n### WhatsApp real (tablas del servidor)');
+await db.exec(`insert into wa_entrantes(wamid,de,tipo) values('w1','573001112233','texto'); insert into wa_envios(msg_id,para) values('m1','573001112233'); insert into wa_sesiones(conv) values('p1')`);
+check((await como(U.capCali,`select wamid from wa_entrantes`)).length===0&&(await como(U.royal,`select msg_id from wa_envios`)).length===0,'Capitán y ROYAL no leen los mensajes de WhatsApp de nadie');
+check((await como(U.admin,`select msg_id from wa_envios`)).length===1&&(await como(U.admin,`select wamid from wa_entrantes`)).length===1,'La administración ve entrantes y envíos (para revisar entregas)');
+check((await como(U.admin,`select conv from wa_sesiones`)).error||(await como(U.admin,`select conv from wa_sesiones`)).length===0,'Las sesiones del asistente no se leen desde el navegador');
+check((await como(U.admin,`insert into wa_envios(msg_id,para) values('m2','57300') returning msg_id`)).error,'Nadie escribe en esas tablas desde el navegador (solo el servidor)');
+check((await como(null,`select wamid from wa_entrantes`)).error||(await como(null,`select wamid from wa_entrantes`)).length===0,'Anónimo no ve nada');
+check((await db.query(`select file_size_limit, 'application/pdf'=any(allowed_mime_types) pdf from storage.buckets where id='mesa'`)).rows[0]?.pdf===true,'El bucket mesa recibe documentos (diapositivas, PDF) hasta 50 MB');
 check((await como(U.capCali,`insert into admins values ('${U.capCali}') returning user_id`)).error,'Un capitán no puede volverse admin');
 check((await como(U.capCali,`insert into mesas_miembros(mesa_id,user_id,rol) values ('pereira','${U.capCali}','capitan_mesa') returning rol`)).error,'Un capitán no puede darse acceso a otra mesa');
 

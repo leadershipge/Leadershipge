@@ -151,7 +151,7 @@ async function laDb(){
  addEventListener('hashchange',()=>{if(location.hash==='#entrar'&&!LA.user)entrar28(sb,false)});
  const demo=v=>{S.demo=!!v;mix()};
  if(session){
-  LA.modo='miembro';try{const r=await sb.rpc('mi_acceso');LA.acceso=r.data||{admin:false,miembros:[]}}catch(e){LA.acceso={admin:false,miembros:[]}}
+  LA.modo='miembro';S.despachoServidor=true;try{const r=await sb.rpc('mi_acceso');LA.acceso=r.data||{admin:false,miembros:[]}}catch(e){LA.acceso={admin:false,miembros:[]}}
   aplicarAcceso28(LA.acceso);demo(LA.ajustes.entrada.mostrar_demo);cuenta28(sb);
   if(LA.user.user_metadata?.cambiar_clave)cambiarClave28(sb,true);
   if(!LA.acceso.admin&&!LA.acceso.miembros.length)toast('Tu usuario aún no tiene mesa. Pídele acceso a la administración.');

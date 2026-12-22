@@ -2,9 +2,9 @@
 // con un Supabase falso en el navegador. No se conecta a nada real.
 const L=require('./lib.js');(async()=>{const T=await L();const {p,ev,go,W,errs,check,step,shot}=T;
 // Supabase falso: registra cada llamada y guarda publicos/ajustes en memoria
-await ev(`window.FS=(()=>{const log=[];const tablas={publicos:new Map(),ajustes:new Map([['permisos',{}],['entrada',{}],['publico',{}]])};let rt=null;
+await ev(`window.FS=(()=>{const log=[];const tablas={publicos:new Map(),ajustes:new Map([['permisos',{}],['entrada',{}],['publico',{}]]),wa_envios:new Map([['m1',{msg_id:'m1',para:'573165055320',plantilla:'la_presupuesto_aprobar',estado:'read',error:null,actualizado:'2026-12-22T15:00:00Z'}],['m2',{msg_id:'m2',para:'573001112233',plantilla:'la_tarea_recordatorio',estado:'failed',error:'131047 Re-engagement message',actualizado:'2026-12-22T14:00:00Z'}]])};let rt=null;
  const q=t=>{const f=[];let op='select',val=null;const o={select(){return o},upsert(v){op='upsert';val=v;return o},update(v){op='update';val=v;return o},delete(){op='delete';return o},
-  eq(c,v){f.push([c,v]);return o},order(){return o},range(){return o},maybeSingle(){return o},
+  eq(c,v){f.push([c,v]);return o},order(){return o},range(){return o},limit(){return o},maybeSingle(){return o},
   then(res,rej){return Promise.resolve().then(()=>{log.push([t,op,val,f.slice()]);
    if(FS.niega&&FS.niega(t,op,val))return{data:null,error:{message:'RLS'}};
    const T=tablas[t]||new Map();const m=r=>f.every(([c,v])=>r[c]===v);
@@ -179,6 +179,15 @@ check((await T.txt('#sbAdmin .sb-err')).includes('al menos una'),'No deja apagar
 await p.click('[data-adm=tab][data-id=publico]');await W(150);
 await p.uncheck('[data-aj=publico][value=registro_orador]');await p.click('[data-adm=guardarAjuste]');await W(200);
 check(await ev(`FS.tablas.ajustes.get('publico').registro_orador===false`),'Apaga el registro de oradores por link');
+await p.click('[data-adm=tab][data-id=whatsapp]');await W(250);
+check(await ev(`!document.getElementById('admWaOn').checked`)&&/Leído/.test(await T.txt('#sbAdmin'))&&/No llegó/.test(await T.txt('#sbAdmin'))&&/131047/.test(await T.txt('#sbAdmin')),'WhatsApp real: arranca apagado y muestra los últimos envíos con su estado y error');
+await shot('a_admin_whatsapp');
+await p.fill('#admWaNums','+57 316 505 5320\n300 111 2233, 12\n+57 316 505 5320');await ev(`window.confirm=()=>false`);await p.check('#admWaOn');await p.click('[data-adm=guardarWa]');await W(200);
+check(await ev(`!(FS.tablas.ajustes.get('whatsapp')||{}).envio_real`),'Encender pide confirmación (si se cancela no cambia nada)');
+await ev(`window.confirm=()=>true`);await p.click('[data-adm=guardarWa]');await W(200);
+{const wa=JSON.parse(await ev(`JSON.stringify(FS.tablas.ajustes.get('whatsapp')||{})`));check(wa.envio_real===true&&(wa.solo_numeros||[]).join('|')==='+57 316 505 5320|300 111 2233','Enciende el envío real con los números del piloto (sin repetidos ni basura)',JSON.stringify(wa));}
+await p.uncheck('#admWaOn');await p.click('[data-adm=guardarWa]');await W(200);
+check(await ev(`FS.tablas.ajustes.get('whatsapp').envio_real===false`),'Apagarlo no pide confirmación');
 
 step('Celular y escritorio');
 await T.desk();await p.click('[data-adm=tab][data-id=usuarios]');await W(200);await shot('a_admin_desk');

@@ -1,0 +1,209 @@
+// WhatsApp real (wa-webhook y wa-cron) sin Meta y sin red: almacén en memoria y un Meta falso que guarda lo que se le enviaría.
+// Corre el MISMO motor del portal (datos de ejemplo) que usarán las funciones de Supabase.
+// Uso: node pruebas/wa-real.mjs
+import { parseHTML } from 'linkedom';
+import { createHmac } from 'node:crypto';
+import { MARCADO, CODIGO } from '../supabase/functions/_compartido/portal.js';
+import { crearMotor } from '../supabase/functions/_compartido/motor.ts';
+import { firmaMeta, verificacion, leerWebhook, aGraph, variables, plantillaDe, e164, puedeEnviar } from '../supabase/functions/_compartido/meta.ts';
+import { procesarWebhook, procesarCron, despachar, motorCompartido } from '../supabase/functions/_compartido/servidor.ts';
+
+const R = []; const check = (c, m, d) => { R.push(!!c); console.log((c ? 'PASS ' : 'FAIL ') + m + (!c && d != null ? '  :: ' + (typeof d === 'string' ? d : JSON.stringify(d)).slice(0, 400) : '')); };
+const step = t => console.log('\n== ' + t);
+const APP = 'https://leadershipge.vercel.app/';
+
+// ---------- almacén en memoria ----------
+function almacenMemoria() {
+  const A = { entrantes: new Map(), envios: new Map(), sesiones: new Map(), docs: [], ajustes: { envio_real: true, solo_numeros: [] }, media: [], escrituras: [] };
+  A.api = {
+    docs: async () => A.docs, docsDesde: async () => [],
+    guardarDoc: async e => { A.escrituras.push(e); },
+    entranteNuevo: async e => { if (A.entrantes.has(e.wamid)) return false; A.entrantes.set(e.wamid, { ...e, de: e164(e.de), recibido: e.cuando }); return true; },
+    entranteListo: async (w, nota) => { const x = A.entrantes.get(w); if (x) { x.procesado = true; x.nota = nota; } },
+    ultimaEntrada: async tel => { let u = null; for (const x of A.entrantes.values()) if (x.de === e164(tel) && (!u || x.recibido > u)) u = x.recibido; return u; },
+    sesion: async c => A.sesiones.has(c) ? JSON.parse(JSON.stringify(A.sesiones.get(c))) : null,
+    guardarSesion: async (c, s) => { A.sesiones.set(c, JSON.parse(JSON.stringify(s))); },
+    envioNuevo: async (id, to, p) => { if (A.envios.has(id)) return false; A.envios.set(id, { to, plantilla: p, estado: 'enviando' }); return true; },
+    envioListo: async (id, w, err) => { Object.assign(A.envios.get(id), { wamid: w, estado: err ? 'error' : 'enviado', error: err }); },
+    estadoEnvio: async (w, est) => { for (const x of A.envios.values()) if (x.wamid === w) x.estado = est; },
+    ajustes: async () => A.ajustes,
+    subirMedia: async (ruta, bytes, mime) => { A.media.push({ ruta, n: bytes.length, mime }); return 'https://firmado/' + ruta; },
+  };
+  return A;
+}
+// ---------- Meta falso ----------
+const META = { token: 'TOKEN', phoneId: '999' };
+let enviados = [], nW = 0;
+const fetchMeta = async (url, init) => {
+  if (url.endsWith('/999/messages')) { const b = JSON.parse(init.body); enviados.push(b); return new Response(JSON.stringify({ messages: [{ id: 'wamid.S' + (++nW) }] }), { status: 200 }); }
+  if (url.endsWith('/MEDIA1')) return new Response(JSON.stringify({ url: 'https://lookaside.fbsbx.com/x', mime_type: 'image/jpeg' }), { status: 200 });
+  if (url.startsWith('https://lookaside.fbsbx.com/')) return new Response(new Uint8Array([255, 216, 255, 0, 1, 2]), { status: 200, headers: { 'content-type': 'image/jpeg' } });
+  return new Response('{"error":{"message":"no"}}', { status: 404 });
+};
+const ts = () => String(Math.floor(Date.now() / 1000));
+let nM = 0;
+const msg = (from, extra) => ({ from, id: 'wamid.E' + (++nM), timestamp: ts(), ...extra });
+const txt = (from, body) => msg(from, { type: 'text', text: { body } });
+const fila = (from, id, title) => msg(from, { type: 'interactive', interactive: { type: 'list_reply', list_reply: { id, title } } });
+const boton = (from, id, title) => msg(from, { type: 'interactive', interactive: { type: 'button_reply', button_reply: { id, title } } });
+const btnPlantilla = (from, payload, text) => msg(from, { type: 'button', button: { payload, text } });
+const wh = (msgs, statuses = []) => ({ object: 'whatsapp_business_account', entry: [{ id: 'WABA', changes: [{ field: 'messages', value: { messaging_product: 'whatsapp', metadata: { phone_number_id: '999' }, contacts: msgs.map(m => ({ wa_id: m.from, profile: { name: 'Prueba' } })), messages: msgs, statuses } }] }] });
+const ultimo = to => [...enviados].reverse().find(b => b.to === to);
+const cuerpoDe = b => b?.text?.body || b?.interactive?.body?.text || '';
+
+// ======================================================================
+step('1. Firma de Meta, alta del webhook y lectura de lo que llega');
+const secreto = 'app-secret-de-prueba';
+const cuerpo = JSON.stringify(wh([txt('573165055320', 'hola')]));
+const firma = 'sha256=' + createHmac('sha256', secreto).update(cuerpo).digest('hex');
+check(await firmaMeta(secreto, firma, cuerpo), 'Firma X-Hub-Signature-256 válida');
+check(!(await firmaMeta(secreto, firma, cuerpo.replace('hola', 'hoLa'))), 'Cuerpo alterado: firma no válida');
+check(!(await firmaMeta('', firma, cuerpo)) && !(await firmaMeta(secreto, null, cuerpo)), 'Sin secreto configurado o sin firma: se rechaza (falla cerrado)');
+check(verificacion(new URLSearchParams('hub.mode=subscribe&hub.verify_token=VT&hub.challenge=123'), 'VT').body === '123', 'Alta del webhook: devuelve hub.challenge con el token correcto');
+check(verificacion(new URLSearchParams('hub.mode=subscribe&hub.verify_token=otro&hub.challenge=123'), 'VT').status === 403 && verificacion(new URLSearchParams('hub.mode=subscribe&hub.verify_token=&hub.challenge=1'), '').status === 403, 'Token equivocado o sin configurar: 403');
+const L = leerWebhook(wh([txt('573001', ' Hola  '), fila('573001', 'go:crear', 'Crear evento'), boton('573001', 'tpl:abc:1', 'No puedo'), btnPlantilla('573001', 'tpl:m1:0', 'Aprobar'), msg('573001', { type: 'image', image: { id: 'MEDIA1', mime_type: 'image/jpeg', caption: 'recibo' } }), msg('573001', { type: 'sticker', sticker: {} })], [{ id: 'wamid.S1', status: 'delivered', timestamp: ts() }, { id: 'wamid.S2', status: 'failed', timestamp: ts(), errors: [{ code: 131047, title: 'Re-engagement message' }] }]));
+check(L.mensajes.map(m => m.tipo).join() === 'texto,lista,boton,plantilla,foto,otro', 'Tipos: texto, fila de lista, botón, botón de plantilla, foto y otros', L.mensajes.map(m => m.tipo));
+check(L.mensajes[0].inp.txt === 'Hola' && L.mensajes[1].inp.id === 'go:crear' && L.mensajes[3].inp.id === 'tpl:m1:0' && L.mensajes[4].media.id === 'MEDIA1', 'Texto, ids y media se leen bien');
+check(L.estados.length === 2 && L.estados[1].estado === 'failed' && /131047/.test(L.estados[1].error), 'Estados de entrega con su error');
+check(e164('+57 316 505 5320') === '573165055320' && e164('3165055320') === '573165055320' && e164('12') === '', 'Números a formato de WhatsApp (57 + celular)');
+check(!puedeEnviar({ envio_real: false }, '573001').ok && !puedeEnviar({}, '573001').ok && puedeEnviar({ envio_real: true }, '573001').ok, 'Interruptor general: apagado o sin ajuste = no sale nada');
+check(!puedeEnviar({ envio_real: true, solo_numeros: ['+57 316 505 5320'] }, '573001112233').ok && puedeEnviar({ envio_real: true, solo_numeros: ['+57 316 505 5320'] }, '573165055320').ok, 'Lista de números del piloto');
+
+// ======================================================================
+step('2. Motor del portal en el servidor');
+const mo = await crearMotor({ parseHTML, marcado: MARCADO, codigo: CODIGO, docs: {}, demo: true, app: APP });
+check(mo.S.loaded && mo.S.personas.length > 50, 'El portal carga sin navegador', mo.ms + ' ms');
+check(mo.M.APP_URL === APP, 'Los links de los mensajes apuntan al portal publicado', mo.M.APP_URL);
+const CAT = mo.M.WA27.CAT27;
+check(CAT.some(p => p[0] === 'la_mensaje_nuevo') && CAT.every(p => /^[a-z0-9_]+$/.test(p[0]) && p[3].split('{{').length - 1 === p[4].length), 'Catálogo: plantilla de respaldo y un ejemplo por cada variable');
+check(CAT.filter(p => p[2] !== 'AUTHENTICATION').every(p => !/^\{\{|\}\}$/.test(p[3].trim())), 'Ninguna plantilla empieza ni termina con una variable (Meta las rechaza)', CAT.filter(p => /^\{\{|\}\}$/.test(p[3].trim())).map(p => p[0]));
+check(new Set(CAT.map(p => p[0])).size === CAT.length, 'Nombres de plantilla únicos');
+const A = almacenMemoria();
+const ctx = { almacen: A.api, motor: async () => mo, meta: META, fetch: fetchMeta, app: APP };
+const CAP = '573165055320', FIN = '573082746688';
+
+// ======================================================================
+step('3. El capitán escribe «hola» → menú de lista real');
+let r = await procesarWebhook(wh([txt(CAP, 'hola')]), ctx);
+let b = ultimo(CAP);
+check(r[0].startsWith('ok') && b?.type === 'interactive' && b.interactive.type === 'list', 'Responde con una lista interactiva', r);
+const filas = b.interactive.action.sections.flatMap(s => s.rows);
+check(filas.some(f => f.id === 'go:crear' && f.title === 'Crear evento') && filas.length <= 10 && filas.every(f => f.title.length <= 24 && (f.description || '').length <= 72), 'Filas del capitán con los límites de WhatsApp');
+check(/Paula/.test(b.interactive.body.text) && b.to === CAP, 'Saluda por el nombre al número que escribió');
+check(A.envios.size === 1 && [...A.envios.values()][0].plantilla === 'libre', 'Dentro de la ventana de 24 h: mensaje normal, sin plantilla');
+
+step('4. Conversación guiada que sobrevive a un reinicio del servidor');
+await procesarWebhook(wh([fila(CAP, 'go:crear', 'Crear evento')]), ctx);
+b = ultimo(CAP); check(/1 de 5/.test(cuerpoDe(b)) && b.interactive?.type === 'list', 'Paso 1 de 5: lista de tipos', cuerpoDe(b));
+const tipo = b.interactive.action.sections.flatMap(s => s.rows).find(f => /Super Meeting|Academia/.test(f.title));
+check(A.sesiones.get('demo-p0')?.flow === 'crear', 'La sesión queda guardada en la base', A.sesiones.get('demo-p0'));
+const mo2 = await crearMotor({ parseHTML, marcado: MARCADO, codigo: CODIGO, docs: {}, demo: true, app: APP });
+const ctx2 = { ...ctx, motor: async () => mo2 };
+await procesarWebhook(wh([fila(CAP, tipo.id, tipo.title)]), ctx2);
+check(/2 de 5/.test(cuerpoDe(ultimo(CAP))), 'Otro servidor (arranque en frío) sigue en el paso 2 de 5', cuerpoDe(ultimo(CAP)));
+await procesarWebhook(wh([txt(CAP, 'cancelar')]), ctx2);
+check(/cancelado/i.test(cuerpoDe(ultimo(CAP))) && !A.sesiones.get('demo-p0')?.flow, '«cancelar» sale del paso guiado');
+
+step('5. Meta reintenta el mismo mensaje: se procesa una sola vez');
+const rep = txt(CAP, 'menú'); const n0 = enviados.length;
+await procesarWebhook(wh([rep]), ctx); await procesarWebhook(wh([rep]), ctx);
+check(enviados.length === n0 + 1, 'Un solo envío para el mismo wamid', enviados.length - n0);
+
+step('6. Número desconocido');
+await procesarWebhook(wh([txt('573009998877', 'hola')]), ctx);
+check(/no está registrado/.test(cuerpoDe(ultimo('573009998877'))), 'Responde que pida al capitán que lo agregue');
+const n1 = enviados.length; await procesarWebhook(wh([txt('573009998877', 'hola?')]), ctx);
+check(enviados.length === n1, 'No le repite el aviso el mismo día');
+
+step('7. Interruptor apagado y lista del piloto');
+A.ajustes = { envio_real: false }; const n2 = enviados.length; const w0 = mo.escrituras.length;
+r = await procesarWebhook(wh([txt(CAP, 'semáforo')]), ctx);
+check(enviados.length === n2 && /ignorado/.test(r[0]) && mo.escrituras.length === w0, 'Apagado: no procesa ni envía nada', r);
+A.ajustes = { envio_real: true, solo_numeros: [FIN] };
+r = await procesarWebhook(wh([txt(CAP, 'semáforo')]), ctx);
+check(enviados.length === n2 && /solo_numeros/.test(r[0]), 'Número fuera de la lista del piloto: ignorado', r);
+A.ajustes = { envio_real: true, solo_numeros: [] };
+
+step('8. Plantilla fuera de la ventana y su botón (Finanzas aprueba el presupuesto)');
+const fin01 = mo.S.mensajes.find(m => m.codigo === 'FIN-01' && m.estado !== 'respondido' && m.telefono);
+check(!!fin01, 'Hay un FIN-01 pendiente en los datos de ejemplo');
+const tFin = e164(fin01.telefono);
+await despachar([fin01], ctx, mo);
+b = ultimo(tFin);
+check(b?.type === 'template' && b.template.name === 'la_presupuesto_aprobar' && b.template.language.code === 'es_CO', 'Sale con la plantilla la_presupuesto_aprobar en es_CO', b);
+const prm = b.template.components.find(c => c.type === 'body').parameters.map(p => p.text);
+check(prm.length === 6 && prm.every(Boolean) && prm.every(p => !/\n/.test(p)), 'Seis variables, ninguna vacía ni con saltos de línea', prm);
+const qr = b.template.components.filter(c => c.type === 'button');
+const iAprobar = fin01.botones.findIndex(x => x.t === 'Aprobar');
+check(qr.length >= 2 && qr[0].parameters[0].payload === `tpl:${fin01.id}:${iAprobar}`, 'Botón «Aprobar» lleva tpl:<mensaje>:<botón>', qr);
+const nfin = enviados.length;
+await procesarWebhook(wh([btnPlantilla(tFin, qr[0].parameters[0].payload, 'Aprobar')]), ctx);
+const fin01b = mo.S.mensajes.find(m => m.id === fin01.id);
+check(fin01b.estado === 'respondido' && fin01b.respuesta === 'Aprobar', 'El toque hace la acción del portal (mensaje respondido)', fin01b.estado);
+check(enviados.length > nfin && enviados.slice(nfin).some(x => x.to === tFin), 'Finanzas recibe la confirmación', enviados.slice(nfin).map(x => x.to + ' ' + (x.template?.name || x.type)));
+const otros = enviados.slice(nfin).filter(x => x.to !== tFin);
+check(otros.every(x => x.type === 'template'), 'Lo que sale a otras personas (que no han escrito) va como plantilla', otros.map(x => x.type));
+
+step('9. Respaldo: un aviso que no cuadra con ninguna plantilla');
+const aviso = mo.S.mensajes.find(m => m.dir === 'out' && m.telefono && m.codigo && m.codigo !== 'LIBRE' && !plantillaDe(m, CAT) && !A.envios.has(m.id) && e164(m.telefono) !== CAP);
+check(!!aviso, 'Hay un aviso libre (p. ej. cambio de orador por comité)', aviso?.codigo);
+const tAv = e164(aviso.telefono);
+await despachar([aviso], ctx, mo);
+b = ultimo(tAv);
+check(b?.template?.name === 'la_mensaje_nuevo' && b.template.components.find(c => c.type === 'button').parameters[0].payload === 'ver:' + aviso.id, 'Sale «la_mensaje_nuevo» con el botón «Ver mensaje»', b?.template);
+await procesarWebhook(wh([btnPlantilla(tAv, 'ver:' + aviso.id, 'Ver mensaje')]), ctx);
+b = ultimo(tAv);
+check(b?.type !== 'template' && cuerpoDe(b).startsWith(aviso.texto.slice(0, 40)), 'Al tocar llega el texto completo', cuerpoDe(b).slice(0, 80));
+
+step('10. Foto que llega por WhatsApp');
+const DEL = e164(mo.S.personas.find(p => p.mesaId === 'demo-bog' && p.rol === 'Coordinador de comité' && p.telefono)?.telefono);
+const nm = enviados.length;
+await procesarWebhook(wh([msg(DEL, { type: 'image', image: { id: 'MEDIA1', mime_type: 'image/jpeg' } })]), ctx);
+check(A.media.length === 1 && /^whatsapp\/demo-bog\/wamid\.E\d+\.jpg$/.test(A.media[0].ruta) && A.media[0].n === 6, 'Se baja de Meta y se guarda en Storage (bucket mesa, carpeta de su mesa)', A.media);
+check(enviados.length > nm && ultimo(DEL), 'El asistente responde a la foto', cuerpoDe(ultimo(DEL)).slice(0, 120));
+
+step('11. Estados de entrega');
+const unEnvio = [...A.envios.values()].find(x => x.wamid);
+await procesarWebhook(wh([], [{ id: unEnvio.wamid, status: 'read', timestamp: ts() }]), ctx);
+check(unEnvio.estado === 'read', 'El «leído» de Meta queda en wa_envios');
+
+step('12. Motor de fechas (wa-cron)');
+A.ajustes = { envio_real: false };
+check((await procesarCron(ctx)).omitido, 'Con el interruptor apagado no corre');
+A.ajustes = { envio_real: true };
+const nc = enviados.length; mo.S.waOff = 3 * 864e5 + 2 * 36e5;
+const c1 = await procesarCron(ctx);
+const nuevos = enviados.slice(nc);
+check(c1.enviados > 0 && nuevos.length === c1.enviados, 'Recordatorios del día salen por WhatsApp', c1);
+check(nuevos.every(x => x.type === 'template' || A.envios.size), 'Fuera de la ventana salen como plantilla', nuevos.map(x => x.type + ':' + (x.template?.name || '')).slice(0, 8));
+const c2 = await procesarCron(ctx);
+check(c2.enviados === 0, 'La siguiente pasada no repite envíos', c2);
+mo.S.waOff = 0;
+
+step('13. Motor compartido: carga una vez y luego solo lo que cambió');
+let cargas = 0, desde = 0;
+const alm2 = { ...A.api, docs: async () => { cargas++; return [{ col: 'mesas', id: 'm1', mesa_id: 'm1', data: { nombre: 'Mesa real', ciudad: 'Cali' }, actualizado: '2026-12-01T00:00:00Z' }]; }, docsDesde: async m => { desde++; return [{ col: 'mesas', id: 'm2', mesa_id: 'm2', data: { nombre: 'Pereira', ciudad: 'Pereira' }, actualizado: '2026-12-02T00:00:00Z' }]; } };
+let reloj = 0;
+const comp = motorCompartido((docs, persistir) => crearMotor({ parseHTML, marcado: MARCADO, codigo: CODIGO, docs, persistir, app: APP }), alm2, () => reloj);
+const m1 = await comp(); const m2 = await comp();
+check(m1 === m2 && cargas === 1 && desde === 1, 'Segunda llamada reutiliza el motor y trae solo lo nuevo', { cargas, desde });
+check(m1.S.mesas.map(x => x.nombre).sort().join() === 'Mesa real,Pereira', 'Sin datos de ejemplo en producción y con el cambio aplicado', m1.S.mesas.map(x => x.nombre));
+reloj = 11 * 60e3; await comp(); check(cargas === 2, 'Cada 10 minutos recarga todo');
+await m1.entrada('573165055320', { txt: 'hola' });
+check(m1.quien('573165055320') === null, 'En producción el número de una persona de ejemplo no entra');
+
+step('14. Cada texto que arma el portal cuadra con una plantilla del catálogo (40 días simulados)');
+{
+  const ms = await crearMotor({ parseHTML, marcado: MARCADO, codigo: CODIGO, docs: {}, demo: true, app: APP });
+  const vistos = new Map(); const junta = () => { for (const m of ms.S.mensajes) if (m.dir === 'out' && m.telefono && m.codigo && m.codigo !== 'LIBRE' && !/^d4/.test(m.clave || '')) vistos.set(m.id, m); };
+  junta(); for (let d = -10; d <= 40; d++) for (const h of [0, 6, 12, 18]) { ms.S.waOff = d * 864e5 + h * 36e5; try { ms.M.waSync(); } catch (_) { } junta(); }
+  const sin = {}, usadas = new Set(); let n = 0;
+  for (const m of vistos.values()) { n++; const h = plantillaDe(m, CAT); if (h) usadas.add(h.p[0]); else (sin[m.codigo] = sin[m.codigo] || []).push(m.texto.slice(0, 120)); }
+  check(n > 500, 'El motor de fechas genera mensajes de todo tipo', n);
+  // ORA-06 por comité es texto libre (cambio de orador): sale con la plantilla de respaldo
+  check(Object.keys(sin).every(k => k === 'ORA-06'), 'Todo lo que sale a un celular cuadra con su plantilla (salvo los avisos libres de cambio de orador)', sin);
+  check(usadas.size >= 20, 'Se usan ' + usadas.size + ' plantillas distintas', [...usadas].join(', '));
+}
+
+const ok = R.filter(Boolean).length; console.log(`\n${ok} PASS · ${R.length - ok} FAIL`);
+process.exit(ok === R.length ? 0 : 1);
