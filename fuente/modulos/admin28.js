@@ -19,6 +19,19 @@ async function admFn28(body){const {data,error}=await LA.sb.functions.invoke('ad
 async function admCargar28(){ADM28.err='';try{ADM28.usuarios=(await admFn28({accion:'listar'})).usuarios}catch(e){ADM28.err=e.message;ADM28.usuarios=ADM28.usuarios||[]}admRender28()}
 async function admAjuste28(clave,valor){const r=await LA.sb.from('ajustes').update({valor}).eq('clave',clave).select('clave');
  if(r.error||!(r.data||[]).length)throw new Error('No se pudo guardar el ajuste.');LA.ajustes[clave]=valor}
+// whatsapp-real: interruptor general, números del piloto y últimos envíos (tablas wa_envios / ajustes.whatsapp)
+const WA28={envios:null,cargando:false};
+async function admWaCargar28(){try{const r=await LA.sb.from('wa_envios').select('msg_id,para,plantilla,estado,error,actualizado').order('actualizado',{ascending:false}).limit(25);if(r.error)throw r.error;WA28.envios=r.data||[]}catch(e){WA28.envios=[];ADM28.err='No se pudo leer el registro de envíos de WhatsApp.'}admRender28()}
+const numsWa28=t=>[...new Set(String(t||'').split(/[\n,;]+/).map(x=>x.trim()).filter(x=>x.replace(/\D/g,'').length>=8))];
+function admWa28(){const A=LA.ajustes.whatsapp||{};if(WA28.envios===null&&!WA28.cargando){WA28.cargando=true;admWaCargar28().finally(()=>{WA28.cargando=false})}
+ const est={enviando:'Enviando',enviado:'Enviado',sent:'Enviado',delivered:'Entregado',read:'Leído',error:'Error',failed:'No llegó'};
+ const L=WA28.envios||[];
+ return `<p class="sb-p">El asistente de WhatsApp de verdad. Apagado no procesa ni envía nada (el simulador #wa sigue igual). Antes de encenderlo: número verificado en Meta, plantillas aprobadas y secretos cargados en Supabase (ver docs/whatsapp-real.md).</p>
+  <div class="sb-lista"><label class="card sb-sw"><input type="checkbox" role="switch" id="admWaOn" ${A.envio_real?'checked':''}><span><span class="sb-un">Envío real por WhatsApp</span><span class="sb-p sb-xs">Encendido: el asistente responde y los recordatorios salen de verdad, con horario de silencio y tope diario.</span></span></label></div>
+  <label class="sb-l" for="admWaNums">Números del piloto (uno por línea)</label><textarea class="sb-in" id="admWaNums" rows="5" placeholder="+57 300 000 0000">${esc((A.solo_numeros||[]).join('\n'))}</textarea>
+  <p class="sb-p sb-xs">Con números aquí, solo esas personas usan el asistente y solo a ellas les sale algo. Vacío: todas las personas registradas con celular.</p>
+  <div class="sb-acc sb-fin"><button type="button" class="btn pri" data-adm="guardarWa">Guardar</button></div>
+  <h3 class="sb-h3">Últimos envíos</h3>${WA28.envios===null?'<p class="sb-p">Cargando…</p>':L.length?`<div class="sb-lista">${L.map(x=>`<article class="card sb-u"><div class="sb-u1"><div><div class="sb-un">${esc(x.plantilla||'Mensaje normal')} · ${esc(x.para)}</div><div class="sb-p sb-xs">${esc(horaC(x.actualizado))} · ${esc(fdate(String(x.actualizado||'').slice(0,10)))}</div></div><div class="sb-chips"><span class="sb-chip${x.estado==='error'||x.estado==='failed'?' bad':''}">${esc(est[x.estado]||x.estado)}</span></div></div>${x.error?`<div class="sb-p sb-xs">${esc(x.error)}</div>`:''}</article>`).join('')}</div>`:'<p class="sb-p sb-xs">Todavía no ha salido nada por WhatsApp.</p>'}`}
 
 function admUsuarios28(){
  if(ADM28.usuarios===null)return '<p class="sb-p">Cargando usuarios…</p>';
@@ -68,10 +81,10 @@ function admRender28(){
  if(!LA.sb||!LA.user){d.innerHTML=top+`<div class="sb-admm">${emptyBox('Entra para administrar','La administración funciona en la plataforma publicada, con tu usuario de administrador.','<a class="btn pri" href="#entrar">Entrar</a>')}</div>`;return}
  if(!LA.acceso?.admin){d.innerHTML=top+`<div class="sb-admm">${emptyBox('Solo para administradores','Tu usuario no tiene permiso para entrar aquí.','')}</div>`;return}
  if(ADM28.tab==='usuarios'&&ADM28.usuarios===null&&!ADM28.cargando){ADM28.cargando=true;admCargar28().finally(()=>{ADM28.cargando=false})}
- const T=[['usuarios','Usuarios'],['permisos','Permisos'],['entrada','Formas de entrar'],['publico','Páginas públicas']];
+ const T=[['usuarios','Usuarios'],['permisos','Permisos'],['entrada','Formas de entrar'],['publico','Páginas públicas'],['whatsapp','WhatsApp']];
  const foco=document.activeElement?.id;const pos=foco==='admQ'?document.activeElement.selectionStart:null;
  d.innerHTML=top+`<nav class="sb-tabs" role="tablist">${T.map(([k,n])=>`<button type="button" role="tab" class="sb-tab" aria-selected="${ADM28.tab===k}" data-adm="tab" data-id="${k}">${n}</button>`).join('')}</nav>
-  <div class="sb-admm">${ADM28.err?`<div class="sb-err" role="alert">${esc(ADM28.err)}</div>`:''}${ADM28.tab==='usuarios'?admUsuarios28():ADM28.tab==='permisos'?admPermisos28():ADM28.tab==='entrada'?admInter28(ENT28,'entrada','Escoge cómo pueden entrar las personas. Puedes dejar varias: la persona escoge en la pantalla de entrada.'):admInter28(PUBA28,'publico','Lo que se puede abrir sin entrar, por ejemplo desde un link de WhatsApp. Solo se muestra lo publicado: nunca teléfonos, correos, finanzas ni tareas.')}</div>`;
+  <div class="sb-admm">${ADM28.err?`<div class="sb-err" role="alert">${esc(ADM28.err)}</div>`:''}${ADM28.tab==='usuarios'?admUsuarios28():ADM28.tab==='permisos'?admPermisos28():ADM28.tab==='whatsapp'?admWa28():ADM28.tab==='entrada'?admInter28(ENT28,'entrada','Escoge cómo pueden entrar las personas. Puedes dejar varias: la persona escoge en la pantalla de entrada.'):admInter28(PUBA28,'publico','Lo que se puede abrir sin entrar, por ejemplo desde un link de WhatsApp. Solo se muestra lo publicado: nunca teléfonos, correos, finanzas ni tareas.')}</div>`;
  if(foco==='admQ'){const q=d.querySelector('#admQ');if(q){q.focus();try{q.setSelectionRange(pos,pos)}catch(_){}}}}
 function admEventos28(d){
  d.addEventListener('input',ev=>{if(ev.target.id==='admQ'){ADM28.q=ev.target.value;admRender28()}});
@@ -85,7 +98,7 @@ function admEventos28(d){
    ADM28.ed=null;await admCargar28()}catch(x){ADM28.err=x.message}ADM28.ocupado=false;admRender28();d.scrollTo(0,0)});
  d.addEventListener('click',async ev=>{const b=ev.target.closest('[data-adm]');if(!b)return;const a=b.dataset.adm,id=b.dataset.id;
   const u=id&&(ADM28.usuarios||[]).find(x=>x.id===id);
-  if(a==='tab'){ADM28.tab=id;ADM28.err='';ADM28.ed=null;admRender28();return}
+  if(a==='tab'){ADM28.tab=id;ADM28.err='';ADM28.ed=null;WA28.envios=null;admRender28();return}
   if(a==='nuevo'){ADM28.ed={miembros:[{mesa_id:'',rol:'capitan_mesa'}]};ADM28.clave=null;admRender28();return}
   if(a==='editar'){ADM28.ed=JSON.parse(JSON.stringify(u));ADM28.clave=null;admRender28();return}
   if(a==='cancelar'){ADM28.ed=null;ADM28.err='';admRender28();return}
@@ -98,6 +111,9 @@ function admEventos28(d){
    if(a==='nuevaClave'){if(!conf('¿Darle una clave temporal nueva a '+(u.nombre||u.email)+'? La que tiene deja de servir.'))return;const r=await admFn28({accion:'restablecer_clave',id});ADM28.clave=admClave28(u.nombre,u.telefono,u.email,r.clave_temporal);await admCargar28();return}
    if(a==='desactivar'){if(!conf('¿Desactivar a '+(u.nombre||u.email)+'? No podrá entrar hasta que lo actives.'))return;await admFn28({accion:'desactivar',id});toast('Usuario desactivado');await admCargar28();return}
    if(a==='activar'){await admFn28({accion:'activar',id});toast('Usuario activado');await admCargar28();return}
+   if(a==='guardarWa'){const A=LA.ajustes.whatsapp||{};const on=!!d.querySelector('#admWaOn')?.checked;const nums=numsWa28(d.querySelector('#admWaNums')?.value);
+    if(on&&!A.envio_real&&!conf('¿Encender el envío real por WhatsApp? Desde ahora el asistente responde y los recordatorios salen de verdad a '+(nums.length?pl(nums.length,'número del piloto','números del piloto'):'todas las personas registradas con celular')+'.'))return;
+    await admAjuste28('whatsapp',Object.assign({},A,{envio_real:on,solo_numeros:nums}));ADM28.err='';toast(on?'WhatsApp real encendido':'Guardado');admRender28();return}
    if(a==='guardarPermisos'){const v={};for(const [k] of ACC28)v[k]=[...d.querySelectorAll(`[data-perm="${k}"]:checked`)].map(x=>x.value);await admAjuste28('permisos',Object.assign({},LA.ajustes.permisos,v));toast('Permisos guardados');return}
    if(a==='guardarAjuste'){const v=Object.assign({},LA.ajustes[id]);d.querySelectorAll(`[data-aj="${id}"]`).forEach(x=>v[x.value]=x.checked);
     if(id==='entrada'&&!v.correo_clave&&!v.whatsapp&&!v.correo_enlace){ADM28.err='Deja al menos una forma de entrar.';admRender28();return}
