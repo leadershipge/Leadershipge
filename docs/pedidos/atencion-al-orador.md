@@ -2,13 +2,13 @@
 
 **Pedido por:** Hernán, 22 dic 2026.
 **Para:** el Claude que trabaja en este repo.
-**Cuándo:** después de cerrar el PR 4 ("WhatsApp real"), porque usa el mismo motor de mensajes. No lo construyan en paralelo a ese PR.
+**Cuándo:** el PR 4 ("WhatsApp real") ya está en main desde el 22 dic, así que se puede construir encima. Coordinar con Daniel antes de empezar.
 
 ## Por qué
 
 El acercamiento de los comités al orador es lo que más se siente en un evento. Hoy cada delegado le escribe por su lado. Hernán quiere que la plataforma ordene esa atención sin perder lo humano: **muy formal y a la vez muy familiar**.
 
-## Encaje con el trabajo de Daniel (revisado el 22 dic con el PR 4 abierto)
+## Encaje con el trabajo de Daniel (PR 4 integrado a main el 22 dic)
 
 - **Base:** construir sobre lo que deje el PR 4 "WhatsApp real".
   - El asistente real corre el mismo código del portal en el servidor (`wa-webhook`, `wa-cron`, `supabase/functions/_compartido/`).
@@ -106,8 +106,13 @@ Ejemplo real de una delegada de Protocolo, de un audio transcrito:
 6. Cierra agradeciendo otra vez.
 
 Reglas:
-- **El primer contacto es de una persona, no del sistema.** Cada delegado se presenta con su nombre. La plataforma le sugiere el texto en este tono y él lo envía o lo graba como audio.
-- **Lo práctico lo junta el asistente** en la ventanilla única (un mensaje al día): gustos, vuelo, hotel, recogida e instrucción de llegada. Así no le escriben 7 personas pidiendo datos sueltos.
+- **El bot hace el contacto con el orador** (decisión de Hernán, 22 dic). Le escribe, lo confirma, le pregunta horarios y gustos, y le confirma vuelo, hotel y recogida, siempre en este tono. Todo va por la ventanilla única: un mensaje al día, con lo práctico junto.
+- **El delegado de la semana de cada comité recibe lo que le toca**, para que conozca la información aunque no haya hablado con el orador:
+  - Protocolo: qué toma el orador (Ganocafé y cómo) y lo del VIP.
+  - Atención al orador: si hay que recogerlo o no, dónde, a qué hora, vuelo y hotel.
+  - Logística: lo que necesita en tarima.
+- **El bot le dice al delegado si todo va bien o si le toca intervenir.** Por ejemplo: "Todo listo: el orador confirmó, toma café negro sin azúcar y llega en su carro a las 4:30 p. m." o "Necesito tu ayuda: el orador no ha respondido sus gustos y faltan 2 días. Llámalo tú." Sin respuesta en el plazo, o con un cambio que el bot no puede resolver (vuelo retrasado, sin vehículo para la recogida), pasa a manos del delegado con el dato y el teléfono, y el capitán ve la alerta si el delegado tampoco responde.
+- **Contacto humano opcional:** el delegado puede saludar con su nombre o mandar un audio de bienvenida si quiere, porque eso se valora, pero no es un requisito para que el flujo avance.
 - Trato con su rango ("Diamante Laura"). Formal, cálido, sin tecnicismos. Horas siempre con AM/PM.
 
 Ejemplo de mensaje de gustos:
@@ -119,6 +124,10 @@ Ejemplo de instrucción de llegada (local con transporte):
 > Diamante Laura, todo listo para recibirte este sábado. Te esperamos a las 4:30 p. m. en el Hotel X, Calle 00 # 00-00 (mapa: link). Puedes parquear en el sótano; entra por el lobby principal y allí te recibe Andrés, de Protocolo (celular). El evento empieza a las 5:30 p. m. Gracias por acompañarnos; es un honor tenerte en casa.
 
 Las plantillas nuevas (gustos, instrucción de llegada, confirmación de vuelo, "te recoge") se agregan **al catálogo del portal (`CAT27`)**, que es de donde salen las plantillas de Meta con `fuente/plantillas-meta.mjs` (PR 4). Van como *utility* en es_CO, sin empezar ni terminar con variable, y deben pasar `pruebas/wa-real.mjs`.
+
+## Malla trimestral (la trabaja Daniel, no duplicar)
+
+Hernán quiere que el comité de Oradores programe sus oradores por trimestre en un tablero, y que los delegados de cada comité también queden programados por trimestre, con confirmación automática a cada uno. Esa malla la va a trabajar Daniel. **Este pedido toma de ahí quién es el orador del evento y quién es el delegado de la semana de cada comité**; no construye la malla.
 
 ## Cómo saber que está listo
 
