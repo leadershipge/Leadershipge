@@ -14,7 +14,7 @@ const JPG=Buffer.from(await (async()=>{const p=await b.newPage();const u=await p
 const llena=async(p,k,n,d)=>{await p.fill(`#${k}n`,n);await p.fill(`#${k}d`,d);await p.fill(`#${k}t`,'300 555 0177');await p.fill(`#${k}e`,'prueba@ejemplo.co');await p.fill(`#${k}c`,'Cali');await p.selectOption(`#${k}g`,'Integrante');await p.selectOption(`#${k}m`,'B');await p.fill(`#${k}l`,'Persona Ejemplo');await p.selectOption(`#${k}r`,'Oro');await p.check(`#${k}ok`)};
 
 let p=await abrir('elite-2027');check(/no está abierto/.test(await txt(p)),'Antes de abrir, la página avisa');
-const eq=await abrir('equipo',S.U.royal,1100);await toca(eq,'Evento',1);await eq.check('#ea');await eq.check('#ev');await toca(eq,'Guardar');await toca(eq,'Resumen');check(/venta abierta/.test(await txt(eq)),'El equipo abre la venta y la asignación');
+const eq=await abrir('equipo',S.U.royal,1100);await toca(eq,'Ajustes');await eq.check('#ea');await eq.check('#ev');await toca(eq,'Guardar');await toca(eq,'Resumen');check(/venta abierta/.test(await txt(eq)),'El equipo abre la venta y la asignación');
 
 const QP='00020101021126350014CO.COM.RBM.LLA0413@leadershipge6304ABCD';await S.db.query('update public.bol_eventos set qr_pago=$1',[QP]);
 console.log('\n### Comprar, subir comprobante, poner nombres y volver');
@@ -50,5 +50,5 @@ await d.evaluate(()=>{window.__sinRed=0});await d.waitForTimeout(20500);check(!/
 check((await S.rpc(S.U.royal,'bol_equipo',{p_evento:'elite-2027'})).compras.flatMap(c=>c.cupos).filter(k=>k.ingreso).length===2,'Los dos ingresos quedaron guardados');
 const n=await abrir('equipo');check(/Entra con tu usuario/.test(await txt(n)),'Sin sesión no se ve la administración');
 check(!errs.length,'Sin errores en la página',errs.join(' | '));
-{const q=await abrir('elite-2027');const t=await q.locator('#com').innerText().catch(()=>'');check(/Luisa, de Pereira, acaba de asegurar 2 entradas/.test(t),'La portada muestra la compra real con nombre y ciudad',t);check(!/quedan|agotando/i.test(await txt(q)),'No dice que se agota si no es verdad');await ancho(q,'avisos');await cap(q,'1e-avisos')}
+{const q=await abrir('elite-2027');check(!await q.locator('#com.asoma').count(),'Al abrir no estorba');await q.locator('#com.asoma').waitFor();await q.waitForTimeout(700);const t=await q.locator('#com').innerText();check(/Luisa, de Pereira, acaba de asegurar 2 entradas/.test(t),'La portada muestra la compra real con nombre y ciudad',t);check(!/quedan|agotando/i.test(await txt(q)),'No dice que se agota si no es verdad');await ancho(q,'avisos');await cap(q,'1e-avisos');await q.locator('#com:not(.asoma)').waitFor({state:'attached'});check(true,'Y se va sola')}
 await b.close();S.cerrar();console.log(`\nRESUMEN boletas-pagina: ${ok} PASS · ${mal} FAIL`);process.exit(mal?1:0);

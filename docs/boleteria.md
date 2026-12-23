@@ -4,7 +4,7 @@ Página `public/boletas.html` (en producción `/boletas`) + migración `0009_bol
 
 ## Recorrido
 0. **Primera pregunta** (`#<evento>`): «Quiero comprar» o «Ya hice mi compra». De ahí en adelante, un paso por pantalla.
-1. **Comprar**: cantidad; después nombre como sale en el banco, celular y clave. Muestra el valor exacto, la llave y el QR del banco. El QR se carga en la pestaña Evento con la foto del volante; la base rechaza un QR que no sea de la llave del evento.
+1. **Comprar**: cantidad; después nombre como sale en el banco, celular y clave. Muestra el valor exacto, la llave y el QR del banco. El QR se carga en la pestaña Ajustes con la foto del volante; la base rechaza un QR que no sea de la llave del evento.
 2. **Subir el comprobante** (`#compra/<id>`): se guardan los cupos y ya puede poner los nombres. Sin comprobante, el pedido vence a las 48 horas.
 3. **Volver a entrar** (`#mis`): celular y clave. Corrige datos o cambia de persona hasta el plazo del evento o hasta que la persona ingrese.
 4. **Confirmar el pago**: la fuente es la hoja «Pagos» del archivo de control, que se actualiza cada 30 minutos (Hernán, 23 dic). La función `boletas-pagos` la lee cada 10 minutos con permiso de solo lectura: carga lo nuevo y confirma los pedidos que cuadran. Nunca borra: si un pago cambia o desaparece del archivo, si cambian los títulos o se pierde el permiso, lo avisa en la pestaña Pagos. También se puede pegar a mano. `bol_avisos` (solo servidor) recibe los mismos abonos de un lector automático, sin contarlos dos veces. Si coinciden nombre y valor, el pedido se confirma solo; si no, la administración muestra el abono parecido y el comprobante para decidir. Una foto no prueba el pago: sin abono no hay QR.
@@ -18,8 +18,9 @@ Página `public/boletas.html` (en producción `/boletas`) + migración `0009_bol
 ## Seguridad
 - Las tablas no se leen desde el navegador, ni con sesión: todo pasa por funciones de la base que revisan permiso.
 - Claves con bcrypt; sesiones de 60 días; freno a intentos por celular y por origen.
+- Los eventos no se crean en la boletería (Hernán, 23 dic): nacen en la plataforma, con los comités. La plataforma llama a `bol_evento_guardar` cuando un evento lleva boletería con QR; esa conexión está pendiente.
 - Datos de cada asistente (Hernán, 23 dic): los mismos del pre-registro de leadershipamericas.com (cargo, mesa A/B/C, nombre, teléfono, correo, ciudad, rango) más documento y línea de auspicio. Todos obligatorios. Quien ya pagó entra de nuevo y los completa por cada persona. El equipo descarga la lista en Compradores.
-- Avisos de demanda en la portada (Hernán, 23 dic): «Andrea, de Pereira, acaba de asegurar 2 entradas». Salen solo de pagos confirmados de los últimos 3 días; el nombre, solo si la persona marcó que se puede mostrar (si no, «Una persona de Pereira»). «Se están agotando» aparece desde el 70 % vendido y «quedan pocos cupos» desde el 90 %: decirlo antes sería publicidad engañosa (Ley 1480 de 2011). Se apagan en la pestaña Evento.
+- Avisos de demanda en la portada (Hernán, 23 dic): «Andrea, de Pereira, acaba de asegurar 2 entradas». Salen solo de pagos confirmados de los últimos 3 días; el nombre, solo si la persona marcó que se puede mostrar (si no, «Una persona de Pereira»). «Se están agotando» aparece desde el 70 % vendido y «quedan pocos cupos» desde el 90 %: decirlo antes sería publicidad engañosa (Ley 1480 de 2011). Se apagan en la pestaña Ajustes.
 - El público no ve cuántos cupos hay ni cuántos quedan, solo si está agotado (Hernán, 23 dic: «estar en demanda, no en oferta»). La página ni siquiera recibe esos números.
 - Las llaves de los enlaces van después del `#`, así no quedan en registros de servidores.
 - El QR es un código al azar del servidor. La lista de la puerta lleva su huella, no el código.
@@ -31,14 +32,14 @@ Página `public/boletas.html` (en producción `/boletas`) + migración `0009_bol
 1. En Google Cloud: activar Google Sheets API y crear una cuenta de servicio con su clave JSON.
 2. Compartir el archivo de control con el correo de esa cuenta, como Lector.
 3. Guardar el JSON como secreto `GOOGLE_CUENTA_SERVICIO` en Supabase (nunca en el repo ni por chat).
-4. Desplegar `boletas-pagos`, correr `supabase/boletas-cron.sql` y pegar el enlace del archivo en la pestaña Evento.
+4. Desplegar `boletas-pagos`, correr `supabase/boletas-cron.sql` y pegar el enlace del archivo en la pestaña Ajustes.
 
 **Encender los envíos** (cuestan y salen a personas reales: solo con el visto bueno de Hernán)
 1. Correo: cuenta de Resend con el dominio verificado; secretos `RESEND_API_KEY` y `BOLETAS_CORREO_DE`. El plan gratis permite 100 al día; para 2.000 personas hace falta uno pago.
 2. WhatsApp: los pasos de `docs/whatsapp-real.md` y crear en Meta las 3 plantillas de `PLANTILLAS` en `boletas-envios/logica.ts` (Utilidad, `es_CO`). `boleta_entrada` y `boleta_recordatorio`: encabezado de imagen y botón a `https://<dominio>/boletas#entrada/{{1}}`. `boleta_pago`: botón fijo a `/boletas#mis`. Confirmar que Meta acepta el `#`; si no, hay que cambiar el botón. Usa el mismo interruptor y la misma lista de piloto del asistente.
 3. Desplegar `boletas-envios` y correr `supabase/boletas-cron.sql`.
-4. Encender «Enviar las entradas solas» en la pestaña Evento.
+4. Encender «Enviar las entradas solas» en la pestaña Ajustes.
 
 **Ensayo antes del evento**: 20 personas, 3 o 4 celulares distintos, un QR repetido y el internet apagado. Lista impresa como respaldo. Quien sale no vuelve a entrar con el QR ese día: usar manilla.
 
-Pruebas: `node pruebas/boletas-envios.mjs` (31), `node pruebas/boletas-pagos.mjs` (18), `node pruebas/boletas.mjs` (166) y `node pruebas/boletas-pagina.mjs` (44).
+Pruebas: `node pruebas/boletas-envios.mjs` (31), `node pruebas/boletas-pagos.mjs` (18), `node pruebas/boletas.mjs` (166) y `node pruebas/boletas-pagina.mjs` (46).
