@@ -4,19 +4,6 @@
   "installCommand": "",
   "outputDirectory": "public",
   "cleanUrls": true,
-  "redirects": [
-    {
-      "source": "/(.*)",
-      "has": [
-        {
-          "type": "host",
-          "value": "boletas.leadershipamericas.com"
-        }
-      ],
-      "destination": "https://app.leadershipamericas.com/#cartelera",
-      "permanent": false
-    }
-  ],
   "headers": [
     {
       "source": "/(.*)",
