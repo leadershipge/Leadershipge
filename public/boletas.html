@@ -85,7 +85,7 @@ const real={
   const j=await r.json().catch(()=>null);if(!r.ok)return {error:j?.message&&j.code==='P0001'?j.message:'No pudimos completar esto. Intenta de nuevo.',fallo:r.status};return j},
  async entrar(){const {createClient}=await import(SB.lib);const sb=createClient(SB.url,SB.key);sesion=(await sb.auth.getSession()).data.session?.access_token||null;sb.auth.onAuthStateChange((e,s)=>{sesion=s?.access_token||null});return !!sesion},
  clave:c=>fetch(SB.url+'/functions/v1/boletas-clave',{method:'POST',headers:{apikey:SB.key,'Content-Type':'application/json'},body:JSON.stringify({correo:c})}).catch(()=>{}),
- ruta:()=>decodeURIComponent(location.hash.slice(1)),ir:r=>{location.hash=r},base:()=>location.origin+location.pathname};
+ ruta:()=>decodeURIComponent(location.hash.slice(1)),ir:r=>{location.hash=r},base:()=>location.origin+(location.pathname==="/"?"/boletas":location.pathname)};
 const API=window.BOL_API||real;
 const rpc=async(f,a)=>{let r;try{r=await API.rpc(f,a)}catch(e){r={error:'No hay conexión. Revisa tu internet e intenta de nuevo.',red:true}}falla(f,a||{},r);return r};
 // Lo que le falla a la gente queda en el portal administrativo. No se avisa de campos vacíos ni de los errores del propio equipo.
