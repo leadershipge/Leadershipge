@@ -37,7 +37,7 @@ Hoy `LA_SB.key` está vacía: la versión publicada sigue en modo demostración 
 
 1. **Clave:** Supabase → Project Settings → API Keys → copiar la *publishable* (o *anon*). Pegarla en `LA_SB.key` de `fuente/src27.html` y en `fuente/modulos/supabase28.js`. Luego correr `npm run publicar`. Esta clave es pública por diseño; la *secret* o *service_role* **nunca** va en el repo.
 2. **Auth → URL Configuration:**
-   - Site URL: `https://leadershipge.vercel.app`.
+   - Site URL: `https://app.leadershipamericas.com`.
    - Redirect URLs: la misma URL y `http://localhost:*` para pruebas.
 3. **Usuarios del piloto:** se crean desde `#admin` con su mesa, rol y comité (ver `admin28.md`). Sin mesa, la persona entra pero no ve nada (RLS).
 4. **Verificar:** entrar en dos navegadores con usuarios de la misma mesa, crear un evento en uno y comprobar que aparece en el otro. Con un usuario de otra mesa no debe aparecer.

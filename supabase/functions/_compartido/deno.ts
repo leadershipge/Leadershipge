@@ -13,7 +13,7 @@ export function contexto(): Ctx {
   if (ctx) return ctx;
   const sb = createClient(env('SUPABASE_URL'), env('SUPABASE_SERVICE_ROLE_KEY'), { auth: { persistSession: false, autoRefreshToken: false } });
   const almacen = almacenSupabase(sb);
-  const app = env('LA_APP_URL') || 'https://leadershipge.vercel.app/';
+  const app = env('LA_APP_URL') || 'https://app.leadershipamericas.com/';
   const motor = motorCompartido((docs, persistir) => crearMotor({ parseHTML, marcado: MARCADO, codigo: CODIGO, docs, persistir, app }), almacen);
   ctx = { almacen, motor, meta: { token: env('WA_TOKEN'), phoneId: env('WA_PHONE_ID') }, fetch, app };
   return ctx;

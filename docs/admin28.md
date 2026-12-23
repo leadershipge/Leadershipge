@@ -21,7 +21,7 @@ Reglas que aplican siempre:
 
 ## 2. Páginas públicas y links de WhatsApp
 
-**Cómo está pensado:** el asistente y las plantillas de WhatsApp mandan links como `https://leadershipge.vercel.app/#pagina/<evento>` (comprar o ver el evento), `#encuesta/<evento>` y `#registro-orador`. Quien abre el link **no necesita entrar**.
+**Cómo está pensado:** el asistente y las plantillas de WhatsApp mandan links como `https://app.leadershipamericas.com/#pagina/<evento>` (comprar o ver el evento), `#encuesta/<evento>` y `#registro-orador`. Quien abre el link **no necesita entrar**.
 
 **Cómo funciona por dentro:**
 
@@ -74,7 +74,7 @@ $env:SUPABASE_SERVICE_ROLE_KEY="..."; node supabase/crear-admin.mjs correo@domin
 Después:
 
 1. Pegar la clave pública en `LA_SB.key` (ver `supabase28.md`), correr `npm run publicar` y hacer merge.
-2. En **Auth → URL Configuration**, poner Site URL `https://leadershipge.vercel.app` y la misma URL en Redirect URLs.
+2. En **Auth → URL Configuration**, poner Site URL `https://app.leadershipamericas.com` y la misma URL en Redirect URLs.
 
 Para el código por WhatsApp (cuando Meta apruebe):
 
