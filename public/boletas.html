@@ -1,0 +1,241 @@
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>Boletería</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#0b0a08;--p:#17140f;--l:#3a3326;--ink:#f6f1e6;--m:#b9ae98;--g:#e0b04c;--gt:#e0b04c;--ok:#8fd19e;--r:#ff9d85;--c:#6b5f48}
+body.claro{color-scheme:light;--bg:#F7F5F0;--p:#fff;--l:#e2dccd;--ink:#1A1712;--m:#5E574D;--g:#d9ad52;--gt:#7A5A1E;--ok:#15703a;--r:#b91c1c;--c:#8A8378}
+*{box-sizing:border-box;min-width:0}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Montserrat,system-ui,sans-serif;overflow-x:clip}
+main{max-width:620px;margin:auto;padding:20px 16px 60px}.claro main{max-width:1080px}h1{font-size:clamp(26px,6vw,38px);line-height:1.1;margin:0 0 8px}h2{font-size:21px;line-height:1.25;margin:0 0 6px}h3{font-size:16px;margin:0;overflow-wrap:anywhere}
+p{margin:0 0 12px}.m{color:var(--m);font-size:14px}a{color:var(--gt)}
+button,.b{display:inline-flex;align-items:center;justify-content:center;font:600 15px Montserrat,system-ui,sans-serif;min-height:46px;border-radius:10px;border:1px solid var(--c);background:transparent;color:var(--ink);padding:8px 16px;cursor:pointer;text-decoration:none;text-align:center}
+.pr{background:var(--g);color:#1a1202;border-color:var(--g)}button:disabled{opacity:.5;cursor:default}:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.box{background:var(--p);border-radius:16px;padding:18px;margin-bottom:14px}.claro .box{border:1px solid var(--l)}
+label{display:block;font-size:14px;font-weight:600;margin:12px 0 4px}input,select,textarea{width:100%;min-height:46px;font:16px Montserrat,system-ui,sans-serif;background:var(--bg);color:var(--ink);border:1px solid var(--c);border-radius:10px;padding:8px 12px}textarea{height:90px}
+.chk{display:flex;gap:10px;font-weight:400}.chk input{width:22px;min-height:22px;height:22px;flex:none}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.it{border-top:1px solid var(--l);padding:14px 0}.it:first-of-type{border-top:0}
+.st{font-size:14px;font-weight:600}.ok{color:var(--ok)}.pe{color:var(--gt)}.no{color:var(--r)}
+.bar{height:12px;border-radius:6px;background:var(--l);overflow:hidden;margin:10px 0}.bar i{display:block;height:100%;background:var(--g)}
+.k{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px}.k b{display:block;font-size:26px;line-height:1.15}
+.g2{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:0 14px}
+.sale{background:var(--bg);border:1px solid var(--l);border-radius:12px;padding:12px;margin-top:12px;font-size:14px;overflow-wrap:anywhere}
+.clave{font-size:26px;font-weight:700;overflow-wrap:anywhere}
+.tk{background:var(--g);color:#1a1202;border-radius:18px;padding:22px;text-align:center}.tk h1{font-size:26px}#qr{width:236px;min-height:120px;margin:16px auto;background:#fff;padding:14px;border-radius:10px;display:grid;place-items:center;font-size:15px}#qr img,#qr canvas{max-width:100%}
+video{width:100%;max-height:50vh;object-fit:cover;border-radius:14px;background:#000}.gr{border-radius:16px;padding:26px 18px;text-align:center;margin-bottom:14px;color:#fff}.gr b{display:block;font-size:30px;line-height:1.15}.gr.si{background:#137a3e}.gr.nop{background:#b3261e}
+details>summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}.foto{max-width:100%;max-height:70vh;border-radius:10px;margin-top:12px}
+</style></head><body><main id="v" aria-live="polite"><p class="m">Cargando…</p></main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
+<script type="module">
+// Boletería de Leadership Las Américas. Una sola página, cuatro caras según lo que venga después del #:
+//   #<evento> comprar o reclamar un pago · #mis entrar con celular y clave · #compra/<id> comprobante y nombres
+//   #invitacion/<llave> crear la cuenta desde un mensaje del equipo · #entrada/<llave> asistente
+//   #puerta/<llave> control de ingreso · #equipo administración (con la sesión del portal)
+// Las reglas viven en la base (migración 0009): aquí solo se pinta y se llama. Las llaves van tras el # para que no lleguen a ningún servidor.
+const SB={url:'https://rgcuaaxsmdiuuwjcfwjo.supabase.co',key:'sb_publishable_3QBrvhY7J1zMp1XUhWqzjQ_PPINElA7',lib:'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.99.3/+esm'};
+const CIUDADES=['Armenia','Barranquilla','Bogotá','Bucaramanga','Cali','Cartagena','Cúcuta','Ibagué','Manizales','Medellín','Neiva','Pasto','Pereira','Popayán','Santa Marta','Valledupar','Villavicencio'];
+const RANGOS=['Invitado','Aprendiz','Bronce','Plata','Oro','Platino','Diamante','Diamante Ejecutivo','Diamante Premier','Diamante Royal'];
+const V=document.getElementById('v'),$=i=>document.getElementById(i),E=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const cop=n=>'$'+Number(n||0).toLocaleString('es-CO'),dig=s=>String(s).replace(/\D/g,'');
+const hora=(d,o)=>new Date(d).toLocaleString('es-CO',{timeZone:'America/Bogota',hour12:true,...(o||{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})});
+const ls={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}};
+const huella=async s=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s)))].map(b=>b.toString(16).padStart(2,'0')).join('');
+
+// ---------- conexión (la muestra pone la suya en window.BOL_API) ----------
+let sesion=null;
+const real={
+ async rpc(fn,args={}){const r=await fetch(SB.url+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:SB.key,'Content-Type':'application/json',...(sesion?{Authorization:'Bearer '+sesion}:{})},body:JSON.stringify(args)});
+  const j=await r.json().catch(()=>null);if(!r.ok)return {error:j?.message&&j.code==='P0001'?j.message:'No pudimos completar esto. Intenta de nuevo.',fallo:r.status};return j},
+ async entrar(){const {createClient}=await import(SB.lib);const sb=createClient(SB.url,SB.key);sesion=(await sb.auth.getSession()).data.session?.access_token||null;sb.auth.onAuthStateChange((e,s)=>{sesion=s?.access_token||null});return !!sesion},
+ ruta:()=>decodeURIComponent(location.hash.slice(1)),ir:r=>{location.hash=r},base:()=>location.origin+location.pathname};
+const API=window.BOL_API||real;
+const rpc=async(f,a)=>{try{return await API.rpc(f,a)}catch(e){return {error:'No hay conexión. Revisa tu internet e intenta de nuevo.',red:true}}};
+const enlace=r=>API.base()+'#'+r;
+const claveHTML=(p,nueva)=>campo(p,nueva?'Crea una clave para volver a entrar (mínimo 6 caracteres)':'Clave',`type="password" autocomplete="${nueva?'new':'current'}-password"`);
+const ses=()=>ls.get('bol-sesion');
+const wa=(cel,t)=>'https://wa.me/'+dig(cel||'')+'?text='+encodeURIComponent(t);
+
+// ---------- piezas ----------
+const campo=(id,l,x='')=>`<label for="${id}">${l}</label><input id="${id}" ${x}>`;
+const lista=(id,l,a,v)=>`<label for="${id}">${l}</label><select id="${id}"><option value="">Elige</option>${a.map(o=>`<option ${o===v?'selected':''}>${E(o)}</option>`).join('')}</select>`;
+const boton=(a,t,c='',x='')=>`<button type="button" data-a="${a}" class="${c}" ${x}>${t}</button>`;
+const err='<p id="err" class="st no" role="alert"></p>';
+const di=(t,id='err')=>{const e=$(id);if(e){e.textContent=t;e.scrollIntoView({block:'nearest'})}};
+const caja=(t,p)=>V.innerHTML=`<div class="box"><h1>${t}</h1><p>${p}</p></div>`;
+const datosHTML=(p,k)=>campo(p+'n','Nombre completo',`autocomplete="name" value="${E(k.nombre)}"`)+campo(p+'d',k.doc?`Número de documento (termina en ${E(k.doc)}; vacío si está bien)`:'Número de documento','autocomplete="off"')+campo(p+'t',k.cel?`Celular (termina en ${E(k.cel)}; vacío si está bien)`:'Celular con WhatsApp','inputmode="tel" autocomplete="tel"')
+ +campo(p+'c','Ciudad',`list="ciu" autocomplete="off" value="${E(k.ciudad)}"`)+`<datalist id="ciu">${CIUDADES.map(c=>`<option>${c}</option>`).join('')}</datalist>`+lista(p+'r','Rango',RANGOS,k.rango)+campo(p+'l','Línea de auspicio (opcional)',`autocomplete="off" value="${E(k.linea)}"`)
+ +`<label class="chk"><input type="checkbox" id="${p}ok" ${k.listo?'checked':''}><span>Autorizo el uso de estos datos para el registro, el ingreso y la comunicación de este evento.</span></label>`;
+const datos=p=>({nombre:$(p+'n').value,documento:$(p+'d').value,celular:$(p+'t').value,ciudad:$(p+'c').value,rango:$(p+'r').value,linea:$(p+'l').value,autoriza:$(p+'ok').checked});
+const cuando=e=>[e.inicio&&hora(e.inicio,{weekday:'long',day:'numeric',month:'long',year:'numeric',hour:'numeric',minute:'2-digit'}),e.lugar&&E(e.lugar)].filter(Boolean).join('<br>');
+// Achica la foto en el celular: sube rápido y no pasa del límite
+const foto=f=>new Promise(ok=>{const i=new Image(),u=URL.createObjectURL(f);i.onload=()=>{const s=Math.min(1,1100/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=i.width*s;c.height=i.height*s;c.getContext('2d').drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',.7))};i.onerror=()=>ok(null);i.src=u});
+let acc={},reloj=0,camara=null;
+V.addEventListener('click',async ev=>{const b=ev.target.closest('[data-a]');if(!b||b.disabled)return;const [a,...x]=b.dataset.a.split(':');if(!acc[a])return;b.disabled=true;try{await acc[a](...x)}finally{b.disabled=false}});
+const copiar=async(t,id)=>{try{await navigator.clipboard.writeText(t);di('Copiado.',id)}catch(e){di('Mantén presionado el enlace para copiarlo.',id)}};
+
+// ---------- comprar o reclamar ----------
+async function inicio(id){
+ const e=await rpc('bol_evento',{p_evento:id});
+ if(e.error)return caja('No pudimos abrir la página',E(e.error));if(e.no_existe)return caja('No encontramos este evento','Revisa el enlace que te compartieron.');
+ document.title=e.nombre;const h=ses();
+ V.innerHTML=`<h1>${E(e.nombre)}</h1><p>${cuando(e)||'<span class="m">Fecha y lugar por anunciar</span>'}</p>
+ <div class="box"><h2>¿Ya compraste?</h2><p>Entra para subir tu comprobante, poner los nombres o cambiarlos.</p>${boton('mis',h?'Ver mis compras':'Entrar con mi celular y clave')}</div>
+ ${e.venta?`<div class="box"><h2>Comprar entradas</h2><p>${cop(e.precio)} por persona. Pagas por Bre-B.</p>${e.agotado?'<p class="st no">Entradas agotadas</p>':campo('cn','Nombre de quien va a pagar, como sale en su banco','autocomplete="name"')+campo('ct','Celular con WhatsApp','inputmode="tel" autocomplete="tel"')+claveHTML('ck',1)+campo('cq','Cuántas entradas','type="number" min="1" max="20" value="1" inputmode="numeric"')+`<p id="tot" class="st" style="margin-top:12px">Total ${cop(e.precio)}</p><p id="errc" class="st no" role="alert"></p><div class="row">${boton('pedir','Seguir al pago','pr')}</div>`}</div>`:''}
+ ${e.abierto?`<div class="box"><h2>Pagué antes de que existiera esta página</h2><p>Copia los datos de tu comprobante de Bre-B y crea tu clave.</p>${campo('rn','Nombre de quien pagó, como sale en el banco','autocomplete="name"')}${campo('rm','Valor pagado (COP)','inputmode="numeric"')}${campo('rf','Fecha y hora del pago','type="datetime-local"')}${campo('rt','Tu celular con WhatsApp','inputmode="tel" autocomplete="tel"')}${claveHTML('rk',1)}<div id="rev" hidden><p class="st pe" style="margin-top:14px">Falta un paso: adjunta el comprobante y el equipo confirma tu pago.</p><p class="m">Pasa cuando muchas personas pagan a la misma hora o un dato no coincide. Si te equivocaste, corrígelo y vuelve a intentar sin foto.</p>${campo('rc','Foto del comprobante','type="file" accept="image/*"')}</div>${err}<div class="row">${boton('reclamar','Buscar mi pago','pr')}</div></div>`:''}
+ ${!e.venta&&!e.abierto?'<div class="box"><h2>Todavía no está abierto</h2><p>Vuelve pronto con este mismo enlace.</p></div>':''}`;
+ const q=$('cq');if(q)q.oninput=()=>$('tot').textContent='Total '+cop(e.precio*Math.max(0,+q.value||0));
+ const entra=r=>{ls.set('bol-sesion',r.sesion);API.ir('compra/'+r.token.split('.')[1])};
+ acc={mis:()=>API.ir('mis'),
+  pedir:async()=>{const r=await rpc('bol_pedir',{p_evento:id,p_nombre:$('cn').value,p_celular:$('ct').value,p_clave:$('ck').value,p_cantidad:+$('cq').value||0});r.error?di(r.error,'errc'):entra(r)},
+  reclamar:async()=>{di('');const f=$('rc').files[0];const c=f?await foto(f):null;if(f&&!c)return di('No pudimos leer la foto. Prueba con otra.');
+   const r=await rpc('bol_reclamar',{p_evento:id,p_nombre:$('rn').value,p_monto:+dig($('rm').value)||0,p_fecha:$('rf').value||null,p_celular:$('rt').value,p_clave:$('rk').value,p_comprobante:c});
+   if(r.error)return di(r.error);if(r.revision){$('rev').hidden=false;$('rev').scrollIntoView({block:'center'});return}entra(r)}};
+}
+
+// ---------- cuenta del comprador ----------
+const ESTADO={pagada:['Pago confirmado','ok'],verificando:['Estamos confirmando tu pago','pe'],por_pagar:['Falta pagar o subir el comprobante','no'],vencida:['El pedido venció sin comprobante','no'],rechazada:['No pudimos confirmar este pago','no']};
+async function mis(){
+ const s=ses(),r=s?await rpc('bol_mis_compras',{p_sesion:s}):{cerrada:true};if(r.error)return caja('No pudimos abrir tus compras',E(r.error));document.title='Mis compras';
+ if(r.cerrada){ls.set('bol-sesion',null);V.innerHTML=`<div class="box"><h1>Entra a tu compra</h1>${campo('ic','Celular con el que compraste','inputmode="tel" autocomplete="username"')}${claveHTML('ik')}${err}<div class="row">${boton('ent','Entrar','pr')}</div><p class="m" style="margin-top:14px">¿Olvidaste la clave? Escríbele al equipo del evento: te envía un enlace para crear otra.</p></div>`;
+  acc={ent:async()=>{const e=await rpc('bol_entrar',{p_celular:$('ic').value,p_clave:$('ik').value});if(e.error)return di(e.error);ls.set('bol-sesion',e.sesion);await mis()}};return}
+ V.innerHTML=`<h1>Mis compras</h1>${r.compras.map(c=>`<div class="box"><h2>${E(c.evento)}</h2><p>${E(c.titular)}${c.cupos?`, ${c.cupos} ${c.cupos>1?'entradas':'entrada'}, ${c.listos} con nombre`:''}</p><p class="st ${ESTADO[c.estado][1]}">${ESTADO[c.estado][0]}</p>${boton('ver:'+c.id,'Abrir','pr')}</div>`).join('')||'<div class="box"><p>Todavía no tienes compras.</p></div>'}<div class="row">${boton('sal','Salir de mi cuenta')}</div>`;
+ acc={ver:i=>API.ir('compra/'+i),sal:async()=>{await rpc('bol_salir',{p_sesion:s});ls.set('bol-sesion',null);await mis()}};
+}
+async function invitacion(t){
+ const i=await rpc('bol_invitacion',{p_token:t});if(i.error)return caja('No pudimos abrir la invitación',E(i.error));acc={mis:()=>API.ir('mis')};
+ if(i.no_existe)return V.innerHTML=`<div class="box"><h1>Esta invitación ya se usó</h1><p>Entra con tu celular y la clave que creaste.</p>${boton('mis','Entrar','pr')}</div>`;document.title=i.evento;
+ V.innerHTML=`<h1>${E(i.evento)}</h1><div class="box"><h2>${E(i.titular)}, tienes ${i.cupos} ${i.cupos>1?'cupos pagados':'cupo pagado'}</h2><p>Crea tu clave para poner los nombres y volver cuando quieras.</p>${campo('nc','Tu celular con WhatsApp','inputmode="tel" autocomplete="username"')}${claveHTML('nk',1)}${err}<div class="row">${boton('cr','Crear y entrar','pr')}</div></div>`;
+ acc.cr=async()=>{const r=await rpc('bol_crear_cuenta',{p_token:t,p_celular:$('nc').value,p_clave:$('nk').value});if(r.error)return di(r.error);ls.set('bol-sesion',r.sesion);API.ir('compra/'+r.token.split('.')[1])};
+}
+
+// ---------- compra: comprobante y nombres ----------
+async function compra(id,abierto,texto=''){
+ if(!ses())return API.ir('mis');const t=ses()+'.'+id;
+ const c=await rpc('bol_compra',{p_token:t});if(c.error)return caja('No pudimos abrir tu compra',E(c.error));
+ const volver=`<div class="row">${boton('mis','Mis compras')}</div>`;
+ acc={otra:()=>compra(id),mis:()=>API.ir('mis')};
+ if(c.estado==='no_existe')return API.ir('mis');
+ if(c.estado==='rechazado')return V.innerHTML=`<div class="box"><h1>No pudimos confirmar este pago</h1><p>Revisa los datos del comprobante y vuelve a intentarlo, o escríbele al equipo del evento.</p></div>${volver}`;
+ if(c.estado==='pendiente')return V.innerHTML=`<div class="box"><h1>Estamos revisando tu pago</h1><p>Recibimos tu comprobante. Cuando el equipo lo confirme, aquí mismo pones los nombres. Vuelve a entrar con tu celular y tu clave.</p>${boton('otra','Revisar otra vez','pr')}</div>${volver}`;
+ let pago='';const sube=`${campo('sf',c.estado==='verificando'?'Cambiar la foto del comprobante':'Foto o captura del comprobante','type="file" accept="image/*"')}<p id="errs" class="st no" role="alert"></p><div class="row">${boton('sub','Subir comprobante',c.estado==='verificando'?'':'pr')}</div>`;
+ if(c.estado==='por_pagar')pago=`<div class="box">${c.rechazo?`<p class="st no">${E(c.rechazo)} Sube otro comprobante o escríbele al equipo.</p>`:''}<h2>1. Paga ${cop(c.total)} por Bre-B</h2><p class="m">Llave</p><p class="clave">${E(c.llave||'Por definir')}</p><div class="row">${boton('ll','Copiar la llave')}</div><p id="llx" class="st ok"></p>
+  <p>Paga el valor exacto, en un solo abono, desde la cuenta de <b>${E(c.titular)}</b>. Así tu pago se reconoce solo.</p><p class="m">Pedido ${E(c.ref)}, ${c.cantidad} ${c.cantidad>1?'entradas':'entrada'}. ${new Date(c.vence)>new Date()?`Tus cupos se guardan hasta el ${hora(c.vence)}`:'El pedido venció: sube el comprobante solo si ya pagaste.'}</p></div>
+  <div class="box"><h2>2. Sube el comprobante</h2><p>Apenas lo subas puedes poner los nombres.</p>${sube}</div>`;
+ if(c.estado==='verificando')pago=`<div class="box"><h2>Estamos confirmando tu pago</h2><p>Recibimos tu comprobante del pedido ${E(c.ref)}, ${cop(c.total)}. Ya puedes poner los nombres. El QR sale cuando el abono aparezca en el banco.</p><details><summary>Subí la foto equivocada</summary>${sube}</details></div>`;
+ acc.ll=()=>copiar(c.llave,'llx');acc.sub=async()=>{const f=$('sf').files[0];if(!f)return di('Elige la foto del comprobante.','errs');const d=await foto(f);if(!d)return di('No pudimos leer la foto. Prueba con otra.','errs');const r=await rpc('bol_subir_comprobante',{p_token:t,p_foto:d});r.error?di(r.error,'errs'):await compra(id)};
+ if(!c.cupos.length){V.innerHTML=`<h1>${E(c.evento.nombre)}</h1>${pago}${volver}`;return}
+ const li=c.cupos.filter(k=>k.listo).length;document.title=c.evento.nombre;
+ V.innerHTML=`<h1>${E(c.evento.nombre)}</h1>${pago}<div class="box"><h2>${E(c.titular)}: ${c.cupos.length} ${c.cupos.length>1?'cupos':'cupo'}</h2><p>${li} de ${c.cupos.length} con datos completos.${c.evento.hasta?` Tienes plazo hasta el ${hora(c.evento.hasta)}`:''}</p><div class="bar"><i style="width:${li/c.cupos.length*100}%"></i></div>${c.abierto?'':'<p class="st no">La asignación de nombres está cerrada.</p>'}
+ ${c.cupos.map(k=>{const u=k.enlace&&enlace('entrada/'+k.enlace);return `<div class="it"><h3>Cupo ${k.n}${k.nombre?': '+E(k.nombre):''}</h3><span class="st ${k.listo?'ok':k.enlace?'pe':'no'}">${k.ingreso?'Ya ingresó al evento':k.listo?'Datos completos':k.enlace?'Enlace listo, falta que llene sus datos':'Falta completar los datos'}</span>
+  ${abierto===k.n+'e'?`<div class="sale"><p>${E(u)}</p><div class="row"><a class="b pr" target="_blank" rel="noopener" href="${E(wa('',`Hola${k.nombre?' '+k.nombre:''}. Tengo tu entrada para ${c.evento.nombre}. ${k.listo?'Ábrela aquí':'Llena tus datos aquí para que quede a tu nombre'}: ${u}`))}">Enviar por WhatsApp</a>${boton('cl:'+k.n,'Copiar')}</div><p id="cl${k.n}" class="st ok"></p></div>`
+  :abierto===k.n+'f'?`<div class="sale">${k.listo?`<p class="m">Cambia lo que esté mal. Si entra otra persona, usa «Cambiar de persona».</p>`:''}${datosHTML('f',k)}${err}<div class="row">${boton('gu:'+k.n,'Guardar','pr')}${boton('otra','Cancelar')}</div></div>`
+  :abierto===k.n+'l'?`<div class="sale"><p>Se borran los datos de ${E(k.nombre||'esta persona')} y su enlace deja de servir.</p><div class="row">${boton('si:'+k.n,'Sí, cambiar de persona','pr')}${boton('otra','No')}</div></div>`
+  :k.ingreso||(!c.abierto&&!k.listo)?'':`<div class="row">${boton('en:'+k.n,k.listo?'Enviar la entrada':'Enviar enlace','' +(k.listo||k.enlace?'':'pr'))}${c.abierto?boton('es:'+k.n,k.listo?'Corregir datos':'Escribir los datos'):''}${c.abierto&&(k.listo||k.enlace||k.nombre)?boton('li:'+k.n,'Cambiar de persona'):''}</div>`}</div>`}).join('')}<p id="gen" class="st no" role="alert">${E(texto)}</p></div>${volver}`;
+ const ac=(n,a,d=null)=>rpc('bol_cupo_accion',{p_token:t,p_n:+n,p_accion:a,p_datos:d});
+ Object.assign(acc,{en:async n=>{const k=c.cupos.find(x=>x.n==n);if(!k.enlace){const r=await ac(n,'enlace');if(r.error)return di(r.error,'gen')}await compra(id,n+'e')},es:n=>compra(id,n+'f'),li:n=>compra(id,n+'l'),
+  cl:n=>copiar(enlace('entrada/'+c.cupos.find(x=>x.n==n).enlace),'cl'+n),
+  gu:async n=>{const r=await ac(n,'escribir',datos('f'));r.error?di(r.error):await compra(id)},si:async n=>{const r=await ac(n,'liberar');await compra(id,null,r.error)}});
+}
+
+// ---------- asistente ----------
+async function entrada(t){
+ const k=await rpc('bol_cupo',{p_enlace:t});if(k.error)return caja('No pudimos abrir tu entrada',E(k.error));
+ if(k.no_existe)return caja('Este enlace ya no sirve','Pide uno nuevo a quien compró tu entrada.');document.title=k.evento;
+ if(!k.listo){V.innerHTML=`<h1>${E(k.evento)}</h1><p>${cuando(k)}</p><div class="box"><h2>${E(k.invita)} te reservó una entrada</h2>${k.abierto?`<p>Llena tus datos para que quede a tu nombre.</p>${datosHTML('a',k)}${err}<div class="row">${boton('ok','Confirmar mi entrada','pr')}</div>`:'<p class="st no">La asignación de nombres está cerrada.</p>'}</div>`;
+  acc={ok:async()=>{const r=await rpc('bol_llenar',{p_enlace:t,p_datos:datos('a')});r.error?di(r.error):await entrada(t)}};return}
+ V.innerHTML=`<div class="tk"><h1>${E(k.evento)}</h1><p>${cuando(k)}</p><h2>${E(k.nombre)}</h2><p>${E(k.ciudad)}, ${E(k.rango)}</p><div id="qr">${k.qr?'':'El QR aparece aquí cuando la organización lo autorice'}</div><b>${k.ingreso?'Ingresaste el '+hora(k.ingreso):k.qr?'Muestra este QR en la entrada':'Entrada reservada'}</b></div><p class="m" style="margin-top:14px">${k.qr?'Sirve una sola vez. No lo publiques ni lo compartas. Tómale una captura por si no tienes internet en la puerta.':'Guarda este enlace y vuelve a abrirlo antes del evento.'}</p>`;
+ if(k.qr){try{new QRCode($('qr'),{text:k.qr,width:208,height:208,correctLevel:QRCode.CorrectLevel.M})}catch(e){$('qr').textContent='No se pudo cargar el QR. Recarga la página.'}}
+}
+
+// ---------- puerta ----------
+async function puerta(t){
+ const K='bol-puerta-'+(await huella(t)).slice(0,12);let d=await rpc('bol_puerta',{p_token:t}),red=true;
+ if(d.no_existe){ls.set(K,null);return caja('Esta puerta no está activa','Pide el enlace al equipo del evento.')}
+ let cola=JSON.parse(ls.get(K+'c')||'[]');
+ if(d.error){d=JSON.parse(ls.get(K)||'null');red=false;if(!d)return caja('No hay conexión','Abre esta página una vez con internet para descargar la lista.')}
+ const mapa=new Map();const carga=x=>{mapa.clear();for(const f of x.lista)mapa.set(f[0],f);for(const [h,c] of cola){const f=mapa.get(h);if(f&&!f[3])f[3]=c}};carga(d);
+ const guarda=()=>{ls.set(K,JSON.stringify({...d,lista:[...mapa.values()]}));ls.set(K+'c',JSON.stringify(cola))};guarda();
+ V.innerHTML=`<h1>${E(d.puerta)}</h1><p>${E(d.evento)}</p><div id="res"></div><video id="cam" playsinline muted hidden></video><div class="row" style="margin-bottom:14px">${boton('cam','Abrir la cámara','pr')}</div><p id="cx" class="m"></p>
+ <div class="box">${campo('bus','Sin QR: busca por nombre o últimos 4 números del documento','autocomplete="off"')}<div id="hall"></div></div><p id="est" class="m"></p>`;
+ const est=()=>{if($('est'))$('est').textContent=`${[...mapa.values()].filter(f=>f[3]).length} de ${mapa.size} ingresaron. ${red?'Con conexión.':'Sin internet: sigue escaneando.'}${cola.length?` ${cola.length} por sincronizar.`:''}`};est();
+ const pinta=(c,g,p)=>{$('res').innerHTML=`<div class="gr ${c}" role="status"><b>${g}</b>${E(p)}</div>`;try{navigator.vibrate?.(c==='si'?80:[80,60,80])}catch(e){}};
+ const pasa=async h=>{const f=mapa.get(h);let r=await rpc('bol_ingresar',{p_token:t,p_que:h});red=!r.red;
+  if(r.red){if(!f)r={r:'mal'};else if(f[3])r={r:'usada',nombre:f[1],ingreso:f[3]};else{r={r:'ok',nombre:f[1],doc:f[2]};cola.push([h,new Date().toISOString()])}}
+  if(r.error)return pinta('nop','No se pudo revisar',r.error);
+  if(r.r==='ok'){if(f)f[3]=new Date().toISOString();else mapa.set(h,[h,r.nombre,r.doc,new Date().toISOString()]);pinta('si','Puede entrar',`${r.nombre}, documento terminado en ${r.doc}${red?'':' (sin internet)'}`)}
+  else if(r.r==='usada')pinta('nop','Ya ingresó',`${r.nombre}, ${hora(r.ingreso)}${r.puerta?', '+r.puerta:''}`);else pinta('nop','No es válida','Este QR no es de este evento o fue anulado.');guarda();est()};
+ const busca=()=>{const q=$('bus').value.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');$('hall').innerHTML=q.length<3?'':[...mapa.values()].filter(f=>(f[1]+' '+f[2]).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').includes(q)).slice(0,8).map(f=>`<div class="it"><h3>${E(f[1])}</h3><span class="st ${f[3]?'no':'m'}">${f[3]?'Ya ingresó':'Documento terminado en '+E(f[2])}</span>${f[3]?'':`<div class="row">${boton('in:'+f[0],'Vi su documento, dejar entrar')}</div>`}</div>`).join('')||'<p class="m" style="margin-top:12px">No aparece con entrada emitida.</p>'};$('bus').oninput=busca;
+ // Cada 20 s sube lo que se marcó sin internet y trae lo que entró por las otras puertas
+ reloj=setInterval(async()=>{while(cola.length){const [h,c]=cola[0];const r=await rpc('bol_ingresar',{p_token:t,p_que:h,p_cuando:c});if(r.red||r.error)break;cola.shift();if(r.r==='usada')$('cx').textContent=`Ojo: ${r.nombre} ya había ingresado por ${r.puerta}.`}
+  const n=await rpc('bol_puerta',{p_token:t});red=!n.red;if(n.lista){d=n;carga(n)}guarda();est()},20000);
+ let ult='',hasta=0;   // el mismo QR quieto frente a la cámara no se vuelve a leer
+ const leido=async x=>{x=x.trim();const igual=x===ult&&Date.now()<hasta;hasta=Date.now()+4000;if(igual)return;ult=x;await pasa(await huella(x))};
+ acc={in:async h=>{await pasa(h);$('bus').value='';busca()},cam:async()=>{const v=$('cam');let det=null;
+  try{camara=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}})}catch(e){$('cx').textContent='No hay permiso para la cámara. Usa la búsqueda por nombre.';return}
+  try{if((await BarcodeDetector.getSupportedFormats()).includes('qr_code'))det=new BarcodeDetector({formats:['qr_code']})}catch(e){}
+  if(!det&&!window.jsQR)await new Promise(ok=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js';s.onload=s.onerror=ok;document.head.append(s)});
+  if(!det&&!window.jsQR){$('cx').textContent='No cargó el lector de QR. Usa la búsqueda por nombre.';return}
+  v.hidden=false;v.srcObject=camara;await v.play();const c=document.createElement('canvas'),x=c.getContext('2d',{willReadFrequently:true});
+  const lee=async()=>{if(!v.isConnected)return;try{let s='';if(det)s=(await det.detect(v))[0]?.rawValue||'';else if(v.videoWidth){c.width=v.videoWidth;c.height=v.videoHeight;x.drawImage(v,0,0);s=jsQR(x.getImageData(0,0,c.width,c.height).data,c.width,c.height)?.data||''}if(s)await leido(s)}catch(e){}setTimeout(lee,180)};lee()}};
+ window.BOL_leer=leido;
+}
+
+// ---------- equipo ----------
+// Lee lo que se copia de Google Sheets (columnas separadas por tabulador, celdas con saltos entre comillas)
+export function tabla(t){const o=[[]];let c='',q=false;for(let i=0;i<t.length;i++){const x=t[i];if(q){if(x==='"'){if(t[i+1]==='"'){c+='"';i++}else q=false}else c+=x}else if(x==='"'&&c==='')q=true;else if(x==='\t'){o.at(-1).push(c);c=''}else if(x==='\n'){o.at(-1).push(c.replace(/\r$/,''));c='';o.push([])}else c+=x}o.at(-1).push(c);return o}
+const limpio=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+const fila=(t,...n)=>{const f=tabla(t),i=f.findIndex(r=>n.every(x=>r.some(c=>limpio(c).startsWith(x))));if(i<0)return null;const h=f[i].map(limpio);return {filas:f.slice(i+1),col:x=>h.findIndex(c=>c.startsWith(x))}};
+export function leerPagos(t){const f=fila(t,'fecha del pago','pagador','id del correo');if(!f)return null;const [p,m,d,i,g,e]=['pagador','monto','fecha del pago','id del correo','grupo de compra','estado del aviso'].map(f.col);const pagos=[],malas=[];
+ for(const r of f.filas){if(!r[p]?.trim())continue;if(/prueba/i.test(r[e]||''))continue;const a=/^(\d{1,2})\/(\d{1,2})\/(\d{4})\s+(\d{1,2}):(\d{2})/.exec((r[d]||'').trim()),v=+dig(String(r[m]||'').replace(/,\d{1,2}$/,'')),id=(r[i]||'').trim();
+  if(!a||!v||!id){malas.push(r[p].trim());continue}const z=x=>x.padStart(2,'0');pagos.push({id,pagador:r[p].trim(),monto:v,fecha:`${a[3]}-${z(a[2])}-${z(a[1])} ${z(a[4])}:${a[5]}`,grupo:(r[g]||'').trim()||r[p].trim()})}return {pagos,malas}}
+export function leerAsistentes(t){const f=fila(t,'nombre asistente','pagador segun banco');if(!f)return null;const [n,p,c,i,l]=['nombre asistente','pagador segun banco','ciudad','id(s) avisos','linea de auspicio'].map(f.col);
+ return f.filas.filter(r=>r[n]?.trim()&&!/pendiente|por asignar/i.test(r[n])).map(r=>({nombre:r[n].trim(),pagador:(r[p]||'').trim(),ciudad:(r[c]||'').trim(),linea:(r[l]||'').trim(),pago:((r[i]||'').match(/[0-9a-z]{8,}/i)||[''])[0]}))}
+let evAct=null;
+async function equipo(aviso='',vista={}){
+ if(!await API.entrar())return V.innerHTML='<div class="box"><h1>Entra con tu usuario</h1><p>La administración de boletas usa la misma cuenta del portal.</p><a class="b pr" href="/#entrar">Ir a entrar</a><p class="m" style="margin-top:12px">Después de entrar, vuelve a esta página.</p></div>';
+ const evs=await rpc('bol_mis_eventos');if(evs.error)return caja('No pudimos abrir la boletería',E(evs.error));
+ if(!evs.length&&!vista.nuevo)return V.innerHTML=`<div class="box"><h1>Boletería</h1><p>No tienes eventos con boletería a cargo.</p>${boton('nu','Crear un evento','pr')}</div>`,acc={nu:()=>equipo('',{nuevo:1})};
+ evAct=evs.some(e=>e.id===evAct)?evAct:evs[0]?.id;const D=vista.nuevo?null:await rpc('bol_equipo',{p_evento:evAct});if(D?.error)return caja('No pudimos abrir la boletería',E(D.error));
+ const ve=D?.evento||{precio:'',cupos:''},loc=d=>d?new Date(new Date(d)-5*36e5).toISOString().slice(0,16):'';
+ const form=`${vista.nuevo?campo('ei','Código para el enlace, por ejemplo academia-cali-enero','autocomplete="off"')+campo('em','Mesa (déjala vacía si es de todas)','autocomplete="off"'):''}<div class="g2"><div>${campo('en','Nombre',`value="${E(ve.nombre)}"`)}</div><div>${campo('el','Lugar',`value="${E(ve.lugar)}"`)}</div><div>${campo('ef','Fecha y hora del evento (hora Colombia)',`type="datetime-local" value="${loc(ve.inicio)}"`)}</div><div>${campo('eh','Plazo para poner nombres',`type="datetime-local" value="${loc(ve.asignar_hasta)}"`)}</div><div>${campo('ep','Precio (COP)',`inputmode="numeric" value="${ve.precio}"`)}</div><div>${campo('ec','Cupos',`inputmode="numeric" value="${ve.cupos}"`)}</div><div>${campo('ek','Llave Bre-B',`value="${E(ve.llave_breb)}"`)}</div></div><label class="chk"><input type="checkbox" id="ea" ${ve.abierto?'checked':''}><span>Abrir la asignación de nombres para quienes ya pagaron</span></label><label class="chk"><input type="checkbox" id="ev" ${ve.venta?'checked':''}><span>Abrir la venta en la página</span></label><p id="erre" class="st no" role="alert"></p><div class="row">${boton('ge','Guardar','pr')}</div>`;
+ const guardaEv=async()=>{const z=v=>v?v+':00-05:00':null,id=vista.nuevo?$('ei').value.trim():evAct;const r=await rpc('bol_evento_guardar',{p:{id,nombre:$('en').value,precio:+dig($('ep').value),cupos:+dig($('ec').value),mesa:vista.nuevo?$('em').value.trim().toLowerCase():'',lugar:$('el').value,inicio:z($('ef').value),llave:$('ek').value,venta:$('ev').checked,abierto:$('ea').checked,hasta:z($('eh').value)}});if(r.error)return di(r.error,'erre');evAct=id;await equipo('Evento guardado.')};
+ if(vista.nuevo){V.innerHTML=`<div class="box"><h1>Evento nuevo</h1>${form}<div class="row">${boton('vo','Cancelar')}</div></div>`;acc={ge:guardaEv,vo:()=>equipo()};return}
+ const pag=D.compras.filter(c=>c.estado==='pagada'&&c.cupos.length),ped=D.compras.filter(c=>c.estado==='pendiente'&&(c.comprobante||Date.now()-new Date(c.creado)<1728e5)).sort((a,b)=>b.comprobante-a.comprobante),todos=pag.flatMap(c=>c.cupos),L=todos.filter(k=>k.documento).length,N=todos.filter(k=>k.nombre&&!k.documento).length,I=todos.filter(k=>k.ingreso).length;
+ const sobra=D.compras.reduce((a,c)=>a+(c.estado==='pagada'&&!c.ref?c.abonado%ve.precio:0),0),libres=D.pagos_lista.filter(p=>{const c=D.compras.find(x=>x.id===p.compra);return c&&!c.ref&&!c.reclamada});
+ // Qué abono se parece a cada pedido que no cuadró solo
+ const pal=t=>limpio(t).split(/[^a-z0-9]+/).filter(Boolean),pista=c=>{const n=libres.filter(p=>{const b=pal(p.pagador);return pal(c.titular).every(x=>b.includes(x))}),v=libres.filter(p=>p.monto===c.total&&Math.abs(new Date(p.pagado)-new Date(c.creado))<2592e5);
+  return n.length===1?[n[0].id,`Hay un abono con ese nombre por otro valor: ${cop(n[0].monto)}.`]:v.length===1?[v[0].id,`Hay un abono por ese valor de otra persona: ${v[0].pagador}.`]:n.length+v.length?['','Hay varios abonos parecidos. Compara con el comprobante.']:['',c.comprobante?'Todavía no llega un abono parecido.':'']};
+ const op=(a,s)=>a.map(([v,t])=>`<option value="${E(v)}" ${v===s?'selected':''}>${E(t)}</option>`).join('');
+ V.innerHTML=`<h1>Boletería</h1><div class="row" style="margin-bottom:14px"><select id="se" aria-label="Evento" style="max-width:360px">${op(evs.map(e=>[e.id,e.nombre]),evAct)}</select>${boton('nu','Evento nuevo')}${boton('ac','Actualizar')}</div><p id="av" class="st ok" role="status">${E(aviso)}</p>
+ <div class="box"><h2>${L} de ${todos.length} cupos con datos completos</h2><div class="bar"><i style="width:${todos.length?L/todos.length*100:0}%"></i></div><div class="k"><div><b>${cop(D.recaudo)}</b><span class="m">recaudados en ${D.pagos} pagos</span></div><div><b>${todos.length}</b><span class="m">cupos pagados</span></div><div><b>${N}</b><span class="m">solo tienen el nombre</span></div><div><b>${todos.length-L-N}</b><span class="m">sin asignar</span></div><div><b>${(ve.cupos-todos.length).toLocaleString('es-CO')}</b><span class="m">disponibles</span></div><div><b>${I}</b><span class="m">ingresaron</span></div></div>${sobra?`<p class="m" style="margin-top:12px">${cop(sobra)} en abonos que todavía no completan una entrada.</p>`:''}
+ <p class="m" style="margin-top:12px">Enlace para todos: <a href="${E(enlace(evAct))}" id="pub">${E(enlace(evAct))}</a><br>${ve.abierto?'Asignación abierta':'Asignación cerrada'}, ${ve.venta?'venta abierta':'venta cerrada'}.</p></div>
+ <div class="box"><h2>Pagos por revisar (${D.reclamos.length})</h2>${D.reclamos.map(r=>`<div class="it"><h3>${E(r.nombre)}, ${cop(r.monto)}</h3><p class="m">Dice que pagó el ${hora(r.pagado)}. Celular ${E(r.celular)}.</p><label for="r${r.id}">Pago que corresponde</label><select id="r${r.id}"><option value="">Elige</option>${op(pag.map(c=>[c.id,`${c.titular}, ${cop(c.abonado)}${c.reclamada?' (ya reclamado)':''}`]),r.sugerida)}</select><div class="row">${boton('fo:'+r.id,'Ver comprobante')}${boton('ap:'+r.id,'Es el comprador','pr')}${boton('re:'+r.id,'No corresponde')}</div><div id="f${r.id}"></div></div>`).join('')||'<p class="m">No hay casos pendientes.</p>'}</div>
+ ${ped.length?`<div class="box"><h2>Pedidos por confirmar (${ped.length})</h2><p class="m">Se confirman solos cuando el abono llega con el mismo nombre y valor. Si pagó otra persona, une aquí el pago.</p>${ped.map(c=>{const [su,tx]=pista(c);return `<div class="it"><h3>${E(c.titular)}, ${c.cantidad} por ${cop(c.total)}</h3><p class="m">Pedido ${E(c.ref)}, ${hora(c.creado)}. Celular ${E(c.celular)}.</p><p class="st ${c.comprobante?'pe':'m'}">${c.comprobante?'Subió comprobante':c.rechazo?'Comprobante rechazado':'Sin comprobante'}. ${E(tx)}</p><select id="p${c.id}" aria-label="Pago"><option value="">Elige un pago libre</option>${op(libres.map(p=>[p.id,`${p.pagador}, ${cop(p.monto)}, ${hora(p.pagado)}`]),su)}</select><div class="row">${boton('un:'+c.id,'Unir el pago','pr')}${c.comprobante?boton('fo:'+c.id,'Ver comprobante')+boton('rc:'+c.id,'No está en el banco'):''}</div><div id="f${c.id}"></div></div>`}).join('')}</div>`:''}
+ <div class="box"><h2>Compradores (${pag.length})</h2>${campo('bu','Buscar','autocomplete="off"')}<div id="co"></div></div>
+ <div class="box"><h2>Entradas con QR</h2><p>${ve.emitida?`Autorizadas el ${hora(ve.emitida)}. Quien complete sus datos recibe el QR al instante.`:`Al autorizar, ${L} personas con datos completos ven su QR. Las demás lo ven cuando los completen.`}</p>${ve.emitida?'':vista.emitir?`<div class="row">${boton('si','Sí, autorizar ahora','pr')}${boton('ac','Todavía no')}</div>`:boton('em','Autorizar los QR')}
+ <h2 style="margin-top:20px">Puertas</h2><p class="m">Un enlace por puerta, para el celular del voluntario. Solo muestra nombres y los últimos 4 números del documento.</p>${D.puertas.map(p=>`<div class="it"><h3>${E(p.nombre)}</h3><span class="st ${p.activa?'ok':'m'}">${p.activa?'Activa':'Apagada'}</span>${p.activa?`<div class="row">${boton('pa:'+p.id,'Apagar')}</div>`:''}</div>`).join('')}${campo('pn','Nombre de la puerta','placeholder="Puerta 1"')}<div class="row">${boton('pc','Crear puerta')}</div><div id="px"></div></div>
+ <div class="box"><details ${vista.carga?'open':''}><summary>Cargar pagos desde el archivo de control</summary><p class="m">En el archivo, abre la hoja, selecciona todo, copia y pega aquí. Puedes repetirlo cuando quieras: solo entra lo nuevo.</p><label for="tp">Hoja «Pagos»</label><textarea id="tp"></textarea><label for="ta">Hoja «Asistentes y ciudades» (opcional)</label><textarea id="ta"></textarea><p id="errt" class="st no" role="alert"></p><div class="row">${boton('ca','Cargar','pr')}</div></details></div>
+ <div class="box"><details ${vista.conf?'open':''}><summary>Datos del evento</summary>${form}</details></div>`;
+ const pc=()=>{const q=limpio($('bu').value),a=pag.filter(c=>!q||limpio(c.titular+' '+c.cupos.map(k=>k.nombre||'').join(' ')).includes(q)).sort((x,y)=>y.cupos.filter(k=>!k.documento).length-x.cupos.filter(k=>!k.documento).length);
+  $('co').innerHTML=a.slice(0,q?50:12).map(c=>{const f=c.cupos.filter(k=>!k.documento).length;return `<div class="it"><h3>${E(c.titular)}</h3><span class="st ${f?'pe':'ok'}">${f?`Faltan ${f} de ${c.cupos.length}`:`Completo, ${c.cupos.length}`}</span><span class="m">${c.reclamada?', ya tiene cuenta':''}</span><p class="m">${E(c.cupos.filter(k=>k.nombre).map(k=>k.nombre).join(', '))}</p>${boton('cr:'+c.id,c.reclamada?'Recuperar su acceso':'Invitar a poner los nombres')}<div id="e${c.id}"></div></div>`}).join('')+(!q&&a.length>12?`<p class="m">Se muestran 12 de ${a.length}. Usa el buscador para ver otros.</p>`:'')||'<p class="m">Sin resultados.</p>'};pc();$('bu').oninput=pc;
+ $('se').onchange=()=>{evAct=$('se').value;equipo()};
+ const fin=async(r,t)=>r.error?di(r.error,'av'):equipo(t);
+ acc={nu:()=>equipo('',{nuevo:1}),ac:()=>equipo(),ge:guardaEv,em:()=>equipo('',{emitir:1}),si:async()=>{const r=await rpc('bol_emitir',{p_evento:evAct});await fin(r,`${r.emitidas} entradas con QR.`)},
+  fo:async i=>{const r=await rpc('bol_comprobante',{p_id:i});$('f'+i).innerHTML=typeof r==='string'&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(r)?`<img class="foto" alt="Comprobante" src="${r}">`:'<p class="no st">No se pudo abrir.</p>'},
+  ap:async i=>{const c=$('r'+i).value;if(!c){$('f'+i).innerHTML='<p class="no st">Elige el pago que corresponde.</p>';return}await fin(await rpc('bol_resolver',{p_reclamo:i,p_compra:c}),'Aprobado. El comprador ya puede poner los nombres.')},
+  re:async i=>fin(await rpc('bol_resolver',{p_reclamo:i,p_compra:null}),'Marcado como no corresponde. El pago sigue libre.'),
+  rc:async i=>fin(await rpc('bol_rechazar',{p_pedido:i,p_motivo:''}),'El comprador ve que su pago no aparece y puede subir otro comprobante.'),
+  un:async i=>{const p=$('p'+i).value;if(!p)return;const r=await rpc('bol_vincular',{p_evento:evAct,p_pago:p,p_pedido:i});await fin(r,r.pagado?'Pago confirmado. El comprador ya lo ve.':'Abono unido, pero todavía no completa el valor del pedido.')},
+  cr:async i=>{const c=pag.find(x=>x.id===i),z=$('e'+i),r=await rpc('bol_invitar',{p_compra:i});if(r.error){z.textContent=r.error;return}const u=enlace('invitacion/'+r.token);z.innerHTML=`<div class="sale"><p>${E(u)}</p><p class="m">Solo para ${E(c.titular)}. Sirve una vez: con él crea su clave.</p><div class="row"><a class="b pr" target="_blank" rel="noopener" href="${E(wa(c.celular,`Hola ${c.titular}. Con este enlace creas tu clave y pones los nombres de tus entradas (${c.cupos.length}) para ${ve.nombre}: ${u}`))}">Enviar por WhatsApp</a>${boton('c2:'+r.token,'Copiar')}</div><p id="c2x" class="st ok"></p></div>`},
+  c2:k=>copiar(enlace('invitacion/'+k),'c2x'),
+  pa:async i=>fin(await rpc('bol_puerta_guardar',{p_evento:evAct,p_nombre:null,p_id:i,p_activa:false}),'Puerta apagada.'),
+  pc:async()=>{const r=await rpc('bol_puerta_guardar',{p_evento:evAct,p_nombre:$('pn').value});if(r.error){$('px').innerHTML=`<p class="st no">${E(r.error)}</p>`;return}const u=enlace('puerta/'+r.token);$('px').innerHTML=`<div class="sale"><p>${E(u)}</p><p class="m">Cópialo ahora: no se vuelve a mostrar.</p><div class="row">${boton('cq:'+r.token,'Copiar','pr')}<a class="b" target="_blank" rel="noopener" href="${E(wa('',`Control de ingreso, ${ve.nombre}: ${u}`))}">Enviar por WhatsApp</a></div><p id="cqx" class="st ok"></p></div>`},
+  cq:k=>copiar(enlace('puerta/'+k),'cqx'),
+  ca:async()=>{const p=leerPagos($('tp').value);if(!p)return di('No reconocí la hoja Pagos. Copia todo, incluidos los títulos de las columnas.','errt');const a=$('ta').value.trim()?leerAsistentes($('ta').value):[];if(!a)return di('No reconocí la hoja Asistentes y ciudades. Copia todo, incluidos los títulos.','errt');
+   const r=await rpc('bol_cargar',{p_evento:evAct,p_pagos:p.pagos,p_asistentes:a});if(r.error)return di(r.error,'errt');
+   await equipo(`Carga lista. Pagos nuevos: ${r.pagos}. Cupos nuevos: ${r.cupos}. Nombres: ${r.nombres}.${r.unidos?` Pedidos confirmados: ${r.unidos}.`:''}${r.repetidos?` Ya habían llegado por correo: ${r.repetidos}.`:''}${r.excede?` Ojo: hay ${r.excede} cupos de más sobre el total del evento.`:''}${p.malas.length?` Sin fecha, valor o ID: ${p.malas.join(', ')}.`:''}${r.distintos.length?` Cambió el valor de: ${r.distintos.join(', ')}.`:''}${r.sin_lugar.length?` Sin cupo pagado: ${r.sin_lugar.join(', ')}.`:''}`)}};
+}
+
+// ---------- rutas ----------
+async function abrir(){clearInterval(reloj);camara?.getTracks().forEach(t=>t.stop());camara=null;acc={};const [a,b]=API.ruta().split('/');document.body.classList.toggle('claro',a==='equipo');V.innerHTML='<p class="m">Cargando…</p>';scrollTo(0,0);
+ await ({mis,invitacion:()=>invitacion(b),compra:()=>compra(b),entrada:()=>entrada(b),puerta:()=>puerta(b),equipo:()=>equipo()}[a]||(()=>inicio(a||'elite-2027')))()}
+addEventListener('hashchange',abrir);window.BOL_abrir=abrir;abrir();
+</script></body></html>

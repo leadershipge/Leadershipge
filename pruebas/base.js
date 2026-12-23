@@ -1,10 +1,10 @@
 // Prueba de la base en un Postgres real embebido (PGlite), sin Docker ni Supabase.
 // Imita lo que Supabase trae de fábrica: roles anon/authenticated, auth.users, auth.uid(), storage y la publicación de Realtime.
-const fs=require('fs'),path=require('path');const {PGlite}=require('@electric-sql/pglite');
+const fs=require('fs'),path=require('path');const {PGlite}=require('@electric-sql/pglite');const {pgcrypto}=require('@electric-sql/pglite/contrib/pgcrypto');
 const R=[];const check=(c,m,d)=>{R.push(!!c);console.log((c?'PASS ':'FAIL ')+m+(!c&&d!=null?'  :: '+String(d).slice(0,300):''))};
 const U={admin:'00000000-0000-0000-0000-00000000000a',royal:'00000000-0000-0000-0000-00000000000b',capCali:'00000000-0000-0000-0000-00000000000c',
  oraCali:'00000000-0000-0000-0000-00000000000d',logCali:'00000000-0000-0000-0000-00000000000e',capPer:'00000000-0000-0000-0000-00000000000f',nadie:'00000000-0000-0000-0000-000000000010'};
-(async()=>{const db=new PGlite();
+(async()=>{const db=new PGlite({extensions:{pgcrypto}});
 await db.exec(`create role anon nologin; create role authenticated nologin; create role service_role nologin bypassrls;
  create schema auth; create table auth.users(id uuid primary key, email text);
  create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true),'')::uuid $$;
