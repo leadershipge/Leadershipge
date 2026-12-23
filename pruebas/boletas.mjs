@@ -12,7 +12,7 @@ console.log('### Todo nace apagado y nadie lee las tablas');
 let r=await rpc(null,'bol_reclamar',{p_evento:E,p_nombre:'Rosa Prueba',p_monto:60000,p_fecha:'2026-12-18 10:00',p_celular:'3005550100',p_clave:'clave-100'});
 check(/no está abierta/.test(r.error),'Reclamar está cerrado',r);
 r=await rpc(null,'bol_pedir',{p_evento:E,p_nombre:'Rosa Prueba',p_celular:'3005550100',p_clave:'clave-100',p_cantidad:1});check(/no está abierta/.test(r.error),'Vender está cerrado',r);
-for(const t of ['bol_eventos','bol_compras','bol_pagos','bol_cupos','bol_reclamos','bol_intentos','bol_puertas','bol_importados','bol_prerregistro','bol_cuentas','bol_sesiones'])for(const [u,q] of [[null,'anónimo'],[U.royal,'ROYAL']]){
+for(const t of ['bol_eventos','bol_compras','bol_pagos','bol_cupos','bol_reclamos','bol_intentos','bol_puertas','bol_importados','bol_prerregistro','bol_cuentas','bol_sesiones','bol_envios'])for(const [u,q] of [[null,'anónimo'],[U.royal,'ROYAL']]){
  r=await rpc(u,null,null,`select * from ${t}`);check(r.fallo,`${t}: ${q} no puede leer la tabla directo`,r)}
 for(const f of ['bol_equipo','bol_emitir'])for(const [u,q] of [[null,'anónimo'],[U.capCali,'capitán de Cali'],[U.nadie,'usuario sin mesa']]){r=await rpc(u,f,{p_evento:E});check(r.fallo,`${f}: ${q} no puede`,r)}
 r=await rpc(U.capCali,'bol_cargar',{p_evento:E,p_pagos:[],p_asistentes:[]});check(r.fallo,'Capitán de una mesa no carga pagos del evento general',r);
