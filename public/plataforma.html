@@ -8192,7 +8192,7 @@ function cuenta28(sb){
  b.className='sb-cuenta'+(con?' on':'');b.setAttribute('aria-label',con?'Mi cuenta':'Entrar');
  b.innerHTML=con?esc(n.split(/\s+/).map(w=>w[0]).slice(0,2).join('').toUpperCase()||'Yo'):'Entrar';
  b.onclick=()=>{if(!con){entrar28(sb,false);return}
-  const d=capa28('sbMenu',`<h2 class="sb-h">${esc(n||'Mi cuenta')}</h2><p class="sb-p">${esc(LA.user.email||LA.user.phone||'')}</p><div class="sb-f">${LA.acceso?.admin?'<a class="btn sb-b" href="#admin" data-sb="cerrar">Administración</a>':''}<button type="button" class="btn sb-b" data-sb="clave">Cambiar mi clave</button><button type="button" class="btn sb-b" data-sb="salir">Salir</button></div>`,true);
+  const d=capa28('sbMenu',`<h2 class="sb-h">${esc(n||'Mi cuenta')}</h2><p class="sb-p">${esc(LA.user.email||LA.user.phone||'')}</p><div class="sb-f">${LA.acceso?.admin?'<a class="btn sb-b" href="#admin" data-sb="cerrar">Administración</a>':''}<button type="button" class="btn sb-b" data-sb="clave">Cambiar mi contraseña</button><button type="button" class="btn sb-b" data-sb="salir">Salir</button></div>`,true);
   d.addEventListener('click',async ev=>{if(ev.target.closest('[data-sb=clave]')){d.remove();cambiarClave28(sb,false)}if(ev.target.closest('[data-sb=salir]')){ls.set('la-portal','');ls.set('la-tipo23','');await sb.auth.signOut()}})}}
 
 async function laDb(){
@@ -8341,6 +8341,27 @@ function admClave28(nombre,tel,email,clave){const t=String(tel||'').replace(/\D/
  return{nombre,clave,wa:t?'https://wa.me/'+(t.length===10?'57'+t:t)+'?text='+encodeURIComponent(msg):''}}
 addEventListener('hashchange',admRender28);
 // ===== fin módulo de administración =====
+// ===== Capa 29 · rediseño fase 1: con sesión no quedan restos del prototipo =====
+// Quien entró con su usuario no ve «Modo demostración», «Ver con datos de ejemplo», «Cambiar/Salir del portal» ni «No soy…»;
+// en su lugar tiene Cambiar contraseña y Salir (y Administración si es admin).
+const miembro29=()=>typeof LA==='object'&&LA.modo==='miembro';
+A.clave29=()=>{if(typeof cerrarMas18==="function")cerrarMas18();cambiarClave28(LA.sb,false)};
+A.salir29=async()=>{if(typeof cerrarMas18==="function")cerrarMas18();ls.set('la-portal','');ls.set('la-tipo23','');await LA.sb.auth.signOut()};
+const QUITA29='[data-a=demoSim],[data-a=demo],[data-a=salirPortal],[data-a=noSoyYo],[data-a=d24Cambiar],.p23mfoot,.dm21-cta,.r25demo';
+function limpia29(raiz){raiz.querySelectorAll(QUITA29).forEach(e=>e.remove());
+ raiz.querySelectorAll('.shg').forEach(g=>{if(!g.children.length){const s=g.previousElementSibling;if(s&&s.classList.contains('shs'))s.remove();g.remove()}})}
+const masHTML29_0=masHTML18;
+masHTML18=function(){const h=masHTML29_0();if(!miembro29())return h;const t=document.createElement('template');t.innerHTML=h;limpia29(t.content);
+ const filas=(LA.acceso?.admin?qrow18('href="#admin"',P23.IC.ajustes,'Administración',''):'')+qrow18('data-a="clave29" type="button"','yo','Cambiar contraseña','','button')+qrow18('data-a="salir29" type="button"','portal','Salir','','button');
+ const g=t.content.querySelector('[data-a=tema]')?.closest('.shg');if(g)g.insertAdjacentHTML('beforeend',filas);else t.content.append(document.createRange().createContextualFragment(`<div class="shs">Cuenta</div><div class="shg">${filas}</div>`));
+ return t.innerHTML};
+const render29_0=render;
+render=function(){render29_0();if(!miembro29()){document.body.classList.remove('m29');$('#sfoot29')?.remove();return}
+ document.body.classList.add('m29');const sf0=$('#sfoot');let sf=$('#sfoot29');if(!sf&&sf0){sf=document.createElement('div');sf.id='sfoot29';sf.className='sfoot';sf0.after(sf)}
+ const k29=LA.acceso?.admin?'a':'m';if(sf&&sf.dataset.k29!==k29){sf.dataset.k29=k29;sf.innerHTML=`${LA.acceso?.admin?'<a class="btn s" href="#admin">Administración</a>':''}<button class="btn s" data-a="clave29">Cambiar contraseña</button><button class="btn s" data-a="salir29">Salir</button>`}
+ const app=$('#app');if(app)limpia29(app)};
+document.head.insertAdjacentHTML('beforeend','<style>body.m29 #sfoot{display:none!important}</style>');
+// ===== fin capa 29 =====
 addEventListener('hashchange',render);
 genDemo();demoOradores();demoFicha();demoLugares();demoMalla();demoFlyers();vsArranque();mix();render();
 const arranqueListo=()=>{const h=document.documentElement;if(h.classList.contains('cargando')){h.classList.remove('cargando');h.classList.add('listo')}};
