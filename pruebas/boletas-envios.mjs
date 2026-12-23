@@ -18,7 +18,7 @@ await ev({});await db.query("update public.bol_eventos set inicio=now()+interval
 let r=await rpc(null,'bol_pedir',{p_evento:E,p_nombre:'Luisa Prado',p_celular:'3005550140',p_clave:'secreta1',p_cantidad:3,p_correo:'no es correo'});check(/correo/.test(r.error),'Rechaza un correo mal escrito',r);
 r=await rpc(null,'bol_pedir',{p_evento:E,p_nombre:'Luisa Prado',p_celular:'3005550140',p_clave:'secreta1',p_cantidad:3,p_correo:'Luisa@Ejemplo.co'});const T=r.token;
 await rpc(null,'bol_subir_comprobante',{p_token:T,p_foto:'data:image/jpeg;base64,'+'A'.repeat(400)});
-const D=(nombre,documento,celular,correo)=>({nombre,documento,celular,correo,ciudad:'Cali',rango:'Oro',linea:'',autoriza:true});const pon=(n,d)=>rpc(null,'bol_cupo_accion',{p_token:T,p_n:n,p_accion:'escribir',p_datos:d});
+const D=(nombre,documento,celular,correo)=>({nombre,documento,celular,correo,cargo:'No tengo mesa',ciudad:'Cali',rango:'Oro',linea:'Persona Ejemplo',autoriza:true});const pon=(n,d)=>rpc(null,'bol_cupo_accion',{p_token:T,p_n:n,p_accion:'escribir',p_datos:d});
 await pon(1,D('Luisa Prado','10000001','3005550140','luisa@ejemplo.co'));await pon(2,D('Mario Sol','10000002','3005550141','mario@ejemplo.co'));
 r=await tanda();check(salen.length===0,'Con el envío apagado no sale nada',salen);
 await ev({envios:true});await db.query("update public.bol_eventos set inicio=now()+interval '20 days' where id=$1",[E]);
@@ -37,8 +37,8 @@ let w=wa().find(s=>s.b.to==='573005550141').b.template;check(w.components[0].par
 r=await tanda();check(salen.length===0,'No se repite');
 
 console.log('\n### Cambios');
-await pon(3,D('Ana Ríos','10000003','3005550142',''));r=await tanda();check(mail().length===0&&wa().length===1&&wa()[0].b.to==='573005550142','Quien no dejó correo la recibe por WhatsApp apenas completa sus datos',salen);
-await pon(3,D('Ana Ríos','','','ana@ejemplo.co'));r=await tanda();check(mail().length===1&&wa().length===0,'Si después agrega el correo, le llega ahí',salen);
+r=await pon(3,D('Ana Ríos','10000003','3005550142',''));check(/Falta el correo/.test(r.error),'El correo es obligatorio',r);await pon(3,D('Ana Ríos','10000003','3005550142','ana@ejemplo.co'));r=await tanda();check(mail().length===1&&wa().length===1&&wa()[0].b.to==='573005550142','Apenas completa sus datos le llega por WhatsApp y correo',salen);
+await pon(3,D('Ana Ríos','','',''));r=await tanda();check(mail().length===0&&wa().length===0,'Guardar sin cambios no repite el envío',salen);
 await pon(2,D('Mario Sol','','','mario2@ejemplo.co'));r=await tanda();check(mail().length===1&&mail()[0].b.to[0]==='mario2@ejemplo.co'&&wa().length===0,'Si corrige el correo, se envía al nuevo');
 await rpc(null,'bol_cupo_accion',{p_token:T,p_n:2,p_accion:'liberar'});await pon(2,D('Nora Paz','10000004','3005550143','nora@ejemplo.co'));r=await tanda();check(salen.length===2&&salen.every(s=>/nora|0143/.test(JSON.stringify(s.b.to))),'Al cambiar de persona, la nueva recibe un QR propio');
 r=await rpc(null,'bol_cupo',{p_enlace:cu[0].enlace});check(r.cor==='lu…@ejemplo.co','La página no muestra el correo completo',r.cor);

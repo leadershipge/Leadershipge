@@ -70,7 +70,7 @@ create table public.bol_cupos (
   compra_id uuid not null references public.bol_compras(id),
   n         integer not null,
   enlace    text unique,
-  nombre    text, documento text, celular text, correo text, ciudad text, rango text, linea text,
+  nombre    text, documento text, celular text, correo text, ciudad text, cargo text, mesa text, rango text, linea text,
   autoriza  timestamptz,                 -- cuándo se autorizó el uso de los datos
   qr        text unique,
   ingreso   timestamptz, puerta text,    -- el último
@@ -317,6 +317,7 @@ declare v_nom text := btrim(regexp_replace(coalesce(d->>'nombre',''), '\s+', ' '
   v_cel text := privado.bol_celular(d->>'celular'); v_cor text := privado.bol_correo(d->>'correo');
   k bol_cupos; v_pagada boolean;
   v_ciu text := btrim(coalesce(d->>'ciudad','')); v_lin text := btrim(coalesce(d->>'linea',''));
+  v_car text := coalesce(d->>'cargo',''); v_mes text := case when d->>'cargo' <> 'No tengo mesa' then nullif(d->>'mesa','') end;
 begin
   select * into k from bol_cupos where id = p_cupo;
   select estado = 'pagada' into v_pagada from bol_compras where id = k.compra_id;
@@ -326,15 +327,20 @@ begin
   if length(v_doc) not between 5 and 20 then return 'Revisa el número de documento.'; end if;
   if v_cel is null then return 'Revisa el celular. Si no es de Colombia, escríbelo con el indicativo del país.'; end if;
   if btrim(coalesce(d->>'correo','')) = '' then v_cor := k.correo; elsif v_cor is null then return 'Revisa el correo.'; end if;
+  if v_cor is null then return 'Falta el correo.'; end if;
   if length(v_ciu) not between 2 and 60 then return 'Falta la ciudad.'; end if;
   if coalesce(d->>'rango','') not in ('Invitado','Aprendiz Elite','Elite','Constructor','Bronce','Plata','Oro','Platino','Diamante','Diamante Ejecutivo','Diamante Premier','Diamante Royal') then return 'Elige el rango.'; end if;
+  -- Las mismas preguntas y opciones del pre-registro de leadershipamericas.com
+  if v_car not in ('Mesa de diamantes','Capitán de zona','Capitán de mesa','Capitán de comité','Integrante','No tengo mesa') then return 'Elige el cargo.'; end if;
+  if v_car <> 'No tengo mesa' and coalesce(v_mes,'') not in ('A','B','C') then return 'Elige la mesa de liderazgo.'; end if;
+  if length(v_lin) < 3 then return 'Falta la línea de auspicio.'; end if;
   if length(v_lin) > 100 then return 'La línea de auspicio es muy larga.'; end if;
   if (d->>'autoriza') is distinct from 'true' then return 'Falta autorizar el uso de los datos.'; end if;
   -- Un pedido sin pagar no le quita el puesto a quien ya pagó
   if v_pagada then update bol_cupos q set documento = null, autoriza = null from bol_compras c
     where c.id = q.compra_id and c.estado = 'pendiente' and q.evento_id = k.evento_id and q.documento = v_doc and q.id <> k.id; end if;
-  update bol_cupos set nombre = v_nom, documento = v_doc, celular = v_cel, correo = v_cor, ciudad = v_ciu, rango = d->>'rango',
-    linea = nullif(v_lin,''), autoriza = now(), cambiado = now(), enlace = coalesce(enlace, privado.bol_token()),
+  update bol_cupos set nombre = v_nom, documento = v_doc, celular = v_cel, correo = v_cor, ciudad = v_ciu, cargo = v_car, mesa = v_mes, rango = d->>'rango',
+    linea = v_lin, autoriza = now(), cambiado = now(), enlace = coalesce(enlace, privado.bol_token()),
     qr = coalesce(qr, case when v_pagada and (select emitida from bol_eventos e where e.id = bol_cupos.evento_id) is not null then privado.bol_token() end)
     where id = p_cupo;
   return null;
@@ -400,7 +406,7 @@ begin
   select * into ev from bol_eventos where id = c.evento_id;
   return jsonb_build_object('estado', case when c.estado = 'pagada' then 'lista' when c.comprobante is not null then 'verificando' else 'por_pagar' end,
     'titular', c.titular, 'abierto', privado.bol_abierto(c.evento_id), 'evento', jsonb_build_object('nombre', ev.nombre, 'hasta', ev.asignar_hasta, 'envios', ev.envios),
-    'cupos', (select coalesce(jsonb_agg(jsonb_build_object('n', n, 'nombre', nombre, 'ciudad', ciudad, 'rango', rango, 'linea', linea, 'doc', right(documento, 4), 'cel', right(celular, 4), 'cor', privado.bol_tapa(correo),
+    'cupos', (select coalesce(jsonb_agg(jsonb_build_object('n', n, 'nombre', nombre, 'ciudad', ciudad, 'cargo', cargo, 'mesa', mesa, 'rango', rango, 'linea', linea, 'doc', right(documento, 4), 'cel', right(celular, 4), 'cor', privado.bol_tapa(correo),
         'enlace', enlace, 'listo', documento is not null, 'ingreso', ingreso is not null) order by n), '[]') from bol_cupos where compra_id = c.id))
     || case when c.estado = 'pendiente' then jsonb_build_object('ref', c.ref, 'cantidad', c.cantidad, 'total', c.total, 'vence', c.creado + interval '48 hours', 'llave', ev.llave_breb, 'qr_pago', ev.qr_pago, 'rechazo', c.rechazo) else '{}' end;
 end $$;
@@ -430,7 +436,7 @@ begin
   if not privado.bol_abierto(k.evento_id) then return '{"error":"La asignación de boletas está cerrada."}'; end if;
   if k.ingreso is not null then return '{"error":"Esa persona ya ingresó al evento."}'; end if;
   if p_accion = 'liberar' then
-    update bol_cupos set enlace = null, qr = null, nombre = null, documento = null, celular = null, correo = null, ciudad = null, rango = null, linea = null, autoriza = null, cambiado = now() where id = k.id;
+    update bol_cupos set enlace = null, qr = null, nombre = null, documento = null, celular = null, correo = null, ciudad = null, cargo = null, mesa = null, rango = null, linea = null, autoriza = null, cambiado = now() where id = k.id;
     return '{"ok":true}';
   end if;
   if p_accion = 'enlace' then
@@ -447,7 +453,7 @@ end $$;
 create function public.bol_cupo(p_enlace text) returns jsonb
 language sql stable security definer set search_path = public as $$
   select coalesce((select jsonb_build_object('evento', e.nombre, 'invita', c.titular, 'abierto', privado.bol_abierto(e.id),
-      'listo', k.documento is not null, 'nombre', k.nombre, 'ciudad', k.ciudad, 'rango', k.rango,
+      'listo', k.documento is not null, 'nombre', k.nombre, 'ciudad', k.ciudad, 'cargo', k.cargo, 'mesa', k.mesa, 'rango', k.rango, 'linea', case when k.documento is null then k.linea end,
       'lugar', e.lugar, 'inicio', e.inicio, 'dias', e.dias, 'arte', e.arte, 'qr', k.qr, 'ingreso', k.ingreso, 'envios', e.envios, 'cor', privado.bol_tapa(k.correo))
     from bol_cupos k join bol_compras c on c.id = k.compra_id join bol_eventos e on e.id = k.evento_id where k.enlace = p_enlace), '{"no_existe":true}');
 $$;
@@ -475,7 +481,7 @@ begin
     'compras', (select coalesce(jsonb_agg(jsonb_build_object('id', c.id, 'titular', c.titular, 'celular', c.celular, 'reclamada', c.reclamada, 'abonado', coalesce(x.abonado, 0),
         'contacto', case when c.celular is null then (select min(q.celular) from bol_prerregistro q where q.evento_id = p_evento and privado.bol_parecidos(q.palabras, c.palabras) having count(distinct q.celular) = 1) end,
         'ref', c.ref, 'estado', c.estado, 'cantidad', c.cantidad, 'total', c.total, 'creado', c.creado, 'comprobante', c.comprobante is not null, 'rechazo', c.rechazo,
-        'cupos', (select coalesce(jsonb_agg(jsonb_build_object('n', n, 'nombre', nombre, 'documento', documento, 'celular', celular, 'correo', correo, 'ciudad', ciudad, 'rango', rango, 'linea', linea, 'enviado', enlace is not null, 'ingreso', ingreso, 'dias', (select jsonb_agg(x->'dia') from jsonb_array_elements(ingresos) x)) order by n), '[]') from bol_cupos where compra_id = c.id)) order by c.titular), '[]')
+        'cupos', (select coalesce(jsonb_agg(jsonb_build_object('n', n, 'nombre', nombre, 'documento', documento, 'celular', celular, 'correo', correo, 'ciudad', ciudad, 'cargo', cargo, 'mesa', mesa, 'rango', rango, 'linea', linea, 'enviado', enlace is not null, 'ingreso', ingreso, 'dias', (select jsonb_agg(x->'dia') from jsonb_array_elements(ingresos) x)) order by n), '[]') from bol_cupos where compra_id = c.id)) order by c.titular), '[]')
       from (select *, privado.bol_palabras(titular) palabras from bol_compras where evento_id = p_evento offset 0) c left join (select compra_id, sum(monto) abonado from bol_pagos group by 1) x on x.compra_id = c.id where c.evento_id = p_evento),
     'pagos_lista', (select coalesce(jsonb_agg(jsonb_build_object('id', id, 'pagador', pagador, 'monto', monto, 'pagado', pagado, 'compra', compra_id) order by pagado desc), '[]') from bol_pagos where evento_id = p_evento),
     'prerregistro', (select jsonb_build_object('total', count(*), 'compraron', count(*) filter (where compro), 'pidieron', coalesce(sum(pedidos) filter (where not compro), 0),

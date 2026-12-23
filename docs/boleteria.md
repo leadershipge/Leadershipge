@@ -18,6 +18,7 @@ Página `public/boletas.html` (en producción `/boletas`) + migración `0009_bol
 ## Seguridad
 - Las tablas no se leen desde el navegador, ni con sesión: todo pasa por funciones de la base que revisan permiso.
 - Claves con bcrypt; sesiones de 60 días; freno a intentos por celular y por origen.
+- Datos de cada asistente (Hernán, 23 dic): los mismos del pre-registro de leadershipamericas.com (cargo, mesa A/B/C, nombre, teléfono, correo, ciudad, rango) más documento y línea de auspicio. Todos obligatorios. Quien ya pagó entra de nuevo y los completa por cada persona. El equipo descarga la lista en Compradores.
 - Avisos de demanda en la portada (Hernán, 23 dic): «Andrea, de Pereira, acaba de asegurar 2 entradas». Salen solo de pagos confirmados de los últimos 3 días; el nombre, solo si la persona marcó que se puede mostrar (si no, «Una persona de Pereira»). «Se están agotando» aparece desde el 70 % vendido y «quedan pocos cupos» desde el 90 %: decirlo antes sería publicidad engañosa (Ley 1480 de 2011). Se apagan en la pestaña Evento.
 - El público no ve cuántos cupos hay ni cuántos quedan, solo si está agotado (Hernán, 23 dic: «estar en demanda, no en oferta»). La página ni siquiera recibe esos números.
 - Las llaves de los enlaces van después del `#`, así no quedan en registros de servidores.
@@ -40,4 +41,4 @@ Página `public/boletas.html` (en producción `/boletas`) + migración `0009_bol
 
 **Ensayo antes del evento**: 20 personas, 3 o 4 celulares distintos, un QR repetido y el internet apagado. Lista impresa como respaldo. Quien sale no vuelve a entrar con el QR ese día: usar manilla.
 
-Pruebas: `node pruebas/boletas-envios.mjs` (30), `node pruebas/boletas-pagos.mjs` (18), `node pruebas/boletas.mjs` (162) y `node pruebas/boletas-pagina.mjs` (43).
+Pruebas: `node pruebas/boletas-envios.mjs` (31), `node pruebas/boletas-pagos.mjs` (18), `node pruebas/boletas.mjs` (166) y `node pruebas/boletas-pagina.mjs` (44).

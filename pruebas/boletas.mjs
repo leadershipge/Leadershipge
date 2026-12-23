@@ -4,7 +4,7 @@ import {crearBase,U} from './boletas-base.mjs';
 let ok=0,mal=0;const check=(c,m,d)=>{c?ok++:mal++;console.log((c?'PASS ':'FAIL ')+m+(!c&&d!=null?'  :: '+JSON.stringify(d).slice(0,300):''))};
 const {db,rpc}=await crearBase();
 const E='elite-2027',J=x=>JSON.stringify(x);
-const dat=(nombre,documento,x={})=>({nombre,documento,celular:'300 555 0100',ciudad:'Cali',rango:'Oro',linea:'Persona Ejemplo',autoriza:true,...x});
+const dat=(nombre,documento,x={})=>({nombre,documento,celular:'300 555 0100',correo:'ana@ejemplo.co',cargo:'Integrante',mesa:'A',ciudad:'Cali',rango:'Oro',linea:'Persona Ejemplo',autoriza:true,...x});
 const ev=x=>({id:E,nombre:'Élite Immersion 2027',precio:60000,cupos:2000,llave:'@leadershipge',...x});
 const pago=(id,pagador,monto,fecha,grupo=pagador)=>({id,pagador,monto,fecha,grupo});
 
@@ -72,7 +72,7 @@ r=await cupo(9,'enlace');check(r.error,'Cupo que no es suyo no existe',r);
 const L=(await cupo(2,'enlace')).enlace;check(L?.length===64&&(await cupo(2,'enlace')).enlace===L,'El enlace del cupo se repite igual');
 check((await rpc(null,'bol_cupo',{p_enlace:L})).invita==='CAROLINA VEGA NUÑEZ','El asistente ve quién lo invita');
 const llenar=(l,d)=>rpc(null,'bol_llenar',{p_enlace:l,p_datos:d});
-for(const [d,m] of [[dat('Ana','12345678'),'nombre incompleto'],[dat('Ana Ruiz','12'),'documento corto'],[dat('Ana Ruiz','12345678',{celular:'12'}),'celular malo'],[dat('Ana Ruiz','12345678',{rango:'Rey'}),'rango inventado'],[dat('Ana Ruiz','12345678',{autoriza:false}),'sin autorización']]){r=await llenar(L,d);check(r.error,'Rechaza '+m,r)}
+for(const [d,m] of [[dat('Ana','12345678'),'nombre incompleto'],[dat('Ana Ruiz','12'),'documento corto'],[dat('Ana Ruiz','12345678',{celular:'12'}),'celular malo'],[dat('Ana Ruiz','12345678',{rango:'Rey'}),'rango inventado'],[dat('Ana Ruiz','12345678',{autoriza:false}),'sin autorización'],[dat('Ana Ruiz','12345678',{correo:''}),'sin correo'],[dat('Ana Ruiz','12345678',{linea:' '}),'sin línea de auspicio'],[dat('Ana Ruiz','12345678',{cargo:''}),'sin cargo'],[dat('Ana Ruiz','12345678',{mesa:''}),'con cargo y sin mesa']]){r=await llenar(L,d);check(r.error,'Rechaza '+m,r)}
 r=await llenar(L,dat('Ana Ruiz','12.345.678'));check(r.ok,'El asistente llena sus datos',r);
 r=await llenar(L,dat('Otra Persona','99999999'));check(r.error,'Y nadie los cambia con el mismo enlace',r);
 r=await cupo(1,'escribir',dat('Carolina Vega','12345678'));check(/ya tiene una entrada/.test(r.error),'Un documento no tiene dos entradas',r);
