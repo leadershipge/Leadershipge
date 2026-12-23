@@ -18,7 +18,9 @@ export async function crearBase(){
  const db=new PGlite({extensions:{pgcrypto}});await db.exec(SUPA);for(const m of migraciones())await db.exec(m);await db.exec(USUARIOS);
  let cola=Promise.resolve();
  // Llama una función como lo haría el navegador: con el rol anónimo o el de un usuario
- const rpc=(uid,fn,args,sql)=>cola=cola.then(async()=>{await db.exec('begin');try{
+ // El WhatsApp y la autorización del comprador solo se escriben donde se prueban
+ const CONTACTO=['bol_pedir','bol_reclamar','bol_crear_cuenta'];
+ const rpc=(uid,fn,args,sql)=>cola=cola.then(async()=>{if(CONTACTO.includes(fn)&&!('p_celular' in args))args={...args,p_celular:'3001234567',p_autoriza:true};await db.exec('begin');try{
    await db.exec(`set local role ${uid?'authenticated':'anon'}; select set_config('request.jwt.claim.sub','${uid||''}',true)`);
    const k=Object.keys(args||{});const r=await db.query(sql||`select public.${fn}(${k.map((x,i)=>`${x} => $${i+1}`).join(',')}) as r`,k.map(x=>args[x]!==null&&typeof args[x]==='object'?JSON.stringify(args[x]):args[x]));
    await db.exec('commit');return sql?r.rows:r.rows[0].r}catch(e){await db.exec('rollback');return {fallo:e.message}}});
