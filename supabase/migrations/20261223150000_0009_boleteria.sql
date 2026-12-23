@@ -6,6 +6,7 @@
 -- 5) bol_reclamos: pagos que no coincidieron y revisa una persona. bol_intentos: freno a quien prueba al azar.
 -- 6) bol_cuentas y bol_sesiones: el comprador entra con su celular y la clave que él crea, sin depender de mensajes.
 -- 7) bol_puertas: enlaces para los voluntarios de la puerta, sin crearles usuario.
+-- 8) bol_prerregistro: quienes dijeron que querían ir. NO es compra: solo sirve para contactar e invitar.
 -- Nadie lee ni escribe estas tablas desde el navegador: todo pasa por las funciones de abajo.
 -- El QR es un código al azar de 244 bits que crea el servidor: no se puede adivinar ni fabricar, y sirve una vez.
 
@@ -19,8 +20,11 @@ create table public.bol_eventos (
   cupos         integer not null check (cupos > 0),
   mesa_id       text,                          -- null: evento de todas las mesas, solo lo maneja ROYAL
   lugar         text,
-  inicio        timestamptz,
+  inicio        timestamptz,                   -- a las 12:00 AM: la hora está por anunciar
+  dias          integer not null default 1 check (dias between 1 and 7), -- la misma entrada ingresa una vez cada día
+  arte          text check (arte ~ '^[a-z0-9-]+\.jpg$'), -- imagen de la portada, junto a la página
   llave_breb    text,
+  qr_pago       text,                          -- contenido del QR del banco, para pintarlo en la página
   venta         boolean not null default false, -- se pueden hacer pedidos
   abierto       boolean not null default false, -- se pueden reclamar pagos y asignar nombres
   asignar_hasta timestamptz,
@@ -63,7 +67,8 @@ create table public.bol_cupos (
   nombre    text, documento text, celular text, ciudad text, rango text, linea text,
   autoriza  timestamptz,                 -- cuándo se autorizó el uso de los datos
   qr        text unique,
-  ingreso   timestamptz, puerta text,
+  ingreso   timestamptz, puerta text,    -- el último
+  ingresos  jsonb not null default '[]', -- todos: [{dia, hora, puerta}]
   cambiado  timestamptz not null default now(),
   unique (compra_id, n)
 );
@@ -99,6 +104,15 @@ create table public.bol_sesiones (
   celular    text not null references public.bol_cuentas(celular) on delete cascade,
   expira     timestamptz not null default now() + interval '60 days'
 );
+create table public.bol_prerregistro (
+  evento_id text not null references public.bol_eventos(id),
+  email     text not null,
+  nombre    text not null,
+  palabras  text[] not null,             -- nombre normalizado, para compararlo con el del banco
+  celular   text, ciudad text, mesa text, cargo text, rango text,
+  pedidos   integer not null default 0,  -- cupos que dijo que quería
+  primary key (evento_id, email)
+);
 create table public.bol_puertas (
   id uuid primary key default gen_random_uuid(),
   evento_id text not null references public.bol_eventos(id),
@@ -106,6 +120,7 @@ create table public.bol_puertas (
 );
 alter table public.bol_cuentas    enable row level security;
 alter table public.bol_sesiones   enable row level security;
+alter table public.bol_prerregistro enable row level security;
 alter table public.bol_puertas    enable row level security;
 alter table public.bol_eventos    enable row level security;
 alter table public.bol_compras    enable row level security;
@@ -116,9 +131,10 @@ alter table public.bol_reclamos   enable row level security;
 alter table public.bol_intentos   enable row level security;
 revoke all on public.bol_eventos, public.bol_compras, public.bol_pagos, public.bol_cupos,
   public.bol_importados, public.bol_reclamos, public.bol_intentos, public.bol_puertas,
-  public.bol_cuentas, public.bol_sesiones from anon, authenticated;
+  public.bol_cuentas, public.bol_sesiones, public.bol_prerregistro from anon, authenticated;
 
-insert into public.bol_eventos (id, nombre, precio, cupos, llave_breb) values ('elite-2027', 'Élite Immersion 2027', 60000, 2000, '@LeadershipGE');
+insert into public.bol_eventos (id, nombre, precio, cupos, llave_breb, lugar, inicio, dias, arte)
+  values ('elite-2027', 'Élite Immersion 2027', 60000, 2000, '@leadershipge', 'Bogotá', '2027-01-16 00:00-05', 2, 'boletas-elite-2027.jpg');
 -- Quién administra las boletas de su mesa. Los eventos de todas las mesas solo los maneja ROYAL y la administración.
 update public.ajustes set valor = valor || '{"boletas_gestionar":["royal","capitan_mesa","comite:Finanzas"]}'::jsonb where clave = 'permisos';
 
@@ -140,6 +156,14 @@ $$;
 create function privado.bol_mismo_nombre(escrito text, banco text) returns boolean language sql immutable set search_path = '' as $$
   select cardinality(e) >= 2 and e <@ string_to_array(privado.bol_norm(banco), ' ')
     from (select array(select distinct unnest(string_to_array(privado.bol_norm(escrito), ' '))) e) x;
+$$;
+create function privado.bol_dia(t timestamptz) returns date language sql immutable set search_path = '' as $$ select (t at time zone 'America/Bogota')::date $$;
+create function privado.bol_palabras(t text) returns text[] language sql immutable set search_path = '' as $$
+  select array(select distinct unnest(string_to_array(privado.bol_norm(t), ' ')));
+$$;
+-- Un nombre contiene al otro (el banco suele traer los dos apellidos y la persona no)
+create function privado.bol_parecidos(a text[], b text[]) returns boolean language sql immutable set search_path = '' as $$
+  select least(cardinality(a), cardinality(b)) >= 2 and (a <@ b or b <@ a);
 $$;
 create function privado.bol_abierto(ev text) returns boolean language sql stable security definer set search_path = public as $$
   select exists (select 1 from bol_eventos where id = ev and abierto and (asignar_hasta is null or now() < asignar_hasta));
@@ -273,7 +297,7 @@ begin
   if length(v_doc) not between 5 and 20 then return 'Revisa el número de documento.'; end if;
   if v_cel is null then return 'Revisa el celular. Si no es de Colombia, escríbelo con el indicativo del país.'; end if;
   if length(v_ciu) not between 2 and 60 then return 'Falta la ciudad.'; end if;
-  if coalesce(d->>'rango','') not in ('Invitado','Aprendiz','Bronce','Plata','Oro','Platino','Diamante','Diamante Ejecutivo','Diamante Premier','Diamante Royal') then return 'Elige el rango.'; end if;
+  if coalesce(d->>'rango','') not in ('Invitado','Aprendiz Elite','Elite','Constructor','Bronce','Plata','Oro','Platino','Diamante','Diamante Ejecutivo','Diamante Premier','Diamante Royal') then return 'Elige el rango.'; end if;
   if length(v_lin) > 100 then return 'La línea de auspicio es muy larga.'; end if;
   if (d->>'autoriza') is distinct from 'true' then return 'Falta autorizar el uso de los datos.'; end if;
   -- Un pedido sin pagar no le quita el puesto a quien ya pagó
@@ -347,7 +371,7 @@ begin
     'titular', c.titular, 'abierto', privado.bol_abierto(c.evento_id), 'evento', jsonb_build_object('nombre', ev.nombre, 'hasta', ev.asignar_hasta),
     'cupos', (select coalesce(jsonb_agg(jsonb_build_object('n', n, 'nombre', nombre, 'ciudad', ciudad, 'rango', rango, 'linea', linea, 'doc', right(documento, 4), 'cel', right(celular, 4),
         'enlace', enlace, 'listo', documento is not null, 'ingreso', ingreso is not null) order by n), '[]') from bol_cupos where compra_id = c.id))
-    || case when c.estado = 'pendiente' then jsonb_build_object('ref', c.ref, 'cantidad', c.cantidad, 'total', c.total, 'vence', c.creado + interval '48 hours', 'llave', ev.llave_breb, 'rechazo', c.rechazo) else '{}' end;
+    || case when c.estado = 'pendiente' then jsonb_build_object('ref', c.ref, 'cantidad', c.cantidad, 'total', c.total, 'vence', c.creado + interval '48 hours', 'llave', ev.llave_breb, 'qr_pago', ev.qr_pago, 'rechazo', c.rechazo) else '{}' end;
 end $$;
 -- El comprador sube la foto de su pago: se guardan sus cupos y ya puede poner los nombres.
 -- La entrada solo tiene QR cuando el abono aparece en el banco: una foto no prueba el pago.
@@ -393,7 +417,7 @@ create function public.bol_cupo(p_enlace text) returns jsonb
 language sql stable security definer set search_path = public as $$
   select coalesce((select jsonb_build_object('evento', e.nombre, 'invita', c.titular, 'abierto', privado.bol_abierto(e.id),
       'listo', k.documento is not null, 'nombre', k.nombre, 'ciudad', k.ciudad, 'rango', k.rango,
-      'lugar', e.lugar, 'inicio', e.inicio, 'qr', k.qr, 'ingreso', k.ingreso)
+      'lugar', e.lugar, 'inicio', e.inicio, 'dias', e.dias, 'arte', e.arte, 'qr', k.qr, 'ingreso', k.ingreso)
     from bol_cupos k join bol_compras c on c.id = k.compra_id join bol_eventos e on e.id = k.evento_id where k.enlace = p_enlace), '{"no_existe":true}');
 $$;
 create function public.bol_llenar(p_enlace text, p_datos jsonb) returns jsonb
@@ -418,10 +442,16 @@ begin
     'recaudo', (select coalesce(sum(monto), 0) from bol_pagos where evento_id = p_evento),
     'pagos', (select count(*) from bol_pagos where evento_id = p_evento),
     'compras', (select coalesce(jsonb_agg(jsonb_build_object('id', c.id, 'titular', c.titular, 'celular', c.celular, 'reclamada', c.reclamada, 'abonado', coalesce(x.abonado, 0),
+        'contacto', case when c.celular is null then (select min(q.celular) from bol_prerregistro q where q.evento_id = p_evento and privado.bol_parecidos(q.palabras, c.palabras) having count(distinct q.celular) = 1) end,
         'ref', c.ref, 'estado', c.estado, 'cantidad', c.cantidad, 'total', c.total, 'creado', c.creado, 'comprobante', c.comprobante is not null, 'rechazo', c.rechazo,
-        'cupos', (select coalesce(jsonb_agg(jsonb_build_object('n', n, 'nombre', nombre, 'documento', documento, 'celular', celular, 'ciudad', ciudad, 'rango', rango, 'linea', linea, 'enviado', enlace is not null, 'ingreso', ingreso) order by n), '[]') from bol_cupos where compra_id = c.id)) order by c.titular), '[]')
-      from bol_compras c left join (select compra_id, sum(monto) abonado from bol_pagos group by 1) x on x.compra_id = c.id where c.evento_id = p_evento),
+        'cupos', (select coalesce(jsonb_agg(jsonb_build_object('n', n, 'nombre', nombre, 'documento', documento, 'celular', celular, 'ciudad', ciudad, 'rango', rango, 'linea', linea, 'enviado', enlace is not null, 'ingreso', ingreso, 'dias', (select jsonb_agg(x->'dia') from jsonb_array_elements(ingresos) x)) order by n), '[]') from bol_cupos where compra_id = c.id)) order by c.titular), '[]')
+      from (select *, privado.bol_palabras(titular) palabras from bol_compras where evento_id = p_evento offset 0) c left join (select compra_id, sum(monto) abonado from bol_pagos group by 1) x on x.compra_id = c.id where c.evento_id = p_evento),
     'pagos_lista', (select coalesce(jsonb_agg(jsonb_build_object('id', id, 'pagador', pagador, 'monto', monto, 'pagado', pagado, 'compra', compra_id) order by pagado desc), '[]') from bol_pagos where evento_id = p_evento),
+    'prerregistro', (select jsonb_build_object('total', count(*), 'compraron', count(*) filter (where compro), 'pidieron', coalesce(sum(pedidos) filter (where not compro), 0),
+        'faltan', coalesce(jsonb_agg(jsonb_build_object('nombre', nombre, 'celular', celular, 'ciudad', ciudad, 'mesa', mesa, 'cargo', cargo, 'rango', rango, 'pedidos', pedidos) order by pedidos desc, nombre) filter (where not compro), '[]'))
+      from (with ya as materialized (select celular, privado.bol_palabras(titular) palabras from bol_compras where evento_id = p_evento and estado = 'pagada'
+              union all select celular, privado.bol_palabras(nombre) from bol_cupos where evento_id = p_evento and nombre is not null)
+            select q.*, exists (select 1 from ya where ya.celular = q.celular or privado.bol_parecidos(ya.palabras, q.palabras)) compro from bol_prerregistro q where q.evento_id = p_evento) t),
     'puertas', (select coalesce(jsonb_agg(jsonb_build_object('id', id, 'nombre', nombre, 'activa', activa) order by nombre), '[]') from bol_puertas where evento_id = p_evento),
     'reclamos', (select coalesce(jsonb_agg(jsonb_build_object('id', id, 'nombre', nombre, 'monto', monto, 'pagado', pagado, 'celular', celular,
         'sugerida', (select min(p.compra_id::text) from bol_pagos p join bol_compras c on c.id = p.compra_id where p.evento_id = r.evento_id and p.monto = r.monto and privado.bol_mismo_nombre(r.nombre, p.pagador)
@@ -475,7 +505,8 @@ begin
   return '{"ok":true}';
 end $$;
 
--- Crea o cambia un evento. p: id, nombre, precio, cupos, mesa, lugar, inicio, llave, venta, abierto, hasta
+-- Crea o cambia un evento. p: id, nombre, precio, cupos, mesa, lugar, inicio, dias, llave, qr_pago, venta, abierto, hasta
+-- qr_pago solo se cambia si viene, y tiene que ser de la misma llave: así nadie deja un QR que paga a otra cuenta por error
 create function public.bol_evento_guardar(p jsonb) returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare v_id text := p->>'id'; v_mesa text := nullif(p->>'mesa','');
@@ -484,18 +515,22 @@ begin
   if coalesce(v_id,'') !~ '^[a-z0-9-]{3,40}$' then return '{"error":"El código del evento lleva solo letras minúsculas, números y guiones."}'; end if;
   if length(btrim(coalesce(p->>'nombre',''))) not between 3 and 100 or coalesce((p->>'precio')::int,0) <= 0 or coalesce((p->>'cupos')::int,0) <= 0 then
     return '{"error":"Revisa el nombre, el precio y los cupos."}'; end if;
+  if coalesce((p->>'dias')::int, 1) not between 1 and 7 then return '{"error":"El evento puede durar de 1 a 7 días."}'; end if;
+  if coalesce(p->>'qr_pago','') <> '' and (left(p->>'qr_pago', 6) <> '000201' or length(p->>'qr_pago') > 1000 or coalesce(btrim(p->>'llave'),'') = '' or strpos(lower(p->>'qr_pago'), lower(btrim(p->>'llave'))) = 0) then
+    return '{"error":"Ese QR no es de la llave Bre-B del evento."}'; end if;
   if exists (select 1 from bol_eventos where id = v_id) then
     perform privado.bol_exige(v_id);   -- la mesa de un evento ya creado no se cambia
     if (p->>'precio')::int <> (select precio from bol_eventos where id = v_id) and exists (select 1 from bol_compras where evento_id = v_id) then
       return '{"error":"Ya hay compras con este precio. Cambiarlo daña la cuenta de cupos."}'; end if;
     update bol_eventos set nombre = btrim(p->>'nombre'), precio = (p->>'precio')::int, cupos = (p->>'cupos')::int, lugar = nullif(btrim(p->>'lugar'),''),
-      inicio = (p->>'inicio')::timestamptz, llave_breb = nullif(btrim(p->>'llave'),''), venta = coalesce((p->>'venta')::boolean, false),
+      inicio = (p->>'inicio')::timestamptz, dias = coalesce((p->>'dias')::int, 1), llave_breb = nullif(btrim(p->>'llave'),''),
+      qr_pago = case when coalesce(p->>'qr_pago','') <> '' then p->>'qr_pago' when lower(llave_breb) = lower(btrim(p->>'llave')) then qr_pago end, venta = coalesce((p->>'venta')::boolean, false),
       abierto = coalesce((p->>'abierto')::boolean, false), asignar_hasta = (p->>'hasta')::timestamptz where id = v_id;
   else
     if not (case when v_mesa is null then privado.es_royal() else privado.puede('boletas_gestionar', v_mesa) end) then raise exception 'No tienes permiso para crear este evento'; end if;
-    insert into bol_eventos (id, nombre, precio, cupos, mesa_id, lugar, inicio, llave_breb, venta, abierto, asignar_hasta)
-      values (v_id, btrim(p->>'nombre'), (p->>'precio')::int, (p->>'cupos')::int, v_mesa, nullif(btrim(p->>'lugar'),''), (p->>'inicio')::timestamptz,
-        nullif(btrim(p->>'llave'),''), coalesce((p->>'venta')::boolean, false), coalesce((p->>'abierto')::boolean, false), (p->>'hasta')::timestamptz);
+    insert into bol_eventos (id, nombre, precio, cupos, mesa_id, lugar, inicio, dias, llave_breb, qr_pago, venta, abierto, asignar_hasta)
+      values (v_id, btrim(p->>'nombre'), (p->>'precio')::int, (p->>'cupos')::int, v_mesa, nullif(btrim(p->>'lugar'),''), (p->>'inicio')::timestamptz, coalesce((p->>'dias')::int, 1),
+        nullif(btrim(p->>'llave'),''), nullif(p->>'qr_pago',''), coalesce((p->>'venta')::boolean, false), coalesce((p->>'abierto')::boolean, false), (p->>'hasta')::timestamptz);
   end if;
   return '{"ok":true}';
 end $$;
@@ -517,7 +552,7 @@ end $$;
 
 -- ---------- venta en la página ----------
 create function public.bol_evento(p_evento text) returns jsonb language sql stable security definer set search_path = public as $$
-  select coalesce((select jsonb_build_object('id', id, 'nombre', nombre, 'precio', precio, 'lugar', lugar, 'inicio', inicio, 'abierto', privado.bol_abierto(id),
+  select coalesce((select jsonb_build_object('id', id, 'nombre', nombre, 'precio', precio, 'lugar', lugar, 'inicio', inicio, 'dias', dias, 'arte', arte, 'abierto', privado.bol_abierto(id),
     'venta', venta and (inicio is null or now() < inicio), 'agotado', privado.bol_ocupados(id) >= cupos) from bol_eventos where id = p_evento), '{"no_existe":true}');
 $$;
 -- p_nombre: quien hace la transferencia, como sale en su banco. Así el pago se une solo al pedido.
@@ -577,22 +612,26 @@ begin
 end $$;
 -- La lista sin internet lleva la huella del QR, no el QR: con ella no se puede fabricar una entrada
 create function public.bol_puerta(p_token text) returns jsonb language sql stable security definer set search_path = public as $$
-  select coalesce((select jsonb_build_object('puerta', p.nombre, 'evento', e.nombre, 'lista',
-      (select coalesce(jsonb_agg(jsonb_build_array(privado.bol_huella(qr), nombre, right(documento, 4), ingreso)), '[]') from bol_cupos where evento_id = e.id and qr is not null))
+  select coalesce((select jsonb_build_object('puerta', p.nombre, 'evento', e.nombre, 'dias', e.dias, 'lista',
+      (select coalesce(jsonb_agg(jsonb_build_array(privado.bol_huella(qr), nombre, right(documento, 4), case when e.dias = 1 or privado.bol_dia(ingreso) = privado.bol_dia(now()) then ingreso end)), '[]') from bol_cupos where evento_id = e.id and qr is not null))
     from bol_puertas p join bol_eventos e on e.id = p.evento_id where p.token_hash = privado.bol_huella(p_token) and p.activa), '{"no_existe":true}');
 $$;
 -- p_que: huella del QR. Marca el ingreso en el mismo paso: dos puertas no pueden aceptar el mismo QR.
+-- Si el evento dura varios días, la entrada vale una vez cada día.
 create function public.bol_ingresar(p_token text, p_que text, p_cuando timestamptz default null) returns jsonb
 language plpgsql security definer set search_path = public as $$
-declare p bol_puertas; k bol_cupos;
+declare p bol_puertas; k bol_cupos; v_t timestamptz := least(coalesce(p_cuando, now()), now()); v_ya jsonb;
 begin
   select * into p from bol_puertas where token_hash = privado.bol_huella(p_token) and activa;
   if not found then return '{"error":"Este enlace de puerta no está activo."}'; end if;
   select * into k from bol_cupos where evento_id = p.evento_id and qr is not null
     and privado.bol_huella(qr) = p_que for update;
   if not found then return '{"r":"mal"}'; end if;
-  if k.ingreso is not null then return jsonb_build_object('r', 'usada', 'nombre', k.nombre, 'ingreso', k.ingreso, 'puerta', k.puerta); end if;
-  update bol_cupos set ingreso = least(coalesce(p_cuando, now()), now()), puerta = p.nombre where id = k.id;
+  select x into v_ya from jsonb_array_elements(k.ingresos) x
+    where (select dias from bol_eventos where id = p.evento_id) = 1 or (x->>'dia')::date = privado.bol_dia(v_t) limit 1;
+  if v_ya is not null then return jsonb_build_object('r', 'usada', 'nombre', k.nombre, 'ingreso', v_ya->'hora', 'puerta', v_ya->'puerta'); end if;
+  update bol_cupos set ingreso = greatest(ingreso, v_t), puerta = p.nombre,
+    ingresos = ingresos || jsonb_build_object('dia', privado.bol_dia(v_t), 'hora', v_t, 'puerta', p.nombre) where id = k.id;
   return jsonb_build_object('r', 'ok', 'nombre', k.nombre, 'doc', right(k.documento, 4), 'ciudad', k.ciudad, 'rango', k.rango);
 end $$;
 
@@ -657,6 +696,22 @@ begin
   perform privado.bol_exige(p_evento);
   return privado.bol_meter(p_evento, p_pagos, p_asistentes, 'archivo');
 end $$;
+-- Pre-registro: se puede repetir la carga; actualiza por correo y nunca crea cupos
+create function public.bol_cargar_prerregistro(p_evento text, p_filas jsonb) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare n int;
+begin
+  perform privado.bol_exige(p_evento);
+  insert into bol_prerregistro (evento_id, email, nombre, palabras, celular, ciudad, mesa, cargo, rango, pedidos)
+    select distinct on (lower(btrim(x->>'email'))) p_evento, lower(btrim(x->>'email')), btrim(x->>'nombre'), privado.bol_palabras(x->>'nombre'), privado.bol_celular(x->>'celular'),
+      nullif(btrim(x->>'ciudad'),''), nullif(btrim(x->>'mesa'),''), nullif(btrim(x->>'cargo'),''), nullif(btrim(x->>'rango'),''), coalesce((x->>'pedidos')::int, 0)
+    from jsonb_array_elements(p_filas) x where coalesce(btrim(x->>'email'),'') <> '' and coalesce(btrim(x->>'nombre'),'') <> ''
+    order by 2
+  on conflict (evento_id, email) do update set nombre = excluded.nombre, palabras = excluded.palabras, celular = excluded.celular, ciudad = excluded.ciudad,
+    mesa = excluded.mesa, cargo = excluded.cargo, rango = excluded.rango, pedidos = excluded.pedidos;
+  get diagnostics n = row_count;
+  return jsonb_build_object('filas', n);
+end $$;
 -- Los avisos de abono que reenvía el correo de la wallet. Solo el servidor (rol de servicio): p_pagos = [{id, pagador, monto, fecha, grupo}]
 create function public.bol_avisos(p_evento text, p_pagos jsonb) returns jsonb
 language sql security definer set search_path = public as $$
@@ -674,5 +729,5 @@ grant execute on function public.bol_evento(text), public.bol_pedir(text, text, 
   public.bol_compra(text), public.bol_cupo_accion(text, integer, text, jsonb), public.bol_cupo(text), public.bol_llenar(text, jsonb),
   public.bol_puerta(text), public.bol_ingresar(text, text, timestamptz) to anon, authenticated;
 grant execute on function public.bol_equipo(text), public.bol_mis_eventos(), public.bol_evento_guardar(jsonb), public.bol_emitir(text), public.bol_resolver(uuid, uuid),
-  public.bol_vincular(text, text, uuid), public.bol_puerta_guardar(text, text, uuid, boolean), public.bol_comprobante(uuid), public.bol_rechazar(uuid, text), public.bol_invitar(uuid), public.bol_cargar(text, jsonb, jsonb) to authenticated;
+  public.bol_vincular(text, text, uuid), public.bol_puerta_guardar(text, text, uuid, boolean), public.bol_comprobante(uuid), public.bol_rechazar(uuid, text), public.bol_invitar(uuid), public.bol_cargar(text, jsonb, jsonb), public.bol_cargar_prerregistro(text, jsonb) to authenticated;
 grant execute on function public.bol_avisos(text, jsonb) to service_role;
