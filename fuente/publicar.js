@@ -1,5 +1,5 @@
 // Regenera lo que sale de fuente/src27.html:
-//  · public/index.html (lo que publica Vercel) = src27.html con el logo incrustado.
+//  · public/plataforma.html (lo que publica Vercel) = src27.html con el logo incrustado.
 //  · supabase/functions/_compartido/portal.js = el código del portal para el motor del asistente en el servidor
 //    (wa-webhook y wa-cron corren el mismo código que el simulador #wa). Sin estilos ni logo: no hacen falta.
 // Uso: node fuente/publicar.js   ·   npm run publicar
@@ -8,8 +8,8 @@ const raiz=path.join(__dirname,'..');
 const src=fs.readFileSync(path.join(__dirname,'src27.html'),'utf8');
 const logo=fs.readFileSync(path.join(__dirname,'logo.b64'),'utf8').trim();
 if(!src.includes('LOGO_B64'))throw new Error('src27.html no tiene LOGO_B64');
-fs.writeFileSync(path.join(raiz,'public','index.html'),src.split('LOGO_B64').join(logo));
-console.log('public/index.html regenerado');
+fs.writeFileSync(path.join(raiz,'public','plataforma.html'),src.split('LOGO_B64').join(logo));
+console.log('public/plataforma.html regenerado');
 
 const i0=src.lastIndexOf('<script>'),i1=src.lastIndexOf('</script>');
 if(i0<0||i1<i0)throw new Error('src27.html: no se encontró el script principal');

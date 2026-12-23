@@ -29,6 +29,10 @@
         }
       ],
       "destination": "/boletas.html"
+    },
+    {
+      "source": "/",
+      "destination": "/plataforma.html"
     }
   ]
 }
