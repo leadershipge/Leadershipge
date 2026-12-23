@@ -2503,7 +2503,7 @@ const jn=(...a)=>a.filter(x=>x).map(esc).join(' · ');
 const ls={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
 let mesaId=ls.get('la-mesa')||'';let eventoId=ls.get('la-evento')||'';
 const toast=m=>{const t=$('#toast');t.querySelector('span').textContent=m;t.style.display='flex';clearTimeout(toast.h);toast.h=setTimeout(()=>t.style.display='none',2600)};
-const view=()=>{const h=decodeURIComponent(location.hash.slice(1)).split('/')[0];return ['interno','lugares','aprender','yo','capitan','flujo','comite','cartelera','mesa','evento','pagina','manual','oradores','malla','registro-orador'].includes(h)?h:'interno'};
+const view=()=>{const h=decodeURIComponent(location.hash.slice(1)).split('/')[0];return ['interno','lugares','aprender','yo','capitan','flujo','comite','cartelera','mesa','evento','pagina','manual','oradores','malla','registro-orador'].includes(h)?h:(location.hostname.startsWith('boletas.')?'cartelera':'interno')};
 const mesa=()=>S.mesas.find(m=>m.id===mesaId);
 const evento=()=>S.eventos.find(e=>e.id===eventoId);
 // Fix17: enlace público con el id del evento (#pagina/<id>); #pagina sin id sigue usando el evento abierto
