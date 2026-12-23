@@ -3,7 +3,7 @@ import fs from 'fs';import path from 'path';import {fileURLToPath} from 'url';im
 const u=n=>'00000000-0000-0000-0000-0000000000'+n;
 export const U={royal:u('0b'),capCali:u('0c'),logCali:u('0e'),capPer:u('0f'),nadie:u('10')};
 export const SUPA=`create role anon nologin; create role authenticated nologin; create role service_role nologin bypassrls;
- create schema auth; create table auth.users(id uuid primary key, email text);
+ create schema auth; create table auth.users(id uuid primary key, email text, phone text, raw_user_meta_data jsonb, banned_until timestamptz);
  create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true),'')::uuid $$;
  grant usage on schema auth, public to anon, authenticated; grant execute on function auth.uid() to anon, authenticated;
  create schema storage; create table storage.buckets(id text primary key, name text not null, public boolean default false, file_size_limit bigint, allowed_mime_types text[]);

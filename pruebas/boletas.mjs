@@ -21,7 +21,9 @@ r=await rpc(U.nadie,'bol_invitar',{p_compra:'00000000-0000-0000-0000-00000000000
 r=await rpc(null,null,null,`select privado.bol_token()`);check(r.fallo,'Las ayudas internas no se pueden llamar',r);
 
 console.log('\n### Eventos por mesa');
-r=await rpc(U.capCali,'bol_evento_guardar',{p:{id:'academia-cali',nombre:'Academia Cali',precio:15000,cupos:2,mesa:'cali',venta:true,abierto:true}});check(r.ok,'Capitán de Cali crea la boletería de su mesa',r);
+r=await rpc(U.capCali,'bol_evento_guardar',{p:{id:'academia-cali',nombre:'Academia Cali',precio:15000,cupos:2,mesa:'cali',venta:true,abierto:true}});check(r.fallo,'Un capitán de mesa no crea eventos de boletería (solo administración y ROYAL)',r);
+r=await rpc(U.royal,'bol_evento_guardar',{p:{id:'academia-cali',nombre:'Academia Cali',precio:15000,cupos:2,mesa:'cali',venta:true,abierto:true}});check(r.ok,'ROYAL crea la boletería de la mesa de Cali',r);
+r=await rpc(U.capCali,'bol_evento_guardar',{p:{id:'academia-cali',nombre:'Academia Cali',precio:15000,cupos:2,mesa:'cali',venta:true,abierto:true}});check(r.ok,'Y el capitán de Cali la maneja',r);
 r=await rpc(U.capCali,'bol_evento_guardar',{p:{id:'otro',nombre:'Otro',precio:1,cupos:2,mesa:'pereira'}});check(r.fallo,'Y no la de Pereira',r);
 r=await rpc(U.capPer,'bol_equipo',{p_evento:'academia-cali'});check(r.fallo,'Capitán de Pereira no ve la de Cali',r);
 r=await rpc(U.logCali,'bol_equipo',{p_evento:'academia-cali'});check(r.fallo,'Delegado de Logística de Cali no la maneja',r);
@@ -262,5 +264,20 @@ for(let i=0;i<130;i++)await rpc(null,'bol_falla',{p_evento:D,p_donde:'x',p_mensa
 check((await rpc(R,'bol_revisar',{p_evento:D,p_clave:'sobra:1',p_nota:'',p_caso:'x'})).error,'Cerrar un caso pide explicar qué se decidió');await rpc(R,'bol_revisar',{p_evento:D,p_clave:'sobra:1',p_nota:'Se devolvió',p_caso:'Sobra dinero: Rosa'});check((await eq()).revisados.includes('sobra:1')&&(await h({p_tipo:'revision'}))[0].texto==='Sobra dinero: Rosa. Se decidió: Se devolvió','El caso cerrado queda en el historial con su nota');
 r=await h();const T=r.map(x=>x.texto).join('|');check(/Pedido \w+ de Rosa Lima: 2 por \$120\.000/.test(T)&&/EMPRESA LIMA SAS unido a la compra de Rosa Lima/.test(T)&&/QR anterior anulado/.test(T)&&/salió Rosa Lima y su QR quedó anulado/.test(T)&&/Asignación cerrada/.test(T)&&/correo rosa@ejemplo\.co cambió a rosa\.bien/.test(T),'El historial cuenta ventas, pagos, cambios y ajustes',T);
 check((await h({p_buscar:'empresa lima'})).length>=2&&(await h({p_tipo:'ajuste'})).every(x=>x.tipo==='ajuste')&&(await h({p_antes:r.at(-1).id})).every(x=>x.id<r.at(-1).id),'Se busca, se filtra y se ve por páginas');check(r.some(x=>x.quien==='Comprador o asistente')&&r.some(x=>x.quien==='Equipo'),'Y dice quién lo hizo');
+}
+console.log('\n### Revisión de seguridad (0015)');
+{const AC='academia-cali';await rpc(U.royal,'bol_evento_guardar',{p:{id:AC,nombre:'Academia Cali',precio:15000,cupos:2,mesa:'cali',venta:true,abierto:true}});
+ const vic=(await db.query("select correo from public.bol_compras where evento_id='elite-2027' and correo is not null limit 1")).rows[0]?.correo;
+ const pide=(c,n=1)=>rpc(null,'bol_pedir',{p_evento:AC,p_nombre:'Nora Paz Gil',p_correo:c,p_clave:'clave-777',p_cantidad:n});
+ const p1=await pide('seg1@ejemplo.co');const id1=p1.token?.split('.')[1];check(id1&&vic,'Hay un pedido en la academia y un comprador de Élite',[p1,vic]);
+ r=await rpc(U.capCali,'bol_corregir_compra',{p_compra:id1,p_titular:'Nora Paz Gil',p_correo:vic});check(/otro evento/.test(r.error),'El capitán de Cali no le pone a su pedido el correo de un comprador de Élite',r);
+ r=await rpc(U.capCali,'bol_clave_equipo',{p_evento:AC,p_correo:vic});check(/otro evento/.test(r.error||r.fallo||''),'Ni pide un enlace de contraseña para ese correo',r);
+ r=await rpc(U.capCali,'bol_corregir_compra',{p_compra:id1,p_titular:'Nora Paz Gil',p_correo:'seg1b@ejemplo.co'});check(r.ok,'Pero sí corrige el correo de su propio comprador',r);
+ const p2=await pide('seg2@ejemplo.co');check(p2.token,'Segundo cupo apartado',p2);r=await pide('seg3@ejemplo.co');check(/suficientes/.test(r.error),'Con los 2 cupos apartados sin pagar, no hay más',r);
+ await rpc(U.capCali,'bol_rechazar',{p_pedido:p2.token.split('.')[1],p_motivo:'No está en el banco'});r=await pide('seg3@ejemplo.co');check(r.token,'«No está en el banco» libera el cupo aunque no haya comprobante',r);
+ await rpc(U.royal,'bol_evento_guardar',{p:{id:AC,nombre:'Academia Cali',precio:15000,cupos:500,mesa:'cali',venta:true,abierto:true}});
+ const ip=(c,n)=>rpc(null,null,null,`select public.bol_pedir(p_evento=>'${AC}',p_nombre=>'Mario Paz Gil',p_correo=>'${c}',p_clave=>'clave-777',p_cantidad=>${n},p_celular=>'3001234567',p_autoriza=>true) r from (select set_config('request.headers','{"cf-connecting-ip":"9.9.9.9"}',true)) s`).then(x=>x[0]?.r||x);
+ let todos=true;for(let i=0;i<5;i++){const x=await ip('lote'+i+'@ejemplo.co',20);todos=todos&&!!x.token}check(todos,'Una persona o grupo puede apartar muchas entradas (100 desde una conexión)');
+ r=await ip('lote9@ejemplo.co',1);check(/muchas entradas apartadas/.test(r.error),'Pero desde la misma conexión no se aparta sin pagar más de 100',r);
 }
 console.log(`\nRESUMEN boletas: ${ok} PASS · ${mal} FAIL`);process.exit(mal?1:0);
