@@ -6,7 +6,7 @@ const U={admin:'00000000-0000-0000-0000-00000000000a',royal:'00000000-0000-0000-
  oraCali:'00000000-0000-0000-0000-00000000000d',logCali:'00000000-0000-0000-0000-00000000000e',capPer:'00000000-0000-0000-0000-00000000000f',nadie:'00000000-0000-0000-0000-000000000010'};
 (async()=>{const db=new PGlite();
 await db.exec(`create role anon nologin; create role authenticated nologin; create role service_role nologin bypassrls;
- create schema auth; create table auth.users(id uuid primary key, email text);
+ create schema auth; create table auth.users(id uuid primary key, email text, phone text, raw_user_meta_data jsonb, banned_until timestamptz);
  create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true),'')::uuid $$;
  grant usage on schema auth, public to anon, authenticated; grant execute on function auth.uid() to anon, authenticated;
  create schema storage;
@@ -117,6 +117,17 @@ const s4=await srv(`insert into wa_entrantes(wamid,de,tipo) values('ws1','573001
 const s5=await srv(`update wa_entrantes set procesado=now(), nota='ok' where wamid='w1' returning wamid`);check(!s5.error,'wa-webhook marca lo atendido',s5.error);
 const s6=await srv(`insert into wa_envios(msg_id,para) values('ms1','573001112233') returning msg_id`);const s7=await srv(`update wa_envios set estado='enviado' where msg_id='m1' returning msg_id`);check(!s6.error&&!s7.error,'El servidor registra y actualiza envíos (wa_envios)',s6.error||s7.error);
 const s8=await srv(`insert into wa_sesiones(conv,ses) values('ps1','{}') on conflict (conv) do update set ses=excluded.ses returning conv`);const s9=await srv(`select ses from wa_sesiones where conv='p1'`);check(!s8.error&&!s9.error,'El servidor guarda y lee las sesiones del asistente',s8.error||s9.error);
+
+console.log('\n### «Olvidé mi contraseña» por WhatsApp: buscar la cuenta por el número');
+await db.exec(`update auth.users set email='cap@x.co', raw_user_meta_data='{"nombre":"Capi Cali","telefono":"+57 300 111 2233"}' where id='${U.capCali}';
+ update auth.users set email='ora@x.co' where id='${U.oraCali}'; update mesas_miembros set persona_id='po' where user_id='${U.oraCali}';
+ insert into docs(col,id,mesa_id,data) values ('personas','po','cali','{"nombre":"Ora","telefono":"3004445566"}');
+ update auth.users set email='per@x.co', phone='573007778899', banned_until=now()+interval '1 day' where id='${U.capPer}';`);
+const t1=await srv(`select * from usuario_por_telefono('573001112233')`);check(!t1.error&&t1.length===1&&t1[0].email==='cap@x.co'&&t1[0].nombre==='Capi Cali','Encuentra la cuenta por el teléfono guardado en la cuenta',JSON.stringify(t1));
+const t2=await srv(`select * from usuario_por_telefono('+57 300 444 5566')`);check(!t2.error&&t2.length===1&&t2[0].email==='ora@x.co','Encuentra la cuenta por el teléfono de su persona en la mesa',JSON.stringify(t2));
+const t3=await srv(`select * from usuario_por_telefono('573007778899')`);check(!t3.error&&t3.length===0,'Una cuenta suspendida no recibe link',JSON.stringify(t3));
+const t4=await srv(`select * from usuario_por_telefono('123')`);check(!t4.error&&t4.length===0,'Un número incompleto no encuentra nada',JSON.stringify(t4));
+check((await como(U.capCali,`select * from usuario_por_telefono('573001112233')`)).error&&(await como(null,`select * from usuario_por_telefono('573001112233')`)).error,'Ni usuarios ni anónimos pueden buscar correos por teléfono');
 
 console.log('\n### Con qué entra cada persona');
 const acc=async u=>(await como(u,`select mi_acceso() a`))[0]?.a;

@@ -38,6 +38,11 @@ await p.fill('#sbCor','');await p.click('#sbEntrar [data-sb=olvide]');await W(10
 check(/Escribe tu correo/.test(await T.txt('#sbEntrar .sb-msg')),'«Olvidé mi clave» sin correo pide el correo');
 await p.fill('#sbCor','laura@x.co');await p.click('#sbEntrar [data-sb=olvide]');await W(100);
 check(await ev(`FS.auth.calls.some(([k,c])=>k==='reset'&&c==='laura@x.co')`)&&/te llegó un enlace/.test(await T.txt('#sbEntrar .sb-msg')),'«Olvidé mi clave» manda el enlace sin decir si el correo existe');
+check(!(await ev(`!!document.querySelector('#sbEntrar [data-sb=olvide-wa]')`)),'Sin número del asistente, «Olvidé mi contraseña» es solo por correo');
+await ev(`LA.ajustes.entrada={correo_clave:true,demo_sin_sesion:false,wa_numero:'+1 555 660 2644'};entrar28(FS,true)`);await W(80);
+check(await ev(`(()=>{const a=document.querySelector('#sbEntrar a[data-sb=olvide-wa]');return !!a&&a.href==='https://wa.me/15556602644?text='+encodeURIComponent('Olvidé mi contraseña')&&a.target==='_blank'&&/noopener/.test(a.rel)})()`),'Con número del asistente, «Olvidé mi contraseña» abre el chat con el mensaje listo');
+await p.fill('#sbCor','');await p.click('#sbEntrar [data-sb=olvide]');await W(100);
+check(/o recibir el link en mi correo/.test(await T.txt('#sbEntrar .sb-msg')),'El correo queda como opción de respaldo',await T.txt('#sbEntrar .sb-msg'));
 await ev(`LA.ajustes.entrada={correo_clave:true,correo_enlace:true,whatsapp:true,demo_sin_sesion:false};entrar28(FS,true)`);await W(100);
 check((await ev(`document.querySelectorAll('#sbEntrar [data-sbt]').length`))===3,'Con las 3 formas activas, la persona escoge entre 3 pestañas');
 check(!(await ev(`!!document.querySelector('#sbEntrar .sb-x')`)),'Si no se permiten ejemplos, la entrada no se puede cerrar');

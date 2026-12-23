@@ -205,5 +205,34 @@ step('14. Cada texto que arma el portal cuadra con una plantilla del catálogo (
   check(usadas.size >= 20, 'Se usan ' + usadas.size + ' plantillas distintas', [...usadas].join(', '));
 }
 
+step('15. «Olvidé mi contraseña» por WhatsApp: link de un solo uso');
+{
+  const AC = almacenMemoria(); let reloj = Date.parse('2027-01-10T15:00:00Z'); const links = [];
+  const CUENTAS = { '3001112233': [{ email: 'laura@x.co', nombre: 'Laura Gómez' }], '3004445566': [{ email: 'a@x.co', nombre: 'A' }, { email: 'b@x.co', nombre: 'B' }] };
+  AC.api.usuariosPorTelefono = async tel => CUENTAS[tel.slice(-10)] || [];
+  AC.api.linkRecuperacion = async (email, volver) => { links.push([email, volver]); return 'https://auth.example/verify?token=UNO-' + links.length; };
+  const cx = { ...ctx, almacen: AC.api, ahora: () => reloj };
+  const L = '573001112233';
+  let rr = await procesarWebhook(wh([txt(L, 'Olvidé mi contraseña')]), cx);
+  check(rr[0] === 'clave: link enviado' && links.length === 1 && links[0][0] === 'laura@x.co' && links[0][1] === APP, 'Número con una cuenta: pide el link de recuperación para ese correo y vuelve al portal', [rr, links]);
+  check(/Hola, Laura\./.test(cuerpoDe(ultimo(L))) && /token=UNO-1/.test(cuerpoDe(ultimo(L))) && /una sola vez/.test(cuerpoDe(ultimo(L))), 'Le llega el link por WhatsApp con su nombre', cuerpoDe(ultimo(L)));
+  check(![...AC.envios.values()].some(x => JSON.stringify(x).includes('token=')), 'El link no queda guardado en wa_envios');
+  rr = await procesarWebhook(wh([txt(L, 'olvide mi clave')]), cx);
+  check(rr[0] === 'clave: espera' && links.length === 1 && /Ya te mandé un link/.test(cuerpoDe(ultimo(L))), 'Si lo vuelve a pedir antes de 10 minutos, no genera otro link', rr);
+  reloj += 11 * 60e3;
+  rr = await procesarWebhook(wh([txt(L, 'quiero recuperar mi contraseña')]), cx);
+  check(rr[0] === 'clave: link enviado' && links.length === 2, 'Pasados 10 minutos sí puede pedir uno nuevo', rr);
+  rr = await procesarWebhook(wh([txt('573009998877', 'Olvidé mi contraseña')]), cx);
+  check(rr[0] === 'clave: sin cuenta' && /No encuentro una cuenta/.test(cuerpoDe(ultimo('573009998877'))) && links.length === 2, 'Número sin cuenta: no hay link, le dice que pida ayuda', rr);
+  rr = await procesarWebhook(wh([txt('573004445566', 'perdí la clave')]), cx);
+  check(rr[0] === 'clave: varias cuentas' && links.length === 2, 'Número en dos cuentas: no adivina cuál, no manda link', rr);
+  AC.ajustes = { envio_real: true, solo_numeros: ['573000000000'] };
+  rr = await procesarWebhook(wh([txt(L, 'Olvidé mi contraseña')]), cx);
+  check(/^ignorado/.test(rr[0]) && links.length === 2, 'Fuera de la lista del piloto no se atiende', rr);
+  AC.ajustes = { envio_real: true, solo_numeros: [] };
+  rr = await procesarWebhook(wh([txt(CAP, 'olvidé el evento de mañana')]), cx);
+  check(!/^clave/.test(rr[0]), 'Otros textos con «olvidé» siguen al asistente normal', rr);
+}
+
 const ok = R.filter(Boolean).length; console.log(`\n${ok} PASS · ${R.length - ok} FAIL`);
 process.exit(ok === R.length ? 0 : 1);
