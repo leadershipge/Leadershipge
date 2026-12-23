@@ -18,12 +18,36 @@ export type Almacen = {
   estadoEnvio(wamid: string, estado: string, error: string): Promise<void>;
   ajustes(): Promise<any>;                                  // ajustes.whatsapp: { envio_real, solo_numeros }
   subirMedia(ruta: string, bytes: Uint8Array, mime: string): Promise<string>; // devuelve un link para el portal
+  usuariosPorTelefono?(tel: string): Promise<{ email: string; nombre: string }[]>; // «olvidé mi contraseña»: cuentas con ese WhatsApp
+  linkRecuperacion?(email: string, volver: string): Promise<string | null>;          // link de un solo uso para poner contraseña nueva
 };
 type Motor = Awaited<ReturnType<typeof import('./motor.ts').crearMotor>>;
 export type Ctx = { almacen: Almacen; motor: () => Promise<Motor>; meta: { token: string; phoneId: string }; fetch: (u: string, i?: any) => Promise<Response>; app: string; ahora?: () => number };
 
 const H24 = 24 * 3600e3 - 5 * 60e3; // margen de 5 minutos antes de que cierre la ventana
 const DESCONOCIDO = 'Hola. Este número no está registrado en Leadership Las Américas. Pídele a tu capitán de mesa que te agregue con este celular.';
+// «Olvidé mi contraseña» por WhatsApp: la persona escribe desde su número (eso prueba que es suyo) y recibe un link de un solo uso.
+const OLVIDO = /(olvid|recuper|cambi|perd|restablec|reset)\S*\s+(de\s+)?(mi\s+|la\s+)?(contrase|clave|password)/i;
+const CLAVE_ESPERA = 10 * 60e3;
+async function recuperarClave(e: Entrante, ctx: Ctx, aj: any): Promise<string> {
+  const mo = await ctx.motor();
+  const tel = e164(e.de); const k = 'clave:' + tel; const ahora = (ctx.ahora || Date.now)();
+  const di = (texto: string, sufijo: string) => mandar({ id: 'clave-' + sufijo + '-' + e.wamid, telefono: e.de, codigo: 'LIBRE', texto }, ctx, mo, aj, true);
+  const s = await ctx.almacen.sesion(k) || {};
+  if (s.enviado && ahora - Date.parse(s.enviado) < CLAVE_ESPERA) { await di('Ya te mandé un link hace unos minutos: búscalo en el mensaje anterior. Si no te sirvió, vuelve a pedirlo en 10 minutos.', 'espera'); return 'clave: espera'; }
+  const us = ctx.almacen.usuariosPorTelefono ? await ctx.almacen.usuariosPorTelefono(tel) : [];
+  if (us.length !== 1) {
+    await di(us.length ? 'Este número aparece en más de una cuenta, así que no puedo saber cuál es la tuya. Pídele ayuda a la administración de Leadership.' : 'No encuentro una cuenta de la plataforma con este número de WhatsApp. Si te registraste con otro número, pídele ayuda a tu capitán.', us.length ? 'varias' : 'nadie');
+    return us.length ? 'clave: varias cuentas' : 'clave: sin cuenta';
+  }
+  const link = ctx.almacen.linkRecuperacion ? await ctx.almacen.linkRecuperacion(us[0].email, ctx.app) : null;
+  if (!link) { await di('No pude crear el link en este momento. Intenta de nuevo en unos minutos.', 'error'); return 'clave: error'; }
+  await ctx.almacen.guardarSesion(k, { enviado: new Date(ahora).toISOString() });
+  const n = (us[0].nombre || '').trim().split(/\s+/)[0];
+  await di(`Hola${n ? ', ' + n : ''}. Este es tu link para crear una contraseña nueva en Leadership. Sirve una sola vez y vence en 1 hora:\n${link}\n\nSi no lo pediste tú, ignora este mensaje: tu contraseña no cambia.`, 'link');
+  return 'clave: link enviado';
+}
+
 const EXT: Record<string, string> = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'application/pdf': 'pdf', 'video/mp4': 'mp4', 'application/vnd.openxmlformats-officedocument.presentationml.presentation': 'pptx', 'application/vnd.ms-powerpoint': 'ppt', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document': 'docx', 'application/msword': 'doc' };
 
 // Una cosa a la vez por instancia: el motor guarda estado en memoria
@@ -49,6 +73,7 @@ async function atender(e: Entrante, ctx: Ctx): Promise<string> {
   // Interruptor general y lista de números del piloto: quien no está, no usa el asistente (ni se procesa nada suyo)
   const pase = puedeEnviar(aj, e.de);
   if (!pase.ok) return 'ignorado: ' + pase.motivo;
+  if (e.tipo === 'texto' && OLVIDO.test(e.inp?.txt || '')) return await recuperarClave(e, ctx, aj);
   const mo = await ctx.motor();
   const q = mo.quien(e.de);
   if (!q) {
@@ -167,6 +192,12 @@ export function almacenSupabase(sb: any): Almacen {
     envioListo: async (id: string, w: string | null, err: string | null) => { ok(await sb.from('wa_envios').update({ wamid: w, estado: err ? 'error' : 'enviado', error: err, actualizado: new Date().toISOString() }).eq('msg_id', id)); },
     estadoEnvio: async (w: string, est: string, err: string) => { ok(await sb.from('wa_envios').update({ estado: est, error: err || null, actualizado: new Date().toISOString() }).eq('wamid', w)); },
     ajustes: async () => { const d = ok(await sb.from('ajustes').select('valor').eq('clave', 'whatsapp').maybeSingle()); return d?.valor || {}; },
+    usuariosPorTelefono: async (tel: string) => ok(await sb.rpc('usuario_por_telefono', { tel })) || [],
+    linkRecuperacion: async (email: string, volver: string) => {
+      const { data, error } = await sb.auth.admin.generateLink({ type: 'recovery', email, options: { redirectTo: volver } });
+      if (error) { console.error('linkRecuperacion', error.message); return null; }
+      return data?.properties?.action_link || null;
+    },
     subirMedia: async (ruta: string, bytes: Uint8Array, mime: string) => {
       ok(await sb.storage.from('mesa').upload(ruta, bytes, { contentType: mime || 'application/octet-stream', upsert: true }));
       const d = ok(await sb.storage.from('mesa').createSignedUrl(ruta, 365 * 24 * 3600));
