@@ -8177,15 +8177,15 @@ function entrar28(sb,obligatoria){
   }catch(e){console.error(e);msg('No pudimos conectarnos. Revisa tu internet.')}
   b.disabled=false;b.textContent=txt});
  setTimeout(()=>d.querySelector('.sb-in')?.focus(),30)}
-function cambiarClave28(sb,obligatoria){
- const d=capa28('sbClave',`<h2 class="sb-h">${obligatoria?'Crea tu clave':'Cambiar mi clave'}</h2><p class="sb-p">${obligatoria?'Es tu primera vez o te dieron una clave temporal. Escoge una clave tuya para seguir.':'Escribe tu clave nueva.'}</p>
-  <form class="sb-f"><label class="sb-l" for="sbN1">Clave nueva</label><input id="sbN1" class="sb-in" type="password" required minlength="8" autocomplete="new-password"><label class="sb-l" for="sbN2">Repítela</label><input id="sbN2" class="sb-in" type="password" required minlength="8" autocomplete="new-password"><p class="sb-p sb-xs">Mínimo 8 caracteres.</p><button class="btn pri sb-b">Guardar mi clave</button></form><p class="sb-msg" role="status" aria-live="polite"></p>`,!obligatoria);
+function cambiarClave28(sb,obligatoria,recupera){
+ const d=capa28('sbClave',`<h2 class="sb-h">${recupera?'Crea tu contraseña nueva':obligatoria?'Crea tu contraseña':'Cambiar mi contraseña'}</h2><p class="sb-p">${recupera?'Escoge una contraseña nueva para entrar.':obligatoria?'Es tu primera vez o te dieron una contraseña temporal. Escoge una tuya para seguir.':'Escribe tu contraseña nueva.'}</p>
+  <form class="sb-f"><label class="sb-l" for="sbN1">Contraseña nueva</label><input id="sbN1" class="sb-in" type="password" required minlength="8" autocomplete="new-password"><label class="sb-l" for="sbN2">Repítela</label><input id="sbN2" class="sb-in" type="password" required minlength="8" autocomplete="new-password"><p class="sb-p sb-xs">Mínimo 8 caracteres.</p><button class="btn pri sb-b">Guardar mi clave</button></form><p class="sb-msg" role="status" aria-live="polite"></p>`,!obligatoria);
  d.addEventListener('submit',async ev=>{ev.preventDefault();const a=d.querySelector('#sbN1').value,b=d.querySelector('#sbN2').value;const m=d.querySelector('.sb-msg');
-  if(a!==b){m.textContent='Las dos claves no son iguales.';return}if(a.length<8){m.textContent='Mínimo 8 caracteres.';return}
+  if(a!==b){m.textContent='Las dos contraseñas no son iguales.';return}if(a.length<8){m.textContent='Mínimo 8 caracteres.';return}
   const btn=d.querySelector('.sb-b');btn.disabled=true;const {error}=await sb.auth.updateUser({password:a,data:{cambiar_clave:false}});btn.disabled=false;
-  if(error){m.textContent=/different|same/i.test(error.message)?'Usa una clave distinta a la temporal.':'No pudimos guardarla. Intenta de nuevo.';return}
-  d.remove();toast('Clave guardada')});
- setTimeout(()=>d.querySelector('#sbN1')?.focus(),30)}
+  if(error){m.textContent=/different|same/i.test(error.message)?'Usa una contraseña distinta a la temporal.':'No pudimos guardarla. Intenta de nuevo.';return}
+  d.remove();toast('Contraseña guardada')});
+ if(obligatoria)d.classList.add('sb-solo');setTimeout(()=>d.querySelector('#sbN1')?.focus(),30)}
 function cuenta28(sb){
  let b=document.getElementById('sbCuenta');if(!b){b=document.createElement('button');b.id='sbCuenta';b.type='button';document.body.appendChild(b)}
  const con=!!LA.user;const n=(LA.user?.user_metadata?.nombre||LA.user?.email||'').trim();
@@ -8201,7 +8201,7 @@ async function laDb(){
  const sb=LA.sb=createClient(LA_SB.url,LA_SB.key);
  try{const r=await sb.from('ajustes').select('clave,valor');for(const x of r.data||[])LA.ajustes[x.clave]=Object.assign({},LA.ajustes[x.clave],x.valor)}catch(e){console.error(e)}
  const {data:{session}}=await sb.auth.getSession();LA.user=session?.user||null;
- sb.auth.onAuthStateChange((e,s)=>{if(e==='PASSWORD_RECOVERY'){cambiarClave28(sb,true);return}if((e==='SIGNED_IN'&&!LA.user)||e==='SIGNED_OUT')location.reload()});
+ sb.auth.onAuthStateChange((e,s)=>{if(e==='PASSWORD_RECOVERY'){cambiarClave28(sb,true,true);return}if((e==='SIGNED_IN'&&!LA.user)||e==='SIGNED_OUT')location.reload()});
  addEventListener('hashchange',()=>{if(location.hash==='#entrar'&&!LA.user)entrar28(sb,false)});
  const demo=v=>{S.demo=!!v;mix()};
  if(session){
