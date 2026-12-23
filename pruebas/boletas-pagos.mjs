@@ -11,7 +11,7 @@ const ev=x=>rpc(U.royal,'bol_evento_guardar',{p:{id:E,nombre:'Élite Immersion 2
 
 let r=await leer(ctx);check(r.omitido&&!pedidos.length,'Sin archivo configurado no llama a Google',r);
 r=await ev({hoja:'x'});check(/enlace completo/.test(r.error),'Rechaza un enlace que no es del archivo',r);await ev({hoja:HOJA});
-r=await rpc(null,'bol_pedir',{p_evento:E,p_nombre:'Luisa Prado',p_celular:'3005550140',p_clave:'secreta1',p_cantidad:2});const tk=r.token;
+r=await rpc(null,'bol_pedir',{p_evento:E,p_nombre:'Luisa Prado',p_correo:'luisa@ejemplo.co',p_clave:'secreta1',p_cantidad:2});const tk=r.token;
 r=await leer(ctx);let e=await eq();check(e.pagos===1&&e.recaudo===120000,'Carga el pago y deja fuera la prueba y la fila sin fecha',e.recaudo);
 check(e.compras.find(c=>c.titular==='CARLOS VEGA').cupos.map(k=>k.nombre).join()==='Zoe Luna,','Trae el nombre que ya estaba y deja el otro cupo libre');check(/SIN FECHA/.test(e.evento.hoja_error)&&e.evento.hoja_en,'El panel dice qué fila hay que corregir',e.evento.hoja_error);
 const [h,c,s]=new URLSearchParams(pedidos[0][2].body).get('assertion').split('.');check(createVerify('RSA-SHA256').update(h+'.'+c).verify(publicKey,s,'base64url')&&/spreadsheets\.readonly/.test(Buffer.from(c,'base64url')),'Entra con permiso de solo lectura, bien firmado');

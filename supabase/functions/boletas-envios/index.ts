@@ -1,7 +1,7 @@
-// Edge Function boletas-envios: entrega a cada persona su entrada con QR, por correo (Resend) y WhatsApp (Meta).
+// Edge Function boletas-envios: entrega a cada persona su entrada con QR, por correo (Resend). WhatsApp no sale solo: lo comparte el líder si quiere.
 // La llama pg_cron cada minuto (supabase/boletas-cron.sql) con x-cron-secreto = WA_CRON_SECRETO.
 // Secretos: WA_CRON_SECRETO; correo: RESEND_API_KEY, BOLETAS_CORREO_DE («Leadership Americas <boletas@…>»), opcional BOLETAS_CORREO_RESPONDER;
-// WhatsApp: WA_TOKEN y WA_PHONE_ID (los del asistente). WhatsApp solo sale si además BOLETAS_WHATSAPP = si. Opcional: LA_APP_URL. Un canal sin secretos no sale.
+// Opcional: LA_APP_URL. Sin secretos no sale nada.
 // Desplegar: supabase functions deploy boletas-envios --no-verify-jwt   (la protege el secreto del encabezado)
 import { createClient } from 'npm:@supabase/supabase-js@2.99.3';
 import QRCode from 'npm:qrcode@1.5.4';
@@ -15,14 +15,10 @@ Deno.serve(async req => {
   const ok = (r: any) => { if (r.error) throw r.error; return r.data; };
   try {
     const r = await repartir({
-      tomar: async (canales, solo, max) => ok(await sb.rpc('bol_envios_tomar', { p_canales: canales, p_solo: solo, p_max: max })),
+      tomar: async max => ok(await sb.rpc('bol_envios_tomar', { p_max: max })),
       listo: async (id, x) => { ok(await sb.rpc('bol_envios_listo', { p_id: id, p_ref: x.ref ?? null, p_error: x.error ?? null, p_despues: !!x.despues })); },
-      registrarWa: async (e, wamid, plantilla) => { ok(await sb.from('wa_envios').upsert({ msg_id: 'bol:' + e.id, para: e.destino, plantilla, wamid, estado: 'enviado', error: null, actualizado: new Date().toISOString() })); },
-      ajustesWa: async () => ok(await sb.from('ajustes').select('valor').eq('clave', 'whatsapp').maybeSingle())?.valor || {},
       png: async qr => new Uint8Array(await QRCode.toBuffer(qr, { width: 720, margin: 3, errorCorrectionLevel: 'M' })),
       correo: { clave: env('RESEND_API_KEY'), de: env('BOLETAS_CORREO_DE'), responder: env('BOLETAS_CORREO_RESPONDER') || undefined },
-      // Solo correo (Hernán, 23 dic): WhatsApp automático queda apagado aunque el asistente tenga sus claves
-      wa: env('BOLETAS_WHATSAPP') === 'si' ? { token: env('WA_TOKEN'), phoneId: env('WA_PHONE_ID') } : undefined,
       fetch, app: (env('LA_APP_URL') || 'https://leadershipge.vercel.app/').replace(/\/?$/, '/'), pausa: ms => new Promise(f => setTimeout(f, ms)),
     });
     return new Response(JSON.stringify(r), { headers: { 'Content-Type': 'application/json' } });

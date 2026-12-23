@@ -4,14 +4,15 @@ import {crearBase,U} from './boletas-base.mjs';
 let ok=0,mal=0;const check=(c,m,d)=>{c?ok++:mal++;console.log((c?'PASS ':'FAIL ')+m+(!c&&d!=null?'  :: '+JSON.stringify(d).slice(0,300):''))};
 const {db,rpc}=await crearBase();
 const E='elite-2027',J=x=>JSON.stringify(x);
-const dat=(nombre,documento,x={})=>({nombre,celular:documento&&'300'+documento.padStart(7,'0').slice(-7),correo:'ana@ejemplo.co',cargo:'Integrante',mesa:'A',ciudad:'Cali',rango:'Oro',linea:'Persona Ejemplo',autoriza:true,...x});
+const co=t=>'c'+String(t).replace(/\D/g,'').slice(-10)+'@ejemplo.co';
+const dat=(nombre,id,x={})=>({nombre,correo:id&&'p'+id+'@ejemplo.co',cargo:'Integrante',mesa:'A',ciudad:'Cali',rango:'Oro',linea:'Persona Ejemplo',autoriza:true,...x});
 const ev=x=>({id:E,nombre:'Élite Immersion 2027',precio:60000,cupos:2000,llave:'@leadershipge',...x});
 const pago=(id,pagador,monto,fecha,grupo=pagador)=>({id,pagador,monto,fecha,grupo});
 
 console.log('### Todo nace apagado y nadie lee las tablas');
-let r=await rpc(null,'bol_reclamar',{p_evento:E,p_nombre:'Rosa Prueba',p_monto:60000,p_fecha:'2026-12-18 10:00',p_celular:'3005550100',p_clave:'clave-100'});
+let r=await rpc(null,'bol_reclamar',{p_evento:E,p_nombre:'Rosa Prueba',p_monto:60000,p_fecha:'2026-12-18 10:00',p_correo:co('3005550100'),p_clave:'clave-100'});
 check(/no está abierta/.test(r.error),'Reclamar está cerrado',r);
-r=await rpc(null,'bol_pedir',{p_evento:E,p_nombre:'Rosa Prueba',p_celular:'3005550100',p_clave:'clave-100',p_cantidad:1});check(/no está abierta/.test(r.error),'Vender está cerrado',r);
+r=await rpc(null,'bol_pedir',{p_evento:E,p_nombre:'Rosa Prueba',p_correo:co('3005550100'),p_clave:'clave-100',p_cantidad:1});check(/no está abierta/.test(r.error),'Vender está cerrado',r);
 for(const t of ['bol_eventos','bol_compras','bol_pagos','bol_cupos','bol_reclamos','bol_intentos','bol_puertas','bol_importados','bol_prerregistro','bol_cuentas','bol_sesiones','bol_envios'])for(const [u,q] of [[null,'anónimo'],[U.royal,'ROYAL']]){
  r=await rpc(u,null,null,`select * from ${t}`);check(r.fallo,`${t}: ${q} no puede leer la tabla directo`,r)}
 for(const f of ['bol_equipo','bol_emitir'])for(const [u,q] of [[null,'anónimo'],[U.capCali,'capitán de Cali'],[U.nadie,'usuario sin mesa']]){r=await rpc(u,f,{p_evento:E});check(r.fallo,`${f}: ${q} no puede`,r)}
@@ -26,7 +27,7 @@ r=await rpc(U.capPer,'bol_equipo',{p_evento:'academia-cali'});check(r.fallo,'Cap
 r=await rpc(U.logCali,'bol_equipo',{p_evento:'academia-cali'});check(r.fallo,'Delegado de Logística de Cali no la maneja',r);
 r=await rpc(U.royal,'bol_mis_eventos',{});check(r.length===2,'ROYAL ve los dos eventos',r);
 r=await rpc(U.capCali,'bol_mis_eventos',{});check(r.length===1&&r[0].id==='academia-cali','Capitán de Cali ve solo el suyo',r);
-r=await rpc(null,'bol_pedir',{p_evento:'academia-cali',p_nombre:'Rosa Prueba',p_celular:'3005550100',p_clave:'clave-100',p_cantidad:3});check(/suficientes/.test(r.error),'No vende más que el cupo',r);
+r=await rpc(null,'bol_pedir',{p_evento:'academia-cali',p_nombre:'Rosa Prueba',p_correo:co('3005550100'),p_clave:'clave-100',p_cantidad:3});check(/suficientes/.test(r.error),'No vende más que el cupo',r);
 
 console.log('\n### Carga del archivo de control');
 const bloque=Array.from({length:12},(_,i)=>pago('b'+i,'Grupo Numero'+i+' Vivo',60000,'2026-12-20 22:1'+(i%10)));
@@ -41,7 +42,7 @@ r=await rpc(U.royal,'bol_evento_guardar',{p:ev({precio:70000})});check(/Ya hay c
 r=await rpc(U.royal,'bol_evento_guardar',{p:ev({venta:true,abierto:true})});check(r.ok,'ROYAL abre venta y asignación',r);
 
 console.log('\n### Reclamar un pago');
-const recl=(n,m,f,c,x={})=>rpc(null,'bol_reclamar',{p_evento:E,p_nombre:n,p_monto:m,p_fecha:f,p_celular:c,p_clave:'clave-'+c.slice(-3),...x});
+const recl=(n,m,f,c,x={})=>rpc(null,'bol_reclamar',{p_evento:E,p_nombre:n,p_monto:m,p_fecha:f,p_correo:co(c),p_clave:'clave-'+c.slice(-3),...x});
 const f1=await recl('Carolina Vega',240000,'2026-12-18 12:00','3005550101'),f2=await recl('Persona Inventada',60000,'2026-12-18 12:00','3005550101');
 check(f1.revision&&J(f1)===J(f2),'Si falla no dice qué dato falló ni si el pago existe',[f1,f2]);
 r=await recl('Carolina',240000,'2026-12-18 18:42','3005550101');check(r.error,'Un solo nombre no basta',r);
@@ -72,23 +73,23 @@ r=await cupo(9,'enlace');check(r.error,'Cupo que no es suyo no existe',r);
 const L=(await cupo(2,'enlace')).enlace;check(L?.length===64&&(await cupo(2,'enlace')).enlace===L,'El enlace del cupo se repite igual');
 check((await rpc(null,'bol_cupo',{p_enlace:L})).invita==='CAROLINA VEGA NUÑEZ','El asistente ve quién lo invita');
 const llenar=(l,d)=>rpc(null,'bol_llenar',{p_enlace:l,p_datos:d});
-for(const [d,m] of [[dat('Ana','12345678'),'nombre incompleto'],[dat('Ana Ruiz','12345678',{celular:'12'}),'celular malo'],[dat('Ana Ruiz','12345678',{rango:'Rey'}),'rango inventado'],[dat('Ana Ruiz','12345678',{autoriza:false}),'sin autorización'],[dat('Ana Ruiz','12345678',{correo:''}),'sin correo'],[dat('Ana Ruiz','12345678',{linea:' '}),'sin línea de auspicio'],[dat('Ana Ruiz','12345678',{cargo:''}),'sin cargo'],[dat('Ana Ruiz','12345678',{mesa:''}),'con cargo y sin mesa']]){r=await llenar(L,d);check(r.error,'Rechaza '+m,r)}
-r=await llenar(L,dat('Ana Ruiz','3002345678'));check(r.ok,'El asistente llena sus datos',r);
+for(const [d,m] of [[dat('Ana','12345678'),'nombre incompleto'],[dat('Ana Ruiz','12345678',{correo:'ana@'}),'correo malo'],[dat('Ana Ruiz','12345678',{rango:'Rey'}),'rango inventado'],[dat('Ana Ruiz','12345678',{autoriza:false}),'sin autorización'],[dat('Ana Ruiz','12345678',{correo:''}),'sin correo'],[dat('Ana Ruiz','12345678',{linea:' '}),'sin línea de auspicio'],[dat('Ana Ruiz','12345678',{cargo:''}),'sin cargo'],[dat('Ana Ruiz','12345678',{mesa:''}),'con cargo y sin mesa']]){r=await llenar(L,d);check(r.error,'Rechaza '+m,r)}
+r=await llenar(L,dat('Ana Ruiz','12345678'));check(r.ok,'El asistente llena sus datos',r);
 r=await llenar(L,dat('Otra Persona','99999999'));check(r.error,'Y nadie los cambia con el mismo enlace',r);
-r=await cupo(1,'escribir',dat('Carolina Vega','12345678'));check(/ya tiene una entrada/.test(r.error),'Un celular no tiene dos entradas',r);
+r=await cupo(1,'escribir',dat('Carolina Vega','12345678'));check(/ya tiene una entrada/.test(r.error),'Un correo no tiene dos entradas',r);
 r=await cupo(1,'escribir',dat('Carolina Vega','87654321'));check(r.ok,'El comprador escribe los suyos',r);
 r=await cupo(2,'liberar');check(r.ok&&(await rpc(null,'bol_cupo',{p_enlace:L})).no_existe,'Al cambiar de persona el enlace viejo muere',r);
 r=await rpc(U.royal,'bol_cargar',{p_evento:E,p_pagos:pagos,p_asistentes:asis});check(r.nombres===0,'Una carga posterior no revive nombres cambiados',r);
-r=await cupo(2,'escribir',dat('Ana Ruiz','12345678'));check(r.ok,'El celular liberado se puede volver a usar',r);
+r=await cupo(2,'escribir',dat('Ana Ruiz','12345678'));check(r.ok,'El correo liberado se puede volver a usar',r);
 
 console.log('\n### Venta en la página con la llave Bre-B');
-r=await rpc(null,'bol_pedir',{p_evento:E,p_nombre:'Luis Campo',p_celular:'3005550110',p_clave:'clave-'+'3005550110'.slice(-3),p_cantidad:3});const P=r.token;check(P,'Hace el pedido',r);
+r=await rpc(null,'bol_pedir',{p_evento:E,p_nombre:'Luis Campo',p_correo:co('3005550110'),p_clave:'clave-'+'3005550110'.slice(-3),p_cantidad:3});const P=r.token;check(P,'Hace el pedido',r);
 r=await rpc(null,'bol_compra',{p_token:P});check(r.estado==='por_pagar'&&r.total===180000&&r.llave==='@leadershipge','Ve el valor exacto y la llave de siempre',r);
-r=await rpc(null,'bol_pedir',{p_evento:E,p_nombre:'Luis Campo',p_celular:'3005550110',p_clave:'clave-'+'3005550110'.slice(-3),p_cantidad:21});check(r.error,'Máximo 20 por pedido',r);
+r=await rpc(null,'bol_pedir',{p_evento:E,p_nombre:'Luis Campo',p_correo:co('3005550110'),p_clave:'clave-'+'3005550110'.slice(-3),p_cantidad:21});check(r.error,'Máximo 20 por pedido',r);
 const ahora=new Date(Date.now()-5*36e5+6e4).toISOString().slice(0,16).replace('T',' ');
 r=await rpc(U.royal,'bol_cargar',{p_evento:E,p_pagos:[pago('n1','LUIS ALBERTO CAMPO RUIZ',180000,ahora)],p_asistentes:[]});check(r.unidos===1&&r.cupos===0,'El abono del banco se une solo al pedido',r);
 r=await rpc(null,'bol_compra',{p_token:P});check(r.estado==='lista'&&r.cupos.length===3,'Y aparecen sus 3 cupos',r);
-r=await rpc(null,'bol_pedir',{p_evento:E,p_nombre:'Marta Rey',p_celular:'3005550111',p_clave:'clave-'+'3005550111'.slice(-3),p_cantidad:1});const P2=r.token;
+r=await rpc(null,'bol_pedir',{p_evento:E,p_nombre:'Marta Rey',p_correo:co('3005550111'),p_clave:'clave-'+'3005550111'.slice(-3),p_cantidad:1});const P2=r.token;
 await rpc(U.royal,'bol_cargar',{p_evento:E,p_pagos:[pago('n2','EMPRESA DE MARTA',60000,ahora)],p_asistentes:[]});
 r=await rpc(U.royal,'bol_equipo',{p_evento:E});const ped=r.compras.find(c=>c.titular==='Marta Rey');
 let v=await rpc(U.royal,'bol_vincular',{p_evento:E,p_pago:'p1',p_pedido:ped.id});check(/en uso/.test(v.error),'Un pago ya usado no se pasa a otro pedido',v);
@@ -98,16 +99,16 @@ r=await rpc(U.royal,'bol_equipo',{p_evento:E});check(r.compras.reduce((a,c)=>a+c
 const ju=r.compras.find(c=>/PEDRO/.test(c.titular));v=await rpc(U.royal,'bol_invitar',{p_compra:ju.id});
 check((await rpc(null,'bol_compra',{p_token:v.token})).estado==='no_existe','La invitación sola no abre la compra');
 check((await rpc(null,'bol_invitacion',{p_token:v.token})).cupos===1,'La invitación dice de quién es y cuántos cupos tiene');
-r=await rpc(null,'bol_crear_cuenta',{p_token:v.token,p_celular:'3005550120',p_clave:'123'});check(r.error,'Clave corta no sirve',r);
-r=await rpc(null,'bol_crear_cuenta',{p_token:v.token,p_celular:'3005550101',p_clave:'clave-mala'});check(/ya tiene una cuenta/.test(r.error),'Una invitación no le quita la cuenta a otro celular',r);
-r=await rpc(null,'bol_crear_cuenta',{p_token:v.token,p_celular:'3005550120',p_clave:'primera-clave'});check((await rpc(null,'bol_compra',{p_token:r.token})).cupos.length===1,'El comprador invitado crea su clave y ve sus cupos',r);const vieja=r.sesion;
-r=await rpc(null,'bol_crear_cuenta',{p_token:v.token,p_celular:'3005550120',p_clave:'otra-clave'});check(r.error,'La invitación sirve una sola vez',r);
-v=await rpc(U.royal,'bol_invitar',{p_compra:ju.id});r=await rpc(null,'bol_crear_cuenta',{p_token:v.token,p_celular:'3005550120',p_clave:'segunda-clave'});
-check(r.sesion&&(await rpc(null,'bol_mis_compras',{p_sesion:vieja})).cerrada&&(await rpc(null,'bol_entrar',{p_celular:'3005550120',p_clave:'primera-clave'})).error,'Con una invitación nueva recupera la cuenta y la clave vieja muere',r);
+r=await rpc(null,'bol_crear_cuenta',{p_token:v.token,p_correo:co('3005550120'),p_clave:'123'});check(r.error,'Clave corta no sirve',r);
+r=await rpc(null,'bol_crear_cuenta',{p_token:v.token,p_correo:co('3005550101'),p_clave:'clave-mala'});check(/ya tiene una cuenta/.test(r.error),'Una invitación no le quita la cuenta a otro correo',r);
+r=await rpc(null,'bol_crear_cuenta',{p_token:v.token,p_correo:co('3005550120'),p_clave:'primera-clave'});check((await rpc(null,'bol_compra',{p_token:r.token})).cupos.length===1,'El comprador invitado crea su clave y ve sus cupos',r);const vieja=r.sesion;
+r=await rpc(null,'bol_crear_cuenta',{p_token:v.token,p_correo:co('3005550120'),p_clave:'otra-clave'});check(r.error,'La invitación sirve una sola vez',r);
+v=await rpc(U.royal,'bol_invitar',{p_compra:ju.id});r=await rpc(null,'bol_crear_cuenta',{p_token:v.token,p_correo:co('3005550120'),p_clave:'segunda-clave'});
+check(r.sesion&&(await rpc(null,'bol_mis_compras',{p_sesion:vieja})).cerrada&&(await rpc(null,'bol_entrar',{p_correo:co('3005550120'),p_clave:'primera-clave'})).error,'Con una invitación nueva recupera la cuenta y la clave vieja muere',r);
 
-console.log('\n### Entrar con celular y clave, subir comprobante y volver a modificar');
-r=await rpc(null,'bol_pedir',{p_evento:E,p_nombre:'Nora Silva',p_celular:'300 555 0130',p_clave:'corta',p_cantidad:2});check(/mínimo 6/.test(r.error),'Al comprar crea una clave',r);
-r=await rpc(null,'bol_pedir',{p_evento:E,p_nombre:'Nora Silva',p_celular:'300 555 0130',p_clave:'mi-clave-1',p_cantidad:2});const N=r.token;
+console.log('\n### Entrar con correo y clave, subir comprobante y volver a modificar');
+r=await rpc(null,'bol_pedir',{p_evento:E,p_nombre:'Nora Silva',p_correo:co('300 555 0130'),p_clave:'corta',p_cantidad:2});check(/mínimo 6/.test(r.error),'Al comprar crea una clave',r);
+r=await rpc(null,'bol_pedir',{p_evento:E,p_nombre:'Nora Silva',p_correo:co('300 555 0130'),p_clave:'mi-clave-1',p_cantidad:2});const N=r.token;
 r=await rpc(null,'bol_cupo_accion',{p_token:N,p_n:1,p_accion:'escribir',p_datos:dat('Nora Silva','70000001')});check(r.error,'Sin comprobante todavía no hay cupos',r);
 r=await rpc(null,'bol_subir_comprobante',{p_token:N,p_foto:'data:image/svg+xml;base64,AAAA'});check(r.error,'El comprobante debe ser foto',r);
 r=await rpc(null,'bol_subir_comprobante',{p_token:T,p_foto:'data:image/jpeg;base64,AAAA'});check(r.error,'No se sube a una compra ya pagada',r);
@@ -115,29 +116,28 @@ r=await rpc(null,'bol_subir_comprobante',{p_token:N,p_foto:'data:image/jpeg;base
 r=await rpc(null,'bol_compra',{p_token:N});check(r.estado==='verificando'&&r.cupos.length===2,'Queda en verificación con sus cupos listos para llenar',r);
 r=await cupo(1,'escribir',dat('Nora Silva','70000001'),N);check(r.ok,'Pone los nombres sin esperar',r);
 await rpc(null,'bol_salir',{p_sesion:N.split('.')[0]});check((await rpc(null,'bol_compra',{p_token:N})).estado==='no_existe','Al salir, la sesión muere');
-r=await rpc(null,'bol_entrar',{p_celular:'3005550130',p_clave:'otra-cosa'});const r2=await rpc(null,'bol_entrar',{p_celular:'3005559999',p_clave:'otra-cosa'});check(r.error&&r.error===r2.error,'Si falla no dice si el celular existe',[r,r2]);
-r=await rpc(null,'bol_entrar',{p_celular:'+57 300 555 0130',p_clave:'mi-clave-1'});const S2=r.sesion;check(S2?.length===64,'Vuelve a entrar con celular y clave',r);
+r=await rpc(null,'bol_entrar',{p_correo:co('3005550130'),p_clave:'otra-cosa'});const r2=await rpc(null,'bol_entrar',{p_correo:co('3005559999'),p_clave:'otra-cosa'});check(r.error&&r.error===r2.error,'Si falla no dice si el correo existe',[r,r2]);
+r=await rpc(null,'bol_entrar',{p_correo:co('+57 300 555 0130'),p_clave:'mi-clave-1'});const S2=r.sesion;check(S2?.length===64,'Vuelve a entrar con correo y clave',r);
 r=await rpc(null,'bol_mis_compras',{p_sesion:S2});check(r.compras.length===1&&r.compras[0].estado==='verificando'&&r.compras[0].listos===1,'Ve sus compras',r);const N2=S2+'.'+r.compras[0].id;
-r=await cupo(1,'escribir',{...dat('Nora Silva Díaz',''),celular:'',ciudad:'Pereira'},N2);const kk=(await rpc(null,'bol_compra',{p_token:N2})).cupos[0];check(r.ok&&kk.nombre==='Nora Silva Díaz'&&kk.cel==='0001'&&kk.ciudad==='Pereira','Corrige un dato sin volver a escribir el celular',[r,kk]);
+r=await cupo(1,'escribir',{...dat('Nora Silva Díaz',''),ciudad:'Pereira'},N2);const kk=(await rpc(null,'bol_compra',{p_token:N2})).cupos[0];check(r.ok&&kk.nombre==='Nora Silva Díaz'&&/^p\d{0,2}•••\d+@ejemplo\.co$/.test(kk.cor)&&kk.ciudad==='Pereira','Corrige un dato sin volver a escribir el correo',[r,kk]);
 r=await rpc(null,'bol_compra',{p_token:S2+'.'+T.split('.')[1]});check(r.estado==='no_existe','Con su sesión no abre la compra de otra persona',r);
 let nora=(await rpc(U.royal,'bol_equipo',{p_evento:E})).compras.find(c=>/Nora/.test(c.titular));check(nora.comprobante===true,'El equipo ve que subió comprobante',nora);
 r=await rpc(U.capCali,'bol_rechazar',{p_pedido:nora.id,p_motivo:'x'});check(r.fallo,'Capitán de otra mesa no lo rechaza',r);
 r=await rpc(U.royal,'bol_rechazar',{p_pedido:nora.id,p_motivo:''});check((await rpc(null,'bol_compra',{p_token:N2})).rechazo,'Si no aparece en el banco, el comprador ve por qué y puede subir otro',r);
-r=await cupo(4,'escribir',dat('Nora Silva','70000001'));check(r.ok,'Un pedido sin pagar no bloquea el celular de quien sí pagó',r);await cupo(4,'liberar');
+r=await cupo(4,'escribir',dat('Nora Silva','70000001'));check(r.ok,'Un pedido sin pagar no bloquea el correo de quien sí pagó',r);await cupo(4,'liberar');
 await cupo(1,'escribir',dat('Nora Silva','70000001'),N2);await rpc(null,'bol_subir_comprobante',{p_token:N2,p_foto:'data:image/jpeg;base64,AAAA'});
-for(let i=0;i<9;i++)r=await rpc(null,'bol_entrar',{p_celular:'3005550130',p_clave:'adivino'+i});check(/demasiados/.test(r.error),'Freno a quien adivina claves',r);await db.exec('delete from bol_intentos');
+for(let i=0;i<9;i++)r=await rpc(null,'bol_entrar',{p_correo:co('3005550130'),p_clave:'adivino'+i});check(/demasiados/.test(r.error),'Freno a quien adivina claves',r);await db.exec('delete from bol_intentos');
 
 console.log('\n### Avisos que reenvía el correo de la wallet');
 const srv=async(id,pagador,monto,fecha)=>(await db.query('select public.bol_avisos($1,$2) r',[E,J([pago(id,pagador,monto,fecha)])])).rows[0].r;
 for(const [u,q] of [[null,'anónimo'],[U.royal,'ROYAL']]){r=await rpc(u,'bol_avisos',{p_evento:E,p_pagos:[]});check(r.fallo,`Avisos: ${q} no puede inventar un abono desde el navegador`,r)}
-r=await rpc(null,'bol_pedir',{p_evento:E,p_nombre:'Iván Toro',p_celular:'3005550160',p_clave:'ivan-123',p_cantidad:1});const IV=r.token;await rpc(null,'bol_subir_comprobante',{p_token:IV,p_foto:'data:image/jpeg;base64,AAAA'});
+r=await rpc(null,'bol_pedir',{p_evento:E,p_nombre:'Iván Toro',p_correo:co('3005550160'),p_clave:'ivan-123',p_cantidad:1});const IV=r.token;await rpc(null,'bol_subir_comprobante',{p_token:IV,p_foto:'data:image/jpeg;base64,AAAA'});
 r=await srv('correo-1','IVAN TORO MEJIA',60000,ahora);check(r.unidos===1&&(await rpc(null,'bol_compra',{p_token:IV})).estado==='lista','Llega el aviso, cuadra con lo que subió y se confirma solo',r);
 r=await srv('correo-1','IVAN TORO MEJIA',60000,ahora);check(r.pagos===0,'El mismo correo dos veces no suma',r);
 r=await rpc(U.royal,'bol_cargar',{p_evento:E,p_pagos:[pago('hoja-1','IVAN TORO MEJIA',60000,ahora)],p_asistentes:[]});check(r.pagos===0&&r.repetidos===1&&r.cupos===0,'El mismo abono por el archivo y por el correo cuenta una vez',r);
-r=await rpc(null,'bol_pedir',{p_evento:E,p_nombre:'Olga Paz',p_celular:'3005550161',p_clave:'olga-123',p_cantidad:2});const OL=r.token;await rpc(null,'bol_subir_comprobante',{p_token:OL,p_foto:'data:image/jpeg;base64,AAAA'});
-await srv('correo-2','OLGA PAZ DIAZ',60000,ahora);r=await rpc(null,'bol_compra',{p_token:OL});check(r.estado==='verificando','Si el valor no cuadra no se confirma',r);
-const og=(await rpc(U.royal,'bol_equipo',{p_evento:E})).compras.find(c=>c.titular==='Olga Paz');r=await rpc(U.royal,'bol_vincular',{p_evento:E,p_pago:'correo-2',p_pedido:og.id});check(r.ok&&!r.pagado,'Un abono parcial se une y queda faltando',r);
-await srv('correo-3','OLGA PAZ DIAZ',60000,ahora);r=await rpc(U.royal,'bol_vincular',{p_evento:E,p_pago:'correo-3',p_pedido:og.id});check(r.pagado,'Con el segundo abono se completa',r);
+r=await rpc(null,'bol_pedir',{p_evento:E,p_nombre:'Olga Paz',p_correo:co('3005550161'),p_clave:'olga-123',p_cantidad:2});const OL=r.token;await rpc(null,'bol_subir_comprobante',{p_token:OL,p_foto:'data:image/jpeg;base64,AAAA'});
+await srv('correo-2','OLGA PAZ DIAZ',60000,ahora);r=await rpc(null,'bol_compra',{p_token:OL});check(r.estado==='verificando'&&r.abonado===60000,'Si llega una parte no se confirma: queda faltando',r);
+r=await srv('correo-3','OLGA PAZ DIAZ',60000,ahora);check(r.unidos===1&&(await rpc(null,'bol_compra',{p_token:OL})).estado==='lista','Con el segundo abono se completa solo',r);
 
 console.log('\n### QR de pago y días');
 const QP='00020101021126350014CO.COM.RBM.LLA0413@leadershipge6304ABCD';
@@ -165,20 +165,20 @@ const em=r;await rpc(U.royal,'bol_cargar',{p_evento:E,p_pagos:[pago('n3','NORA S
 const enl=(await rpc(null,'bol_compra',{p_token:T})).cupos;const q=(await rpc(null,'bol_cupo',{p_enlace:enl[0].enlace})).qr;check(q?.length===64,'El asistente ya tiene su QR');
 await cupo(3,'escribir',dat('Tardía Llegada','55555555'));check((await rpc(null,'bol_cupo',{p_enlace:(await rpc(null,'bol_compra',{p_token:T})).cupos[2].enlace})).qr,'Quien completa después lo recibe al instante');
 r=await rpc(U.royal,'bol_puerta_guardar',{p_evento:E,p_nombre:'Puerta 1'});const D=r.token;const D2=(await rpc(U.royal,'bol_puerta_guardar',{p_evento:E,p_nombre:'Puerta 2'})).token;
-r=await rpc(null,'bol_puerta',{p_token:D});check(r.lista.length===4&&!J(r).includes(q)&&!J(r).includes('7654321')&&r.lista.some(f=>f[2]==='4321'),'La lista de puerta trae los últimos 4 del celular, no el QR ni el número completo',r);
+r=await rpc(null,'bol_puerta',{p_token:D});check(r.lista.length===4&&!J(r).includes(q)&&!J(r).includes('p87654321')&&r.lista.some(f=>f[2]==='p87•••321@ejemplo.co'),'La lista de puerta trae el correo tapado, no el QR ni el correo completo',r);
 const h=await (async s=>Buffer.from(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s))).toString('hex'))(q);
 const entra=(t,x,c)=>rpc(null,'bol_ingresar',{p_token:t,p_que:x,p_cuando:c??null});
 r=await entra(D,h);check(r.r==='ok'&&r.nombre==='Carolina Vega','Entra',r);
 r=await entra(D2,h);check(r.r==='usada'&&r.puerta==='Puerta 1','La copia del QR no entra por la otra puerta',r);
-r=await entra(D,'3002345678');check(r.r==='mal','Probar celulares al azar no sirve en la puerta',r);
+r=await entra(D,'3002345678');check(r.r==='mal','Probar correos al azar no sirve en la puerta',r);
 r=await entra(D,'f'.repeat(64));check(r.r==='mal','Un QR inventado no entra',r);
 { // el QR es de la persona: corregir lo conserva, cambiar de persona lo anula
  const hu=async s=>Buffer.from(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s))).toString('hex'),lee=async()=>{const k=(await rpc(null,'bol_compra',{p_token:T})).cupos[2];return {k,qr:(await rpc(null,'bol_cupo',{p_enlace:k.enlace})).qr}};
  const a=await lee();r=await cupo(3,'escribir',dat('Tardía Llegada Gil',''));const c=await lee();check(r.ok&&!r.anulado&&c.qr===a.qr&&c.k.enlace===a.k.enlace&&c.k.nombre==='Tardía Llegada Gil','Corregir el nombre conserva el QR y el enlace',r);
- r=await cupo(3,'escribir',dat('Otra Persona','66666666'));const n=await lee();check(r.anulado&&n.qr?.length===64&&n.qr!==a.qr&&n.k.enlace!==a.k.enlace,'Otro celular: QR y enlace nuevos',r);
+ r=await cupo(3,'escribir',dat('Otra Persona','66666666'));const n=await lee();check(r.anulado&&n.qr?.length===64&&n.qr!==a.qr&&n.k.enlace!==a.k.enlace,'Otro correo: QR y enlace nuevos',r);
  r=await entra(D,await hu(a.qr));check(r.r==='mal','El QR de la persona anterior no entra, aunque lo tenga guardado',r);check((await rpc(null,'bol_cupo',{p_enlace:a.k.enlace})).no_existe,'Y su enlace no abre la entrada nueva');
- r=await cupo(3,'escribir',dat('Nadie Conocido',''));check(r.anulado&&(await lee()).qr!==n.qr,'Otro nombre con el mismo celular también anula el QR',r);
- await cupo(3,'escribir',dat('Tardía Llegada','55555555'));check(n.k.wa&&(await rpc(null,'bol_compra',{p_token:T})).cupos.every(k=>k.listo||k.wa===null),'El celular para compartir solo llega con los datos completos');}
+ r=await cupo(3,'escribir',dat('Nadie Conocido',''));check(r.anulado&&(await lee()).qr!==n.qr,'Otro nombre con el mismo correo también anula el QR',r);
+ await cupo(3,'escribir',dat('Tardía Llegada','55555555'));check(!J(await rpc(null,'bol_compra',{p_token:T})).includes('p55555555@'),'El panel del comprador muestra los correos tapados');}
 {await db.query("update public.bol_eventos set dias=2 where id=$1",[E]);
  r=await entra(D2,h);check(r.r==='usada','Evento de dos días: el mismo día no entra dos veces',r);
  await db.query(`update public.bol_cupos set ingreso=ingreso-interval '1 day', ingresos=(select jsonb_agg(x||jsonb_build_object('dia',((x->>'dia')::date-1))) from jsonb_array_elements(ingresos) x) where evento_id=$1 and ingreso is not null`,[E]);
@@ -194,7 +194,7 @@ r=await rpc(null,'bol_puerta',{p_token:D});check(r.no_existe&&(await entra(D,h))
 {const e=await rpc(null,'bol_evento',{p_evento:'elite-2027'});check(e.nombre&&!('cupos' in e)&&!/quedan|dispon|vendid|ocupad/i.test(Object.keys(e).join()),'La página pública no recibe cuántos cupos hay ni cuántos quedan',e)}
 { // avisos de demanda: solo compras reales, nombre solo con permiso
 const D='demanda-26',ev=x=>rpc(U.royal,'bol_evento_guardar',{p:{id:D,nombre:'Evento con demanda',precio:60000,cupos:10,llave:'@x',venta:true,abierto:true,...x}});await ev();const ve=()=>rpc(null,'bol_evento',{p_evento:D});
-const pide=(n,t,q,x)=>rpc(null,'bol_pedir',{p_evento:D,p_nombre:n,p_celular:t,p_clave:'clave-'+t.slice(-3),p_cantidad:q,...x}),paga=(id,n,m,h)=>rpc(U.royal,'bol_cargar',{p_evento:D,p_pagos:[{id,pagador:n,grupo:n,monto:m,fecha:new Date(Date.now()-5*36e5-h*36e5).toISOString().slice(0,16).replace('T',' ')}],p_asistentes:[]});
+const pide=(n,t,q,x)=>rpc(null,'bol_pedir',{p_evento:D,p_nombre:n,p_correo:co(t),p_clave:'clave-'+t.slice(-3),p_cantidad:q,...x}),paga=(id,n,m,h)=>rpc(U.royal,'bol_cargar',{p_evento:D,p_pagos:[{id,pagador:n,grupo:n,monto:m,fecha:new Date(Date.now()-5*36e5-h*36e5).toISOString().slice(0,16).replace('T',' ')}],p_asistentes:[]});
 let e=await ve();check(e.recientes.length===0&&e.demanda===null,'Sin compras no muestra avisos ni dice que se agota',e);
 let r=await pide('Andrea Salazar','3005550171',2,{p_ciudad:'<b>x</b>'});check(/ciudad/.test(r.error),'La ciudad solo lleva letras',r);
 await pide('Andrea Salazar','3005550171',2,{p_ciudad:'Pereira',p_publica:true});e=await ve();check(e.recientes.length===0,'Un pedido sin pagar no sale como compra',e.recientes);
@@ -204,24 +204,26 @@ check(e.demanda==='agotando','Con el 70 % vendido dice que se está agotando',e.
 await ev({avisos:false});e=await ve();check(e.demanda===null&&e.recientes.length===0,'El equipo puede apagar los avisos',e)}
 { console.log('\n### Lo que encontró la revisión crítica');
 const D='critica-26',ini=x=>new Date(Date.now()-5*36e5+x*864e5).toISOString().slice(0,10)+'T00:00:00-05:00',ev=x=>rpc(U.royal,'bol_evento_guardar',{p:{id:D,nombre:'Evento de la crítica',precio:60000,cupos:900,llave:'@x',venta:true,abierto:true,inicio:ini(20),...x}});await ev();
-const cl=t=>'clave-'+t.slice(-3),pide=(n,t,q)=>rpc(null,'bol_pedir',{p_evento:D,p_nombre:n,p_celular:t,p_clave:cl(t),p_cantidad:q}),f=m=>new Date(Date.now()-5*36e5+m*6e4).toISOString().slice(0,16).replace('T',' '),paga=(id,n,m)=>rpc(U.royal,'bol_cargar',{p_evento:D,p_pagos:[{id,pagador:n,grupo:n,monto:m,fecha:f(2)}],p_asistentes:[]}),mira=t=>rpc(null,'bol_compra',{p_token:t}),eq=()=>rpc(U.royal,'bol_equipo',{p_evento:D});
-await db.exec('delete from bol_intentos');await paga('kk000001','ELENA PARRA GIL',120000);let r=await rpc(null,'bol_reclamar',{p_evento:D,p_nombre:'Elena Parra',p_monto:120000,p_fecha:f(2),p_celular:'3005550180',p_clave:cl('3005550180')});const V=r.token;check(V,'Compra anterior reclamada',r);
+const cl=t=>'clave-'+t.slice(-3),pide=(n,t,q)=>rpc(null,'bol_pedir',{p_evento:D,p_nombre:n,p_correo:co(t),p_clave:cl(t),p_cantidad:q}),f=m=>new Date(Date.now()-5*36e5+m*6e4).toISOString().slice(0,16).replace('T',' '),paga=(id,n,m)=>rpc(U.royal,'bol_cargar',{p_evento:D,p_pagos:[{id,pagador:n,grupo:n,monto:m,fecha:f(2)}],p_asistentes:[]}),mira=t=>rpc(null,'bol_compra',{p_token:t}),eq=()=>rpc(U.royal,'bol_equipo',{p_evento:D});
+await db.exec('delete from bol_intentos');await paga('kk000001','ELENA PARRA GIL',120000);let r=await rpc(null,'bol_reclamar',{p_evento:D,p_nombre:'Elena Parra',p_monto:120000,p_fecha:f(2),p_correo:co('3005550180'),p_clave:cl('3005550180')});const V=r.token;check(V,'Compra anterior reclamada',r);
 r=await pide('Elena Parra','3005550180',3);const N=r.token;await paga('kk000002','ELENA PARRA GIL',120000);check((await mira(V)).cupos.length===2,'El abono de un pedido nuevo no se mezcla con la compra vieja');
 r=await mira(N);check(r.estado==='por_pagar'&&r.abonado===120000&&r.total===180000,'Con dinero incompleto el comprador ve cuánto falta',r);check((await rpc(null,'bol_mis_compras',{p_sesion:N.split('.')[0]})).compras.some(c=>c.estado==='incompleto'),'Y su portal dice que está incompleto');
 await paga('kk000003','ELENA PARRA GIL',60000);r=await mira(N);check(r.estado==='lista'&&r.cupos.length===3&&r.abonado===180000,'Al llegar lo que falta queda pagado solo',r);
 const o=(await pide('Elena Parra','3005550180',1)).token;await paga('kk000004','ELENA PARRA GIL',120000);r=await eq();const lib=r.pagos_lista.find(x=>x.id==='kk000004');check((await mira(o)).abonado===0&&(await mira(V)).cupos.length===2&&!r.compras.find(c=>c.id===lib.compra).reclamada,'Si paga de más queda libre para que el equipo lo una');
-await paga('kk000005','OLGA MEDINA RUIZ',50000);r=await rpc(null,'bol_reclamar',{p_evento:D,p_nombre:'Olga Medina',p_monto:50000,p_fecha:f(2),p_celular:'3005550182',p_clave:cl('3005550182')});check(/50\.000.*60\.000.*Faltan \$10\.000/.test(r.error),'Quien pagó incompleto antes de la página sabe cuánto falta',r);
+await paga('kk000005','OLGA MEDINA RUIZ',50000);r=await rpc(null,'bol_reclamar',{p_evento:D,p_nombre:'Olga Medina',p_monto:50000,p_fecha:f(2),p_correo:co('3005550182'),p_clave:cl('3005550182')});check(/50\.000.*60\.000.*Faltan \$10\.000/.test(r.error),'Quien pagó incompleto antes de la página sabe cuánto falta',r);
 const a=await pide('Hugo Lara','3005550181',2),b=await pide('Hugo  Lara','3005550181',2);check(b.repetido&&a.token.split('.')[1]===b.token.split('.')[1],'Repetir el mismo pedido abre el que ya tenía',b);
 const m=await rpc(null,'bol_mis_compras',{p_sesion:b.sesion});check(m.compras.length===1&&m.compras[0].ref&&m.compras[0].total===120000,'En su portal ve el número y el valor del pedido',m);
+{const y=await rpc(null,'bol_pedir',{p_evento:D,p_nombre:'Hugo Lara',p_correo:'otro@ejemplo.co',p_clave:null,p_cantidad:1,p_sesion:b.sesion});check(y.sesion===b.sesion&&(await rpc(null,'bol_mis_compras',{p_sesion:b.sesion})).compras.length===2&&(await mira(y.token)).total===60000,'Con la sesión abierta compra más sin clave, siempre a su propia cuenta',y);
+const z=await rpc(null,'bol_pedir',{p_evento:D,p_nombre:'Hugo Lara',p_correo:co('3005550181'),p_clave:'mala-clave',p_cantidad:1,p_sesion:'f'.repeat(64)});check(z.error,'Una sesión falsa no sirve',z)}
 let mal=0;for(let i=0;i<30;i++)if((await pide('Persona Numero','30055502'+String(i).padStart(2,'0'),1)).error)mal++;check(mal===0,'30 personas compran desde el mismo wifi',mal);
 const J='data:image/jpeg;base64,'+'A'.repeat(400);await rpc(null,'bol_subir_comprobante',{p_token:a.token,p_foto:J});const hid=a.token.split('.')[1];const vivo=(await mira(b.token)).estado;await rpc(U.royal,'bol_rechazar',{p_pedido:hid,p_motivo:''});
 check(vivo==='verificando'&&(await mira(b.token)).estado==='por_pagar'&&typeof(await rpc(U.royal,'bol_comprobante',{p_id:hid}))==='string','Marcar «no está en el banco» conserva la foto',vivo);await rpc(U.royal,'bol_rechazar',{p_pedido:hid,p_motivo:'',p_deshacer:true});check((await mira(b.token)).estado==='verificando','Y se puede devolver a por confirmar');
 r=await ev({ayuda:'12'});check(/ayuda/.test(r.error),'Revisa el WhatsApp de ayuda',r);await ev({ayuda:'300 555 0199'});check((await rpc(null,'bol_evento',{p_evento:D})).ayuda==='573005550199'&&(await mira(b.token)).evento.ayuda&&(await eq()).evento.ayuda,'El número de ayuda llega al público, al comprador y al equipo');
 // ensayo y deshacer
-const pon=(k,n,c)=>rpc(null,'bol_cupo_accion',{p_token:V,p_n:k,p_accion:'escribir',p_datos:{nombre:n,celular:c,correo:'a@ejemplo.co',cargo:'No tengo mesa',ciudad:'Cali',rango:'Oro',linea:'Persona Ejemplo',autoriza:true}});await pon(1,'Elena Parra','3005550180');await rpc(U.royal,'bol_emitir',{p_evento:D});
+const pon=(k,n,c)=>rpc(null,'bol_cupo_accion',{p_token:V,p_n:k,p_accion:'escribir',p_datos:{nombre:n,correo:c&&co(c),cargo:'No tengo mesa',ciudad:'Cali',rango:'Oro',linea:'Persona Ejemplo',autoriza:true}});await pon(1,'Elena Parra','3005550180');await rpc(U.royal,'bol_emitir',{p_evento:D});
 const hu=async s=>Buffer.from(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s))).toString('hex'),h=await hu((await mira(V)).cupos[0].qr),P1=(await rpc(U.royal,'bol_puerta_guardar',{p_evento:D,p_nombre:'P1'})).token,P2=(await rpc(U.royal,'bol_puerta_guardar',{p_evento:D,p_nombre:'P2'})).token,en=(p,c)=>rpc(null,'bol_ingresar',{p_token:p,p_que:h,p_cuando:c??null}),de=p=>rpc(null,'bol_deshacer',{p_token:p,p_que:h});
 r=await en(P1);check(r.r==='ok'&&r.ensayo&&(await en(P2)).r==='usada','El ensayo funciona y rechaza el repetido',r);check(!(await mira(V)).cupos[0].ingreso&&(await pon(1,'Elena Parra Gil','')).ok,'Pero no gasta la entrada ni bloquea los cambios');
-r=await rpc(null,'bol_puerta',{p_token:P1});check(r.faltan.some(x=>x[1]==='ELENA PARRA GIL'&&!x[2])&&!JSON.stringify(r.faltan).includes('300555'),'La puerta sabe quién pagó y no completó sus datos',r.faltan);
+r=await rpc(null,'bol_puerta',{p_token:P1});check(r.faltan.some(x=>x[1]==='ELENA PARRA GIL'&&!x[2])&&!JSON.stringify(r.faltan).includes('@'),'La puerta sabe quién pagó y no completó sus datos',r.faltan);
 await ev({inicio:ini(0)});r=await en(P1);check(r.r==='ok'&&!r.ensayo&&(await en(P2)).r==='usada','El día del evento la entrada sirve, aunque se usó en el ensayo',r);
 check((await de(P2)).error,'Otra puerta no deshace ese ingreso');check((await de(P1)).ok&&!(await mira(V)).cupos[0].ingreso&&(await en(P2)).r==='ok','La misma puerta lo deshace y la persona puede entrar');
 await db.query("update public.bol_cupos set ingresos=jsonb_set(ingresos,'{-1,hora}',to_jsonb(now()-interval '11 minutes')) where evento_id=$1 and ingreso is not null",[D]);check((await de(P2)).error,'Pasados 10 minutos ya no se deshace');
