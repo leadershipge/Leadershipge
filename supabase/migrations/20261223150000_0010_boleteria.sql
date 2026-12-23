@@ -1,4 +1,4 @@
--- Leadership Las Américas · 0009: boletería propia, para cualquier evento de la plataforma.
+-- Leadership Las Américas · 0010: boletería propia, para cualquier evento de la plataforma.
 -- 1) bol_eventos: precio, cupos e interruptores. Todo nace apagado hasta el visto bueno de Hernán.
 -- 2) bol_compras: un pedido hecho en la página, o los abonos de un mismo pagador que vienen del archivo de control.
 -- 3) bol_pagos: cada pago una sola vez (llave: id del aviso del banco).

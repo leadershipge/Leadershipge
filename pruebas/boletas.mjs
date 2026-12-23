@@ -1,4 +1,4 @@
-// Boletería (migración 0009) en un Postgres real embebido: reglas de compra, reclamo, asignación, QR, puerta y permisos.
+// Boletería (migración 0010) en un Postgres real embebido: reglas de compra, reclamo, asignación, QR, puerta y permisos.
 // Uso: node pruebas/boletas.mjs · Todos los nombres y pagos son inventados.
 import {crearBase,U} from './boletas-base.mjs';
 let ok=0,mal=0;const check=(c,m,d)=>{c?ok++:mal++;console.log((c?'PASS ':'FAIL ')+m+(!c&&d!=null?'  :: '+JSON.stringify(d).slice(0,300):''))};

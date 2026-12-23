@@ -1,6 +1,6 @@
 # Boletería propia
 
-Página `public/boletas.html` (en producción `/boletas`) + migración `0009_boleteria`. Sirve para cualquier evento; el primero es Élite Immersion 2027. **Todo nace cerrado**: la venta y la asignación se abren desde la administración, con el visto bueno de Hernán. No hay pasarela: se paga a la llave Bre-B del evento.
+Página `public/boletas.html` (en producción `/boletas`) + migración `0010_boleteria`. Sirve para cualquier evento; el primero es Élite Immersion 2027. **Todo nace cerrado**: la venta y la asignación se abren desde la administración, con el visto bueno de Hernán. No hay pasarela: se paga a la llave Bre-B del evento.
 
 ## Recorrido
 0. **Primera pregunta** (`#<evento>`): «Comprar por primera vez», «Ya pagué y no tengo usuario» o «Ya tengo usuario» (Hernán, 23 dic). De ahí en adelante, un paso por pantalla.
@@ -27,7 +27,7 @@ Página `public/boletas.html` (en producción `/boletas`) + migración `0009_bol
 - El QR es un código al azar del servidor y la base no admite dos iguales. Corregir el nombre conserva el QR; cambiar el correo, poner un nombre sin ninguna palabra en común o «Cambiar de persona» anula el QR y el enlace anteriores y crea otros. Probado en Postgres real (23 dic): 560 compradores a la vez para 2.000 cupos, 2.000 QR distintos, ninguno en la persona equivocada y ningún cupo de más. La lista de la puerta lleva su huella, no el código.
 
 ## Para poner en marcha
-1. Aplicar la migración 0009. 2. Publicar `public/`. 3. Pegar el archivo de control. 4. Cargar el QR de pago y el pre-registro, y poner auditorio, hora y plazo. 5. Abrir asignación y venta.
+1. Aplicar la migración 0010. 2. Publicar `public/`. 3. Pegar el archivo de control. 4. Cargar el QR de pago y el pre-registro, y poner auditorio, hora y plazo. 5. Abrir asignación y venta.
 
 **Encender la lectura de pagos**
 1. En Google Cloud: activar Google Sheets API y crear una cuenta de servicio con su clave JSON.
