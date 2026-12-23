@@ -28,11 +28,21 @@
           "value": "boletas.leadershipamericas.com"
         }
       ],
-      "destination": "/boletas.html"
+      "destination": "/boletas"
     },
     {
       "source": "/",
-      "destination": "/plataforma.html"
+      "has": [
+        {
+          "type": "query",
+          "key": "probar_boletas"
+        }
+      ],
+      "destination": "/boletas"
+    },
+    {
+      "source": "/",
+      "destination": "/plataforma"
     }
   ]
 }
