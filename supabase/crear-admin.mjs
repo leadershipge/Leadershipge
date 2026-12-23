@@ -30,4 +30,4 @@ r = await fetch(`${URL}/rest/v1/admins?on_conflict=user_id`, { method: 'POST', h
 if (!r.ok) { console.error('Usuario listo, pero no se pudo marcar como admin:', await r.text()); process.exit(1); }
 console.log(`${nueva ? 'Administrador creado' : 'Usuario existente ahora es administrador'}: ${email}`);
 console.log(`Clave temporal: ${clave}`);
-console.log('Entra en https://leadershipge.vercel.app/#entrar — la plataforma te pide cambiarla.');
+console.log('Entra en https://app.leadershipamericas.com/#entrar — la plataforma te pide cambiarla.');

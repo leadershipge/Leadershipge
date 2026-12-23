@@ -11,7 +11,7 @@ import { MARCADO, CODIGO } from '../supabase/functions/_compartido/portal.js';
 import { crearMotor } from '../supabase/functions/_compartido/motor.ts';
 import { GRAPH } from '../supabase/functions/_compartido/meta.ts';
 
-const APP = process.env.LA_APP_URL || 'https://leadershipge.vercel.app/';
+const APP = process.env.LA_APP_URL || 'https://app.leadershipamericas.com/';
 const mo = await crearMotor({ parseHTML, marcado: MARCADO, codigo: CODIGO, docs: {}, app: APP });
 const CAT = mo.M.WA27.CAT27;
 

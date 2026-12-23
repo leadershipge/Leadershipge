@@ -95,3 +95,8 @@ wa-cron (cada minuto, pg_cron) ────┘  recordatorios, semáforo 7 a. m.
 - **Copia pública de eventos creados por WhatsApp.** Un evento creado desde el chat aparece en la cartelera cuando un miembro abre el portal.
 - **Listas de difusión** (ventas VEN-xx, encuesta a asistentes) y **grupos de sala**.
 - **Fotos en el portal:** hoy reciben un link firmado por un año. Cuando el portal lea Storage directo (migración 0007), se guardará solo la ruta.
+
+### Dominio propio (23 de diciembre de 2026)
+- La plataforma abre en `https://app.leadershipamericas.com` (CNAME en GoDaddy → Vercel). `boletas.leadershipamericas.com` también apunta al proyecto, reservado para la boletería.
+- `leadershipge.vercel.app` redirige (308) al dominio nuevo. **No quitar esa redirección**: los botones de enlace de las plantillas ya enviadas a Meta tienen fija la URL `https://leadershipge.vercel.app/#cartelera`, y Meta no deja cambiarla sin crear plantillas nuevas.
+- Secreto `LA_APP_URL=https://app.leadershipamericas.com/`; Supabase Auth: Site URL al dominio nuevo y las dos URLs en Redirect URLs.
