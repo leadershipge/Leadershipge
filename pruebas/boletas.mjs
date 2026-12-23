@@ -184,4 +184,5 @@ const vq=(await rpc(null,'bol_cupo',{p_enlace:(await rpc(null,'bol_compra',{p_to
 r=await entra(D,Buffer.from(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(vq))).toString('hex'));check(r.r==='mal','Al cambiar de persona el QR anterior se anula',r);
 const pu=(await rpc(U.royal,'bol_equipo',{p_evento:E})).puertas[0];await rpc(U.royal,'bol_puerta_guardar',{p_evento:E,p_nombre:null,p_id:pu.id,p_activa:false});
 r=await rpc(null,'bol_puerta',{p_token:D});check(r.no_existe&&(await entra(D,h)).error,'Una puerta apagada deja de servir',r);
+{const e=await rpc(null,'bol_evento',{p_evento:'elite-2027'});check(e.nombre&&!('cupos' in e)&&!/quedan|dispon|vendid|ocupad/i.test(Object.keys(e).join()),'La página pública no recibe cuántos cupos hay ni cuántos quedan',e)}
 console.log(`\nRESUMEN boletas: ${ok} PASS · ${mal} FAIL`);process.exit(mal?1:0);

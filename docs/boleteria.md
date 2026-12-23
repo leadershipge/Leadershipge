@@ -18,6 +18,7 @@ Página `public/boletas.html` (en producción `/boletas`) + migración `0009_bol
 ## Seguridad
 - Las tablas no se leen desde el navegador, ni con sesión: todo pasa por funciones de la base que revisan permiso.
 - Claves con bcrypt; sesiones de 60 días; freno a intentos por celular y por origen.
+- El público no ve cuántos cupos hay ni cuántos quedan, solo si está agotado (Hernán, 23 dic: «estar en demanda, no en oferta»). La página ni siquiera recibe esos números.
 - Las llaves de los enlaces van después del `#`, así no quedan en registros de servidores.
 - El QR es un código al azar del servidor. La lista de la puerta lleva su huella, no el código.
 
@@ -38,4 +39,4 @@ Página `public/boletas.html` (en producción `/boletas`) + migración `0009_bol
 
 **Ensayo antes del evento**: 20 personas, 3 o 4 celulares distintos, un QR repetido y el internet apagado. Lista impresa como respaldo. Quien sale no vuelve a entrar con el QR ese día: usar manilla.
 
-Pruebas: `node pruebas/boletas-envios.mjs` (30), `node pruebas/boletas-pagos.mjs` (18), `node pruebas/boletas.mjs` (153) y `node pruebas/boletas-pagina.mjs` (39).
+Pruebas: `node pruebas/boletas-envios.mjs` (30), `node pruebas/boletas-pagos.mjs` (18), `node pruebas/boletas.mjs` (154) y `node pruebas/boletas-pagina.mjs` (39).
