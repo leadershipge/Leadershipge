@@ -29,6 +29,8 @@ create table public.bol_eventos (
   venta         boolean not null default false, -- se pueden hacer pedidos
   abierto       boolean not null default false, -- se pueden reclamar pagos y asignar nombres
   asignar_hasta timestamptz,
+  hoja          text check (hoja ~ '^[A-Za-z0-9_-]{20,100}$'), -- archivo de control de Google: se lee, nunca se escribe
+  hoja_en       timestamptz, hoja_error text,  -- última lectura buena y qué hay que revisar
   envios        boolean not null default false, -- mandar solas las entradas por WhatsApp y correo
   emitida       timestamptz                    -- cuándo se autorizó emitir los QR
 );
@@ -537,7 +539,7 @@ begin
   return '{"ok":true}';
 end $$;
 
--- Crea o cambia un evento. p: id, nombre, precio, cupos, mesa, lugar, inicio, dias, llave, qr_pago, venta, abierto, envios, hasta
+-- Crea o cambia un evento. p: id, nombre, precio, cupos, mesa, lugar, inicio, dias, llave, qr_pago, venta, abierto, envios, hoja, hasta
 -- qr_pago solo se cambia si viene, y tiene que ser de la misma llave: así nadie deja un QR que paga a otra cuenta por error
 create function public.bol_evento_guardar(p jsonb) returns jsonb
 language plpgsql security definer set search_path = public as $$
@@ -550,6 +552,7 @@ begin
   if coalesce((p->>'dias')::int, 1) not between 1 and 7 then return '{"error":"El evento puede durar de 1 a 7 días."}'; end if;
   if coalesce(p->>'qr_pago','') <> '' and (left(p->>'qr_pago', 6) <> '000201' or length(p->>'qr_pago') > 1000 or coalesce(btrim(p->>'llave'),'') = '' or strpos(lower(p->>'qr_pago'), lower(btrim(p->>'llave'))) = 0) then
     return '{"error":"Ese QR no es de la llave Bre-B del evento."}'; end if;
+  if coalesce(p->>'hoja','') <> '' and p->>'hoja' !~ '^[A-Za-z0-9_-]{20,100}$' then return '{"error":"Pega el enlace completo del archivo de control de Google."}'; end if;
   if exists (select 1 from bol_eventos where id = v_id) then
     perform privado.bol_exige(v_id);   -- la mesa de un evento ya creado no se cambia
     if (p->>'precio')::int <> (select precio from bol_eventos where id = v_id) and exists (select 1 from bol_compras where evento_id = v_id) then
@@ -557,6 +560,7 @@ begin
     update bol_eventos set nombre = btrim(p->>'nombre'), precio = (p->>'precio')::int, cupos = (p->>'cupos')::int, lugar = nullif(btrim(p->>'lugar'),''),
       inicio = (p->>'inicio')::timestamptz, dias = coalesce((p->>'dias')::int, 1), llave_breb = nullif(btrim(p->>'llave'),''),
       qr_pago = case when coalesce(p->>'qr_pago','') <> '' then p->>'qr_pago' when lower(llave_breb) = lower(btrim(p->>'llave')) then qr_pago end, venta = coalesce((p->>'venta')::boolean, false),
+      hoja = case when p ? 'hoja' then nullif(p->>'hoja','') else hoja end, hoja_error = case when p ? 'hoja' and nullif(p->>'hoja','') is distinct from hoja then null else hoja_error end,
       envios = coalesce((p->>'envios')::boolean, false), abierto = coalesce((p->>'abierto')::boolean, false), asignar_hasta = (p->>'hasta')::timestamptz where id = v_id;
   else
     if not (case when v_mesa is null then privado.es_royal() else privado.puede('boletas_gestionar', v_mesa) end) then raise exception 'No tienes permiso para crear este evento'; end if;
@@ -751,6 +755,26 @@ language sql security definer set search_path = public as $$
   select privado.bol_meter(p_evento, p_pagos, '[]'::jsonb, 'aviso');
 $$;
 
+-- ---------- lectura del archivo de control (solo servidor) ----------
+create function public.bol_hojas() returns jsonb language sql stable security definer set search_path = public as $$
+  select coalesce(jsonb_agg(jsonb_build_object('id', id, 'hoja', hoja)), '[]') from bol_eventos
+    where hoja is not null and (inicio is null or privado.bol_dia(now()) < privado.bol_dia(inicio) + dias);
+$$;
+-- Nunca borra: si un pago ya cargado cambió de valor o desapareció del archivo, lo deja y avisa para que alguien decida
+create function public.bol_hoja_leida(p_evento text, p_pagos jsonb, p_asistentes jsonb, p_error text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare v jsonb; v_faltan text; v_dist text;
+begin
+  if jsonb_array_length(p_pagos) = 0 then update bol_eventos set hoja_error = coalesce(p_error, 'El archivo llegó vacío.') where id = p_evento; return '{"error":true}'; end if;
+  v := privado.bol_meter(p_evento, p_pagos, p_asistentes, 'archivo');
+  select string_agg(pagador, ', ') into v_faltan from (select pagador from bol_pagos where evento_id = p_evento and fuente = 'archivo'
+    and id not in (select x->>'id' from jsonb_array_elements(p_pagos) x where x->>'id' is not null) order by pagado limit 10) t;
+  select string_agg(x, ', ') into v_dist from jsonb_array_elements_text(v->'distintos') x;
+  update bol_eventos set hoja_en = now(), hoja_error = nullif(concat_ws(' ', p_error, 'Ya no están en el archivo: ' || v_faltan || '.', 'Cambió el valor de: ' || v_dist || '.',
+    case when (v->>'excede')::int > 0 then 'Hay ' || (v->>'excede') || ' cupos de más sobre el total del evento.' end), '') where id = p_evento;
+  return v;
+end $$;
+
 -- ---------- envío individual ----------
 -- Lo que hoy le corresponde recibir a cada persona. Solo eventos con envíos encendidos y que no han terminado.
 create function privado.bol_por_enviar() returns table (clave text, evento_id text, tipo text, canal text, cupo_id uuid, compra_id uuid, destino text)
@@ -815,4 +839,4 @@ grant execute on function public.bol_evento(text), public.bol_pedir(text, text, 
   public.bol_puerta(text), public.bol_ingresar(text, text, timestamptz) to anon, authenticated;
 grant execute on function public.bol_equipo(text), public.bol_mis_eventos(), public.bol_evento_guardar(jsonb), public.bol_emitir(text), public.bol_resolver(uuid, uuid),
   public.bol_vincular(text, text, uuid), public.bol_puerta_guardar(text, text, uuid, boolean), public.bol_comprobante(uuid), public.bol_rechazar(uuid, text), public.bol_invitar(uuid), public.bol_cargar(text, jsonb, jsonb), public.bol_cargar_prerregistro(text, jsonb), public.bol_reintentar(text) to authenticated;
-grant execute on function public.bol_avisos(text, jsonb), public.bol_envios_tomar(text[], text[], integer), public.bol_envios_listo(uuid, text, text, boolean) to service_role;
+grant execute on function public.bol_avisos(text, jsonb), public.bol_hojas(), public.bol_hoja_leida(text, jsonb, jsonb, text), public.bol_envios_tomar(text[], text[], integer), public.bol_envios_listo(uuid, text, text, boolean) to service_role;
