@@ -113,6 +113,10 @@ const srv=async sql=>{await db.exec('begin');try{await db.exec('set local role s
 const s1=await srv(`insert into admins values ('${U.nadie}') returning user_id`);check(!s1.error,'Puede crear administradores',s1.error);
 const s2=await srv(`insert into mesas_miembros(mesa_id,user_id,rol) values ('cali','${U.nadie}','delegado') returning rol`);check(!s2.error,'Puede dar mesas y roles',s2.error);
 const s3=await srv(`select count(*) from mesas_miembros`);check(!s3.error,'Puede listar miembros',s3.error);
+const s4=await srv(`insert into wa_entrantes(wamid,de,tipo) values('ws1','573001112233','texto') on conflict (wamid) do nothing returning wamid`);check(!s4.error&&s4.length===1,'wa-webhook guarda lo que llega (wa_entrantes)',s4.error);
+const s5=await srv(`update wa_entrantes set procesado=now(), nota='ok' where wamid='w1' returning wamid`);check(!s5.error,'wa-webhook marca lo atendido',s5.error);
+const s6=await srv(`insert into wa_envios(msg_id,para) values('ms1','573001112233') returning msg_id`);const s7=await srv(`update wa_envios set estado='enviado' where msg_id='m1' returning msg_id`);check(!s6.error&&!s7.error,'El servidor registra y actualiza envíos (wa_envios)',s6.error||s7.error);
+const s8=await srv(`insert into wa_sesiones(conv,ses) values('ps1','{}') on conflict (conv) do update set ses=excluded.ses returning conv`);const s9=await srv(`select ses from wa_sesiones where conv='p1'`);check(!s8.error&&!s9.error,'El servidor guarda y lee las sesiones del asistente',s8.error||s9.error);
 
 console.log('\n### Con qué entra cada persona');
 const acc=async u=>(await como(u,`select mi_acceso() a`))[0]?.a;
