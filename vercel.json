@@ -28,11 +28,11 @@
           "value": "boletas.leadershipamericas.com"
         }
       ],
-      "destination": "/boletas.html"
+      "destination": "/boletas"
     },
     {
       "source": "/",
-      "destination": "/plataforma.html"
+      "destination": "/plataforma"
     }
   ]
 }
