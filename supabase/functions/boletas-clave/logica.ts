@@ -3,6 +3,8 @@ const E = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.char
 export type Ctx = {
   enlace: (correo: string) => Promise<{ token?: string; nombre?: string; evento?: string }>;
   clave: string; de: string; app: string; fetch: typeof fetch;
+  // Si viene, envía por SMTP (Gmail de Google Workspace) en vez de Resend
+  smtp?: (m: { para: string; asunto: string; html: string; texto: string }) => Promise<void>;
 };
 export function correoClave(x: { nombre?: string; evento?: string }, u: string) {
   return {
@@ -13,10 +15,11 @@ export function correoClave(x: { nombre?: string; evento?: string }, u: string) 
 }
 // Solo hay enlace si esa persona lo acaba de pedir en la página. Nunca dice si el correo tiene cuenta.
 export async function enviar(correo: string, c: Ctx) {
-  if (!c.clave || !c.de) return { omitido: true };
+  if (!(c.smtp || c.clave) || !c.de) return { omitido: true };
   const x = await c.enlace(correo);
   if (!x?.token) return { ok: true };
   const m = correoClave(x, `${c.app}boletas#clave/${x.token}`);
+  if (c.smtp) { await c.smtp({ para: correo, asunto: m.asunto, html: m.html, texto: m.texto }); return { ok: true }; }
   const r = await c.fetch('https://api.resend.com/emails', {
     method: 'POST', headers: { Authorization: 'Bearer ' + c.clave, 'Content-Type': 'application/json' },
     body: JSON.stringify({ from: c.de, to: [correo], subject: m.asunto, html: m.html, text: m.texto }),

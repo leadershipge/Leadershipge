@@ -280,4 +280,6 @@ console.log('\n### Revisión de seguridad (0015)');
  let todos=true;for(let i=0;i<5;i++){const x=await ip('lote'+i+'@ejemplo.co',20);todos=todos&&!!x.token}check(todos,'Una persona o grupo puede apartar muchas entradas (100 desde una conexión)');
  r=await ip('lote9@ejemplo.co',1);check(/muchas entradas apartadas/.test(r.error),'Pero desde la misma conexión no se aparta sin pagar más de 100',r);
 }
+{const {enviar}=await import('../supabase/functions/boletas-clave/logica.ts');const van=[];const r=await enviar('rosa@ejemplo.co',{enlace:async()=>({token:'tg',nombre:'Rosa'}),clave:'',de:'Leadership <info@x.co>',app:'https://ejemplo.co/',fetch:async()=>{throw new Error('no Resend')},smtp:async m=>{van.push(m)}});
+ check(r.ok&&van.length===1&&van[0].para==='rosa@ejemplo.co'&&van[0].html.includes('boletas#clave/tg'),'Con Gmail configurado, el enlace sale por SMTP y no por Resend',van)}
 console.log(`\nRESUMEN boletas: ${ok} PASS · ${mal} FAIL`);process.exit(mal?1:0);
