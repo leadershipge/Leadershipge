@@ -71,6 +71,16 @@ wa-cron (cada minuto, pg_cron) ────┘  recordatorios, semáforo 7 a. m.
 1. **Probar:** en `#admin` → WhatsApp, poner los números de prueba y encender. Escribir «hola» al número de prueba de Meta.
 1. **Piloto:** cargar a las personas de Cali y Pereira con su celular y pasar sus números a la lista.
 
+### Estado al 23 de diciembre de 2026
+
+- Hechos los pasos 1 a 5. La app de Meta se llama **Leadership Asistente**, porque Meta no permite la palabra «WhatsApp» en el nombre. Está en el portafolio **Leader Ship Las Americas** y usa el número de prueba de Meta.
+- El usuario del sistema es `leadership-servidor`. Necesita acceso **total** a la cuenta de WhatsApp y a la **cuenta de mensajes** (la de prueba). Con acceso solo a plantillas, Meta responde «You do not have WhatsApp granular permission for sending messages».
+- Ya están los secretos en Supabase, el webhook verificado y la app suscrita a la cuenta. El cron corre cada minuto y responde `envio_real apagado`.
+- **Plantillas:**
+  - Meta rechaza los cuerpos con «demasiadas variables para su longitud». Por eso nueve textos se alargaron con una frase fija.
+  - `la_verificar_numero` (AUTHENTICATION) solo se puede crear cuando Meta verifique el negocio.
+- **Falta publicar la app.** Mientras no esté publicada, Meta solo entrega al webhook los mensajes de prueba del panel, no los que escriben las personas. Para publicarla se pide la política de privacidad, que está en `/privacidad` (`public/privacidad.html`).
+
 ## Pruebas
 
 - `node pruebas/wa-real.mjs`: 53 pruebas, sin Meta ni red. Cubre firma, idempotencia, interruptor, lista del piloto, sesiones que sobreviven a un reinicio, plantillas y sus botones, respaldo, fotos, estados de entrega, cron, y que cada texto del portal cuadre con su plantilla en 40 días simulados.
@@ -78,6 +88,8 @@ wa-cron (cada minuto, pg_cron) ────┘  recordatorios, semáforo 7 a. m.
 - `node pruebas/admin.js`: pestaña WhatsApp.
 
 ## Pendiente
+
+- **Darse de baja desde el chat.** Hoy no hay una palabra para dejar de recibir mensajes. La política de privacidad dice que se pide al capitán o por correo.
 
 - **Claude Haiku para texto libre.** Hoy entiende por palabras clave (el mismo emparejador del simulador). Para agregar Haiku hace falta `ANTHROPIC_API_KEY` y la decisión de Hernán.
 - **Copia pública de eventos creados por WhatsApp.** Un evento creado desde el chat aparece en la cartelera cuando un miembro abre el portal.
