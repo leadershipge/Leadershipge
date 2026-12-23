@@ -2405,6 +2405,7 @@ body.wa27 .side,body.wa27 .tabbar,body.wa27 .top{display:none!important}
 </style>
 <style id="supabase28">
 /* supabase28 · entrada, cuenta y administración (usa los tokens del portal: oscuro con dorado y tema claro) */
+.sb-capa.sb-solo{background:var(--bg)}
 .sb-capa{position:fixed;inset:0;z-index:300;background:rgba(0,0,0,.62);display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto}
 .sb-caja{position:relative;width:100%;max-width:400px;background:var(--s1);color:var(--t1);border:1px solid var(--b2);border-radius:16px;padding:24px 20px;box-shadow:var(--e2)}
 .sb-x{position:absolute;top:8px;right:8px;width:44px;height:44px;border:0;background:none;color:var(--t2);font-size:26px;cursor:pointer;border-radius:10px}
@@ -2626,6 +2627,7 @@ function render(){
  document.body.classList.toggle('pub',pubV);
  if(!mesa()&&S.mesas.length){mesaId=S.mesas[0].id}
  document.querySelectorAll('[data-v=interno]').forEach(a=>a.style.display=enMesa()?'none':'');document.querySelectorAll('[data-v=yo]').forEach(a=>a.style.display=enMesa()?'':'none');
+ if(gate&&LA.modo==='sin-sesion'&&!LA.ajustes.entrada.demo_sin_sesion){$('#app').innerHTML='';return}
  if(gate){$('#app').innerHTML=renderGate();return}
  document.querySelectorAll('#nav a,#tabbar a').forEach(a=>a.classList.toggle('on',a.dataset.v===v||(v==='evento')&&a.dataset.v==='mesa'));
  const m=mesa();$('#swBtn').classList.toggle('plock',enMesa());$('#swBtn').lastElementChild.style.display=enMesa()?'none':'';$('#swTxt').innerHTML=enMesa()&&m?`<span class="t3 xs" style="display:block">Portal de mesa</span><b>${esc(m.ciudad||m.nombre)}</b>`:m?`<b>${esc(m.ciudad||m.nombre)}</b> <span class="t3 sm">· Tipo ${esc(m.tipo)}</span>`:'<b>Elegir mesa</b>';
@@ -8146,7 +8148,7 @@ function aplicarAcceso28(a){
  if(m.comite){S.com23=m.comite;ls.set('la-com23',m.comite)}if(m.persona_id)ls.set('la-yo-'+m.mesa_id,m.persona_id)}
 
 // ----- Pantallas de entrada y cuenta -----
-const rutaPublica28=()=>{const h=(location.hash||'').slice(1).split('/')[0];return h==='cartelera'||PUB23.includes(h)};
+const rutaPublica28=()=>{const h=(location.hash||'').slice(1).split('/')[0]||(location.hostname.startsWith('boletas.')?'cartelera':'');return h==='cartelera'||PUB23.includes(h)};
 function capa28(id,html,cerrable){let d=document.getElementById(id);if(d)d.remove();d=document.createElement('div');d.id=id;d.className='sb-capa';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');
  d.innerHTML=`<div class="sb-caja">${cerrable?'<button type="button" class="sb-x" data-sb="cerrar" aria-label="Cerrar">×</button>':''}<div class="sb-marca"><img class="logo" alt="" src="data:image/jpeg;base64,LOGO_B64"><span>LEADERSHIP<br><em>LAS AMÉRICAS</em></span></div>${html}</div>`;
  document.body.appendChild(d);d.addEventListener('click',ev=>{if(ev.target.closest('[data-sb=cerrar]')){d.remove();if(location.hash==='#entrar')history.replaceState(null,'',location.pathname+location.search)}});return d}
@@ -8155,17 +8157,19 @@ function entrar28(sb,obligatoria){
  if(!met.length)met.push(['clave','Correo y clave']);
  const tabs=met.length>1?`<div class="sb-tabs" role="tablist">${met.map(([k,n],i)=>`<button type="button" role="tab" class="sb-tab" aria-selected="${i===0}" data-sbt="${k}">${n}</button>`).join('')}</div>`:'';
  const campo=(id,l,t,extra)=>`<label class="sb-l" for="${id}">${l}</label><input id="${id}" class="sb-in" type="${t}" ${extra||''}>`;
- const f={clave:`<form data-sbf="clave" class="sb-f">${campo('sbCor','Correo','email','required autocomplete="email"')}${campo('sbCla','Clave','password','required autocomplete="current-password" minlength="6"')}<button class="btn pri sb-b">Entrar</button><button type="button" class="sb-link" data-sb="olvide">Olvidé mi clave</button></form>`,
+ const f={clave:`<form data-sbf="clave" class="sb-f">${campo('sbCor','Correo','email','required autocomplete="email"')}${campo('sbCla','Contraseña','password','required autocomplete="current-password" minlength="6"')}<button class="btn pri sb-b">Entrar</button><button type="button" class="sb-link" data-sb="olvide">Olvidé mi contraseña</button></form>`,
   wa:`<form data-sbf="wa" class="sb-f">${campo('sbTel','Tu WhatsApp','tel','required autocomplete="tel" inputmode="tel" placeholder="300 000 0000"')}<div class="sb-cod" hidden>${campo('sbCod','Código que te llegó','text','inputmode="numeric" autocomplete="one-time-code" maxlength="10"')}</div><button class="btn pri sb-b">Enviarme el código</button></form>`,
   enlace:`<form data-sbf="enlace" class="sb-f">${campo('sbCorE','Correo','email','required autocomplete="email"')}<button class="btn pri sb-b">Enviarme el enlace</button></form>`};
- const d=capa28('sbEntrar',`<h2 class="sb-h">Entrar</h2><p class="sb-p">Usa los datos que te dio la administración de Leadership.</p>${tabs}${met.map(([k],i)=>`<div data-sbp="${k}" ${i?'hidden':''}>${f[k]}</div>`).join('')}<p class="sb-msg" role="status" aria-live="polite"></p>${obligatoria?'':'<p class="sb-p sb-xs">Sin entrar puedes ver la plataforma con datos de ejemplo.</p>'}`,!obligatoria);
+ const d=capa28('sbEntrar',`<h2 class="sb-h">Entra a Leadership</h2><p class="sb-p">Entra con tu correo y tu contraseña.</p>${tabs}${met.map(([k],i)=>`<div data-sbp="${k}" ${i?'hidden':''}>${f[k]}</div>`).join('')}<p class="sb-msg" role="status" aria-live="polite"></p><p class="sb-p sb-xs">¿No tienes cuenta? <button type="button" class="sb-link" data-sb="registro">Registrarme</button></p>${obligatoria?'':'<p class="sb-p sb-xs">Sin entrar puedes ver la plataforma con datos de ejemplo.</p>'}`,!obligatoria);
+ if(obligatoria)d.classList.add('sb-solo');
  const msg=t=>{d.querySelector('.sb-msg').textContent=t};
  d.addEventListener('click',async ev=>{const t=ev.target.closest('[data-sbt]');if(t){d.querySelectorAll('[data-sbt]').forEach(b=>b.setAttribute('aria-selected',b===t));d.querySelectorAll('[data-sbp]').forEach(p=>p.hidden=p.dataset.sbp!==t.dataset.sbt);msg('');return}
-  if(ev.target.closest('[data-sb=olvide]')){const c=d.querySelector('#sbCor').value.trim();if(!c){msg('Escribe tu correo y vuelve a tocar «Olvidé mi clave».');return}
-   const {error}=await sb.auth.resetPasswordForEmail(c,{redirectTo:location.origin+location.pathname});msg(error?'No pudimos enviar el correo. Intenta en un momento.':'Si ese correo está registrado, te llegó un enlace para poner una clave nueva.')}});
+  if(ev.target.closest('[data-sb=registro]')){msg('El registro es por invitación. Pídele el link de registro a tu capitán por WhatsApp: con ese link te registras en un minuto.');return}
+  if(ev.target.closest('[data-sb=olvide]')){const c=d.querySelector('#sbCor').value.trim();if(!c){msg('Escribe tu correo y vuelve a tocar «Olvidé mi contraseña».');return}
+   const {error}=await sb.auth.resetPasswordForEmail(c,{redirectTo:location.origin+location.pathname});msg(error?'No pudimos enviar el correo. Intenta en un momento.':'Si ese correo está registrado, te llegó un enlace para poner una contraseña nueva.')}});
  d.addEventListener('submit',async ev=>{ev.preventDefault();const fm=ev.target;const b=fm.querySelector('.sb-b');const txt=b.textContent;b.disabled=true;b.textContent='Un momento…';msg('');
   try{const k=fm.dataset.sbf;
-   if(k==='clave'){const {error}=await sb.auth.signInWithPassword({email:fm.querySelector('#sbCor').value.trim(),password:fm.querySelector('#sbCla').value});if(error)msg(/invalid/i.test(error.message)?'Correo o clave incorrectos.':'No pudimos entrar. Intenta de nuevo.');else msg('Entrando…')}
+   if(k==='clave'){const {error}=await sb.auth.signInWithPassword({email:fm.querySelector('#sbCor').value.trim(),password:fm.querySelector('#sbCla').value});if(error)msg(/invalid/i.test(error.message)?'Correo o contraseña incorrectos.':'No pudimos entrar. Intenta de nuevo.');else msg('Entrando…')}
    if(k==='enlace'){const {error}=await sb.auth.signInWithOtp({email:fm.querySelector('#sbCorE').value.trim(),options:{emailRedirectTo:location.origin+location.pathname,shouldCreateUser:false}});msg(error?'No pudimos enviar el enlace. Revisa el correo o pídele acceso a tu capitán.':'Listo. Abre el enlace que te llegó al correo desde este mismo celular.')}
    if(k==='wa'){const tel=fm.querySelector('#sbTel').value.replace(/[^\d+]/g,'');const phone=tel.startsWith('+')?tel:(/^3\d{9}$/.test(tel)?'+57'+tel:'+'+tel);const cod=fm.querySelector('.sb-cod');
     if(cod.hidden){const {error}=await sb.auth.signInWithOtp({phone,options:{shouldCreateUser:false,channel:'sms'}});if(error){msg('No pudimos enviar el código. Revisa el número o entra con tu correo.')}else{cod.hidden=false;b.textContent='Entrar';fm.querySelector('#sbCod').focus();msg('Te enviamos un código por WhatsApp.');b.disabled=false;return}}

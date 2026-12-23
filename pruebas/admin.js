@@ -31,7 +31,7 @@ check(await vis('#sbEntrar #sbCor')&&!(await ev(`!!document.querySelector('#sbEn
 check(await ev(`!!document.querySelector('#sbEntrar .sb-x')`),'Con ejemplos permitidos se puede cerrar');
 await shot('a_entrar');
 await p.fill('#sbCor','laura@x.co');await p.fill('#sbCla','malaclave');await p.click('#sbEntrar [data-sbf=clave] .sb-b');await W(150);
-check((await T.txt('#sbEntrar .sb-msg'))==='Correo o clave incorrectos.','Clave mala: «Correo o clave incorrectos.»',await T.txt('#sbEntrar .sb-msg'));
+check((await T.txt('#sbEntrar .sb-msg'))==='Correo o contraseña incorrectos.','Contraseña mala: «Correo o contraseña incorrectos.»',await T.txt('#sbEntrar .sb-msg'));
 await p.fill('#sbCla','BuenaClave1');await p.click('#sbEntrar [data-sbf=clave] .sb-b');await W(150);
 check(await ev(`FS.auth.calls.some(([k,a])=>k==='clave'&&a.email==='laura@x.co'&&a.password==='BuenaClave1')`),'Entra con correo y clave');
 await p.fill('#sbCor','');await p.click('#sbEntrar [data-sb=olvide]');await W(100);
@@ -41,6 +41,9 @@ check(await ev(`FS.auth.calls.some(([k,c])=>k==='reset'&&c==='laura@x.co')`)&&/t
 await ev(`LA.ajustes.entrada={correo_clave:true,correo_enlace:true,whatsapp:true,demo_sin_sesion:false};entrar28(FS,true)`);await W(100);
 check((await ev(`document.querySelectorAll('#sbEntrar [data-sbt]').length`))===3,'Con las 3 formas activas, la persona escoge entre 3 pestañas');
 check(!(await ev(`!!document.querySelector('#sbEntrar .sb-x')`)),'Si no se permiten ejemplos, la entrada no se puede cerrar');
+check(await ev(`document.getElementById('sbEntrar').classList.contains('sb-solo')`),'Entrada obligatoria: fondo sólido, no se ven portales ni ejemplos detrás');
+await p.click('#sbEntrar [data-sb=registro]');await W(80);
+check(/por invitación/.test(await T.txt('#sbEntrar .sb-msg')),'«Registrarme» explica que el registro es por invitación del capitán');
 await p.click('[data-sbt=wa]');await W(80);
 check(await vis('#sbTel')&&!(await vis('#sbCor')),'Pestaña WhatsApp muestra el celular');
 await shot('a_entrar_wa');
