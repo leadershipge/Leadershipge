@@ -19,7 +19,7 @@ const eq=await abrir('equipo',S.U.royal,1100);await toca(eq,'Evento',1);await eq
 const QP='00020101021126350014CO.COM.RBM.LLA0413@leadershipge6304ABCD';await S.db.query('update public.bol_eventos set qr_pago=$1',[QP]);
 console.log('\n### Comprar, subir comprobante, poner nombres y volver');
 p=await abrir('elite-2027');await ancho(p,'inicio');await cap(p,'1-inicio');
-await toca(p,'Quiero comprar');await toca(p,'Agregar una entrada');check(/120\.000/.test(await txt(p)),'Calcula el total');await ancho(p,'cantidad');await cap(p,'1b-cantidad');await toca(p,'Continuar');await p.fill('#cn','Luisa Prado');await p.fill('#ct','300 555 0140');await p.fill('#ck','luisa-123');await cap(p,'1c-datos');await toca(p,'Seguir al pago');
+await toca(p,'Quiero comprar');await toca(p,'Agregar una entrada');check(/120\.000/.test(await txt(p)),'Calcula el total');await ancho(p,'cantidad');await cap(p,'1b-cantidad');await toca(p,'Continuar');await p.fill('#cn','Luisa Prado');await p.fill('#ct','300 555 0140');await p.fill('#ck','luisa-123');await p.fill('#cc','Pereira');check(!await p.isChecked('#cp'),'Mostrar el nombre es decisión de quien compra');await p.check('#cp');await cap(p,'1c-datos');await toca(p,'Seguir al pago');
 check(await p.getAttribute('#qp','data-qr')===QP,'Pinta el QR de pago del banco');let t=await txt(p);check(/@leadershipge/.test(t)&&/120\.000/.test(t),'Muestra la llave y el valor',t);await ancho(p,'pago');await cap(p,'2-pago');
 await p.setInputFiles('#sf',{name:'c.jpg',mimeType:'image/jpeg',buffer:JPG});await toca(p,'Subir comprobante');await p.waitForTimeout(300);t=await txt(p);check(/confirmando tu pago/i.test(t)&&/Cupo 2/.test(t),'Sube la foto y ya puede poner nombres',t);
 await toca(p,'Escribir los datos');await llena(p,'f','Luisa Prado','1.000.001');await cap(p,'3-datos');await toca(p,'Guardar');check(/1 de 2 con datos/.test(await txt(p)),'Pone sus datos');
@@ -50,4 +50,5 @@ await d.evaluate(()=>{window.__sinRed=0});await d.waitForTimeout(20500);check(!/
 check((await S.rpc(S.U.royal,'bol_equipo',{p_evento:'elite-2027'})).compras.flatMap(c=>c.cupos).filter(k=>k.ingreso).length===2,'Los dos ingresos quedaron guardados');
 const n=await abrir('equipo');check(/Entra con tu usuario/.test(await txt(n)),'Sin sesión no se ve la administración');
 check(!errs.length,'Sin errores en la página',errs.join(' | '));
+{const q=await abrir('elite-2027');const t=await q.locator('#com').innerText().catch(()=>'');check(/Luisa, de Pereira, acaba de asegurar 2 entradas/.test(t),'La portada muestra la compra real con nombre y ciudad',t);check(!/quedan|agotando/i.test(await txt(q)),'No dice que se agota si no es verdad');await ancho(q,'avisos');await cap(q,'1e-avisos')}
 await b.close();S.cerrar();console.log(`\nRESUMEN boletas-pagina: ${ok} PASS · ${mal} FAIL`);process.exit(mal?1:0);

@@ -185,4 +185,14 @@ r=await entra(D,Buffer.from(await crypto.subtle.digest('SHA-256',new TextEncoder
 const pu=(await rpc(U.royal,'bol_equipo',{p_evento:E})).puertas[0];await rpc(U.royal,'bol_puerta_guardar',{p_evento:E,p_nombre:null,p_id:pu.id,p_activa:false});
 r=await rpc(null,'bol_puerta',{p_token:D});check(r.no_existe&&(await entra(D,h)).error,'Una puerta apagada deja de servir',r);
 {const e=await rpc(null,'bol_evento',{p_evento:'elite-2027'});check(e.nombre&&!('cupos' in e)&&!/quedan|dispon|vendid|ocupad/i.test(Object.keys(e).join()),'La página pública no recibe cuántos cupos hay ni cuántos quedan',e)}
+{ // avisos de demanda: solo compras reales, nombre solo con permiso
+const D='demanda-26',ev=x=>rpc(U.royal,'bol_evento_guardar',{p:{id:D,nombre:'Evento con demanda',precio:60000,cupos:10,llave:'@x',venta:true,abierto:true,...x}});await ev();const ve=()=>rpc(null,'bol_evento',{p_evento:D});
+const pide=(n,t,q,x)=>rpc(null,'bol_pedir',{p_evento:D,p_nombre:n,p_celular:t,p_clave:'clave-'+t.slice(-3),p_cantidad:q,...x}),paga=(id,n,m,h)=>rpc(U.royal,'bol_cargar',{p_evento:D,p_pagos:[{id,pagador:n,grupo:n,monto:m,fecha:new Date(Date.now()-5*36e5-h*36e5).toISOString().slice(0,16).replace('T',' ')}],p_asistentes:[]});
+let e=await ve();check(e.recientes.length===0&&e.demanda===null,'Sin compras no muestra avisos ni dice que se agota',e);
+let r=await pide('Andrea Salazar','3005550171',2,{p_ciudad:'<b>x</b>'});check(/ciudad/.test(r.error),'La ciudad solo lleva letras',r);
+await pide('Andrea Salazar','3005550171',2,{p_ciudad:'Pereira',p_publica:true});e=await ve();check(e.recientes.length===0,'Un pedido sin pagar no sale como compra',e.recientes);
+await paga('dd000001','ANDREA SALAZAR',120000,0);e=await ve();check(e.recientes.length===1&&e.recientes[0].nombre==='Andrea'&&e.recientes[0].ciudad==='Pereira'&&e.recientes[0].n===2&&e.recientes[0].min<5,'Con el pago confirmado sale primer nombre, ciudad y cantidad',e.recientes);
+await pide('Berta Ruiz','3005550172',5,{p_ciudad:'Cali'});await paga('dd000002','BERTA RUIZ',300000,0);e=await ve();const b=e.recientes.find(x=>x.ciudad==='Cali');check(b&&b.nombre===null&&!/berta|ruiz|salazar/i.test(JSON.stringify(e)),'Sin permiso no sale el nombre, y nunca el apellido',e.recientes);
+check(e.demanda==='agotando','Con el 70 % vendido dice que se está agotando',e.demanda);await paga('dd000003','CARLOS VIEJO',120000,96);e=await ve();check(e.demanda==='pocos'&&e.recientes.length===2,'Con el 90 % dice que quedan pocos, y lo de hace 4 días ya no sale',e);
+await ev({avisos:false});e=await ve();check(e.demanda===null&&e.recientes.length===0,'El equipo puede apagar los avisos',e)}
 console.log(`\nRESUMEN boletas: ${ok} PASS · ${mal} FAIL`);process.exit(mal?1:0);

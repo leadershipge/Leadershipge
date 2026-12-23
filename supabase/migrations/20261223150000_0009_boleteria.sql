@@ -32,6 +32,7 @@ create table public.bol_eventos (
   hoja          text check (hoja ~ '^[A-Za-z0-9_-]{20,100}$'), -- archivo de control de Google: se lee, nunca se escribe
   hoja_en       timestamptz, hoja_error text,  -- última lectura buena y qué hay que revisar
   envios        boolean not null default false, -- mandar solas las entradas por WhatsApp y correo
+  avisos        boolean not null default true, -- mostrar en la portada las compras recientes y si se está agotando
   emitida       timestamptz                    -- cuándo se autorizó emitir los QR
 );
 create table public.bol_compras (
@@ -45,6 +46,7 @@ create table public.bol_compras (
   ref        text unique,                -- solo pedidos de la página: código que ve el comprador
   estado     text not null default 'pagada' check (estado in ('pendiente','pagada')),
   cantidad   integer, total integer,
+  ciudad     text, publica boolean not null default false, -- si autorizó mostrar su primer nombre y su ciudad en la portada
   comprobante text, comprobante_en timestamptz, rechazo text,   -- foto que sube el comprador; se borra al confirmar el pago
   creado     timestamptz not null default now(),
   unique (evento_id, grupo)
@@ -539,7 +541,7 @@ begin
   return '{"ok":true}';
 end $$;
 
--- Crea o cambia un evento. p: id, nombre, precio, cupos, mesa, lugar, inicio, dias, llave, qr_pago, venta, abierto, envios, hoja, hasta
+-- Crea o cambia un evento. p: id, nombre, precio, cupos, mesa, lugar, inicio, dias, llave, qr_pago, venta, abierto, envios, avisos, hoja, hasta
 -- qr_pago solo se cambia si viene, y tiene que ser de la misma llave: así nadie deja un QR que paga a otra cuenta por error
 create function public.bol_evento_guardar(p jsonb) returns jsonb
 language plpgsql security definer set search_path = public as $$
@@ -561,7 +563,7 @@ begin
       inicio = (p->>'inicio')::timestamptz, dias = coalesce((p->>'dias')::int, 1), llave_breb = nullif(btrim(p->>'llave'),''),
       qr_pago = case when coalesce(p->>'qr_pago','') <> '' then p->>'qr_pago' when lower(llave_breb) = lower(btrim(p->>'llave')) then qr_pago end, venta = coalesce((p->>'venta')::boolean, false),
       hoja = case when p ? 'hoja' then nullif(p->>'hoja','') else hoja end, hoja_error = case when p ? 'hoja' and nullif(p->>'hoja','') is distinct from hoja then null else hoja_error end,
-      envios = coalesce((p->>'envios')::boolean, false), abierto = coalesce((p->>'abierto')::boolean, false), asignar_hasta = (p->>'hasta')::timestamptz where id = v_id;
+      avisos = coalesce((p->>'avisos')::boolean, avisos), envios = coalesce((p->>'envios')::boolean, false), abierto = coalesce((p->>'abierto')::boolean, false), asignar_hasta = (p->>'hasta')::timestamptz where id = v_id;
   else
     if not (case when v_mesa is null then privado.es_royal() else privado.puede('boletas_gestionar', v_mesa) end) then raise exception 'No tienes permiso para crear este evento'; end if;
     insert into bol_eventos (id, nombre, precio, cupos, mesa_id, lugar, inicio, dias, llave_breb, qr_pago, venta, abierto, asignar_hasta)
@@ -587,12 +589,26 @@ begin
 end $$;
 
 -- ---------- venta en la página ----------
+-- Compras confirmadas de los últimos 3 días. Siempre reales; el nombre solo sale si la persona lo autorizó.
+create function privado.bol_recientes(ev text) returns jsonb language sql stable security definer set search_path = public as $$
+  select coalesce(jsonb_agg(jsonb_build_object('nombre', nombre, 'ciudad', ciudad, 'n', n, 'min', min) order by min), '[]') from (
+    select case when c.publica then initcap(split_part(btrim(c.titular), ' ', 1)) end as nombre,
+      coalesce(c.ciudad, (select k.ciudad from bol_cupos k where k.compra_id = c.id and k.ciudad ~ '^[[:alpha:] .]{3,40}$' order by k.n limit 1)) as ciudad,
+      (select count(*) from bol_cupos k where k.compra_id = c.id) as n, greatest(0, extract(epoch from now() - g.cuando)::int / 60) as min
+    from bol_compras c join (select compra_id, max(pagado) as cuando from bol_pagos where evento_id = ev group by 1) g on g.compra_id = c.id
+    where c.evento_id = ev and c.estado = 'pagada' and g.cuando between now() - interval '3 days' and now() + interval '1 hour'
+      and exists (select 1 from bol_cupos k where k.compra_id = c.id)
+    order by g.cuando desc limit 12) t;
+$$;
 create function public.bol_evento(p_evento text) returns jsonb language sql stable security definer set search_path = public as $$
   select coalesce((select jsonb_build_object('id', id, 'nombre', nombre, 'precio', precio, 'lugar', lugar, 'inicio', inicio, 'dias', dias, 'arte', arte, 'abierto', privado.bol_abierto(id),
-    'venta', venta and (inicio is null or now() < inicio), 'agotado', privado.bol_ocupados(id) >= cupos) from bol_eventos where id = p_evento), '{"no_existe":true}');
+    'venta', venta and (inicio is null or now() < inicio), 'agotado', privado.bol_ocupados(id) >= cupos,
+    -- El público no recibe cifras: solo si de verdad se está agotando (70 %) o quedan pocos (90 %)
+    'demanda', case when avisos then case when privado.bol_ocupados(id) >= cupos * 0.9 then 'pocos' when privado.bol_ocupados(id) >= cupos * 0.7 then 'agotando' end end,
+    'recientes', case when avisos then privado.bol_recientes(id) else '[]' end) from bol_eventos where id = p_evento), '{"no_existe":true}');
 $$;
 -- p_nombre: quien hace la transferencia, como sale en su banco. Así el pago se une solo al pedido.
-create function public.bol_pedir(p_evento text, p_nombre text, p_celular text, p_clave text, p_cantidad integer, p_correo text default null) returns jsonb
+create function public.bol_pedir(p_evento text, p_nombre text, p_celular text, p_clave text, p_cantidad integer, p_correo text default null, p_ciudad text default null, p_publica boolean default false) returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare ev bol_eventos; v_cel text := privado.bol_celular(p_celular); v_tok text; v_ref text; v_o text := privado.bol_origen(); e text; v_id uuid;
 begin
@@ -601,6 +617,7 @@ begin
   if length(p_nombre) > 100 or cardinality(string_to_array(privado.bol_norm(p_nombre), ' ')) < 2 then return '{"error":"Escribe nombre y apellido de quien va a pagar."}'; end if;
   if v_cel is null then return '{"error":"Revisa el celular. Si no es de Colombia, escríbelo con el indicativo del país."}'; end if;
   if btrim(coalesce(p_correo,'')) <> '' and privado.bol_correo(p_correo) is null then return '{"error":"Revisa el correo."}'; end if;
+  if btrim(coalesce(p_ciudad,'')) <> '' and btrim(p_ciudad) !~ '^[[:alpha:] .]{3,40}$' then return '{"error":"Revisa la ciudad."}'; end if;
   if coalesce(p_cantidad, 0) not between 1 and 20 then return '{"error":"Puedes pedir entre 1 y 20 entradas."}'; end if;
   e := privado.bol_revisa_clave(v_cel, p_clave);
   if e is not null then return jsonb_build_object('error', e); end if;
@@ -610,8 +627,8 @@ begin
   if privado.bol_ocupados(ev.id) + p_cantidad > ev.cupos then return '{"error":"No quedan suficientes cupos."}'; end if;
   v_ref := upper(substr(privado.bol_token(), 1, 8));
   insert into bol_intentos (origen, nombre) values (v_o, 'PEDIDO');
-  insert into bol_compras (evento_id, grupo, titular, celular, reclamada, ref, estado, cantidad, total)
-    values (ev.id, 'PEDIDO ' || v_ref, btrim(p_nombre), v_cel, now(), v_ref, 'pendiente', p_cantidad, p_cantidad * ev.precio) returning id into v_id;
+  insert into bol_compras (evento_id, grupo, titular, celular, reclamada, ref, estado, cantidad, total, ciudad, publica)
+    values (ev.id, 'PEDIDO ' || v_ref, btrim(p_nombre), v_cel, now(), v_ref, 'pendiente', p_cantidad, p_cantidad * ev.precio, nullif(btrim(p_ciudad),''), coalesce(p_publica, false)) returning id into v_id;
   v_tok := privado.bol_abrir_sesion(v_cel, p_clave, p_correo);
   return jsonb_build_object('sesion', v_tok, 'token', v_tok || '.' || v_id);
 end $$;
@@ -833,7 +850,7 @@ do $$ declare f regprocedure; begin
     execute format('revoke execute on function %s from public, anon, authenticated', f);
   end loop;
 end $$;
-grant execute on function public.bol_evento(text), public.bol_pedir(text, text, text, text, integer, text), public.bol_reclamar(text, text, integer, timestamp, text, text, text, text),
+grant execute on function public.bol_evento(text), public.bol_pedir(text, text, text, text, integer, text, text, boolean), public.bol_reclamar(text, text, integer, timestamp, text, text, text, text),
   public.bol_entrar(text, text), public.bol_salir(text), public.bol_mis_compras(text), public.bol_invitacion(text), public.bol_crear_cuenta(text, text, text, text), public.bol_subir_comprobante(text, text),
   public.bol_compra(text), public.bol_cupo_accion(text, integer, text, jsonb), public.bol_cupo(text), public.bol_llenar(text, jsonb),
   public.bol_puerta(text), public.bol_ingresar(text, text, timestamptz) to anon, authenticated;
