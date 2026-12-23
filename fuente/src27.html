@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es" class="cargando">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -2448,9 +2448,18 @@ html.sb-fija,html.sb-fija body{overflow:hidden}
 .sb-clv{font:600 24px/1.2 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.06em;margin:8px 0;word-break:break-all;color:var(--t1)}
 .sb-err{border:1px solid var(--bad);color:var(--bad);border-radius:10px;padding:10px 12px;margin-bottom:12px;font-size:14px}
 .sb-adm .btn,.sb-capa .btn{height:44px;min-height:44px}
+/* arranque: mientras llegan los datos no se ve el armazón (menú, textos sueltos); luego la página entra de una sola vez */
+html.cargando .side,html.cargando .top,html.cargando .tabbar,html.cargando #app{visibility:hidden}
+#arranque{display:none}
+html.cargando #arranque{display:grid;position:fixed;inset:0;place-items:center;z-index:50;pointer-events:none}
+#arranque i{width:26px;height:26px;border-radius:50%;border:2px solid var(--b2);border-top-color:var(--g5);opacity:0;animation:la-gira .8s linear infinite,la-aparece .2s .5s forwards}
+html.listo #app{animation:la-entra .22s ease-out}
+@keyframes la-gira{to{transform:rotate(360deg)}}@keyframes la-aparece{to{opacity:1}}@keyframes la-entra{from{opacity:0}to{opacity:1}}
+@media (prefers-reduced-motion:reduce){#arranque i{animation:la-aparece .2s .5s forwards}html.listo #app{animation:none}}
 </style>
 </head>
 <body>
+<div id="arranque" role="status" aria-label="Cargando la plataforma"><i></i></div>
 <aside class="side" id="side">
 <a class="brand" href="#interno" aria-label="Inicio"><img class="logo" alt="" src="data:image/jpeg;base64,LOGO_B64"><b>LEADERSHIP<br><span style="color:var(--g5)">LAS AMÉRICAS</span></b></a>
 <button class="sw" id="swBtn" aria-haspopup="true" aria-expanded="false"><span id="swTxt"><b>Elegir mesa</b></span><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg></button>
@@ -8330,16 +8339,17 @@ addEventListener('hashchange',admRender28);
 // ===== fin módulo de administración =====
 addEventListener('hashchange',render);
 genDemo();demoOradores();demoFicha();demoLugares();demoMalla();demoFlyers();vsArranque();mix();render();
+const arranqueListo=()=>{const h=document.documentElement;if(h.classList.contains('cargando')){h.classList.remove('cargando');h.classList.add('listo')}};
 (async()=>{
- const timer=setTimeout(()=>{if(!S.loaded){S.err='La plataforma no pudo conectarse a sus datos. Recarga la página o vuelve a entrar.';render()}},12000);
+ const timer=setTimeout(()=>{if(!S.loaded){S.err='La plataforma no pudo conectarse a sus datos. Recarga la página o vuelve a entrar.';render();arranqueListo()}},12000);
  let db=null;try{db=await laDb()}catch(e){console.error(e)}if(!db)try{db=await claude.use('db')}catch(e){}
- if(!db){clearTimeout(timer);S.loaded=true;render();if(S.portal&&!(enMesa()&&isDemo(S.portal)))toast('Inicia sesión para usar la plataforma.');return} // simple22 · portales23
+ if(!db){clearTimeout(timer);S.loaded=true;render();arranqueListo();if(S.portal&&!(enMesa()&&isDemo(S.portal)))toast('Inicia sesión para usar la plataforma.');return} // simple22 · portales23
  S.db=db;const got=new Set();
  for(const col of COLS){
-  db.collection(col).onSnapshot(snap=>{S.R[col]=docs(snap);mix();got.add(col);if(got.size===COLS.length){S.loaded=true;S.err=null;clearTimeout(timer)}
+  db.collection(col).onSnapshot(snap=>{S.R[col]=docs(snap);mix();got.add(col);if(got.size===COLS.length){S.loaded=true;S.err=null;clearTimeout(timer);arranqueListo()}
    if(!snap.metadata?.fromCache&&got.has('eventos')&&got.has('tareas'))for(const e of S.eventos)if(e.tareasCreadas===false&&aprobadoEv(e)&&!S.pend?.[e.id]&&!S.tareas.some(t=>t.eventoId===e.id)){(S.pend=S.pend||{})[e.id]=1;crearTareas(e).catch(()=>{})}
    const ae=document.activeElement;if(ae&&ae.id==='q'&&view()==='evento'&&S.evTab==='entradas'){const e=evento();const box=$('#regs');if(e&&box)box.innerHTML=regRows(S.registros.filter(r=>r.eventoId===e.id));return}
-   if($('#dlg').open)return;render()},err=>{S.err='No se pudieron leer los datos.';render()});
+   if($('#dlg').open)return;render()},err=>{S.err='No se pudieron leer los datos.';render();arranqueListo()});
  }
 })();
 }
