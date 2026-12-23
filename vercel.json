@@ -32,16 +32,6 @@
     },
     {
       "source": "/",
-      "has": [
-        {
-          "type": "query",
-          "key": "probar_boletas"
-        }
-      ],
-      "destination": "/boletas"
-    },
-    {
-      "source": "/",
       "destination": "/plataforma"
     }
   ]

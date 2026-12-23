@@ -6,3 +6,4 @@ node_modules/
 pruebas/.salida/
 *.log
 .DS_Store
+.vercel
