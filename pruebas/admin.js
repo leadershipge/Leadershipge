@@ -209,6 +209,23 @@ check(await ev(`document.getElementById('sbAdmin').scrollWidth<=innerWidth+1`),'
 await go('');await W(150);
 check(!(await ev(`!!document.getElementById('sbAdmin')`)),'Al salir de #admin se cierra el módulo');
 
+step("Con sesión: sin restos del prototipo (rediseño fase 1)");
+await ev(`S.demo=true;mix();LA.modo="miembro";LA.sb=FS;LA.acceso={admin:false,miembros:[{mesa_id:"demo-cal",rol:"capitan_mesa",persona_id:(S.personas.find(x=>x.mesaId==="demo-cal")||{}).id}]};S.portal="";aplicarAcceso28(LA.acceso)`);await go("yo");await W(200);
+await ev(`A.mas()`);await W(200);
+{const mas=await ev(`document.getElementById("mas")?.innerHTML||""`);
+check(!/demoSim|data-a="demo"|salirPortal|noSoyYo|p23mfoot/.test(mas),"«Más» sin demostración, ejemplos ni cambiar de portal");
+check(/data-a="clave29"/.test(mas)&&/data-a="salir29"/.test(mas),"«Más» tiene Cambiar contraseña y Salir");
+check(!/href="#admin"/.test(mas),"Sin «Administración» para quien no es admin")}
+await ev(`cerrarMas18()`);await p.setViewportSize({width:1280,height:800});await go("yo");await W(200);
+{const sf=await T.txt("#sfoot29");check(/Cambiar contraseña/.test(sf)&&/Salir/.test(sf)&&!/portal|ejemplo/i.test(sf),"Escritorio: el pie del menú dice Cambiar contraseña y Salir",sf)}
+check(!(await ev(`!!document.querySelector("#app [data-a=demoSim],#app .dm21-cta")`)),"Sin botón de demostración en la pantalla");
+await ev(`FS.auth.calls=[]`);await p.click("#sfoot29 [data-a=salir29]");await W(100);
+check(await ev(`FS.auth.calls.some(([k])=>k==="salir")`),"Salir cierra la sesión");
+await ev(`LA.acceso={admin:true,miembros:[]};S.portal="";aplicarAcceso28(LA.acceso)`);await go("interno");await W(250);
+check(/Administración/.test(await T.txt("#sfoot29")),"El admin ve «Administración» en el menú");
+check(!(await ev(`!!document.querySelector("#app [data-a=demoSim],#app .dm21-cta,#app .r25demo")`)),"ROYAL sin «Simular un evento» ni aviso de ejemplos");
+await ev(`LA.modo="sin-sesion"`);await go("");await W(100);
+
 check(errs.length===0,'Sin errores en la consola',errs.join(' | '));
 const R=T.R.filter(r=>!r.note);console.log(`\nRESUMEN admin28: ${R.filter(r=>r.ok).length} PASS · ${R.filter(r=>!r.ok).length} FAIL`);
 await T.b.close();process.exit(R.some(r=>!r.ok)?1:0)})();
