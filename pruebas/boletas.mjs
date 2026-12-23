@@ -172,6 +172,12 @@ r=await entra(D,h);check(r.r==='ok'&&r.nombre==='Carolina Vega','Entra',r);
 r=await entra(D2,h);check(r.r==='usada'&&r.puerta==='Puerta 1','La copia del QR no entra por la otra puerta',r);
 r=await entra(D,'12.345.678');check(r.r==='mal','Probar documentos al azar no sirve en la puerta',r);
 r=await entra(D,'f'.repeat(64));check(r.r==='mal','Un QR inventado no entra',r);
+{ // el QR es de la persona: corregir lo conserva, cambiar el documento lo anula
+ const hu=async s=>Buffer.from(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s))).toString('hex'),lee=async()=>{const k=(await rpc(null,'bol_compra',{p_token:T})).cupos[2];return {k,qr:(await rpc(null,'bol_cupo',{p_enlace:k.enlace})).qr}};
+ const a=await lee();r=await cupo(3,'escribir',dat('Tardía Llegada Gil',''));const c=await lee();check(r.ok&&!r.anulado&&c.qr===a.qr&&c.k.enlace===a.k.enlace&&c.k.nombre==='Tardía Llegada Gil','Corregir el nombre conserva el QR y el enlace',r);
+ r=await cupo(3,'escribir',dat('Otra Persona','66666666'));const n=await lee();check(r.anulado&&n.qr?.length===64&&n.qr!==a.qr&&n.k.enlace!==a.k.enlace,'Otro documento: QR y enlace nuevos',r);
+ r=await entra(D,await hu(a.qr));check(r.r==='mal','El QR de la persona anterior no entra, aunque lo tenga guardado',r);check((await rpc(null,'bol_cupo',{p_enlace:a.k.enlace})).no_existe,'Y su enlace no abre la entrada nueva');
+ await cupo(3,'escribir',dat('Tardía Llegada','55555555'));check(n.k.wa&&(await rpc(null,'bol_compra',{p_token:T})).cupos.every(k=>k.listo||k.wa===null),'El celular para compartir solo llega con los datos completos');}
 {await db.query("update public.bol_eventos set dias=2 where id=$1",[E]);
  r=await entra(D2,h);check(r.r==='usada','Evento de dos días: el mismo día no entra dos veces',r);
  await db.query(`update public.bol_cupos set ingreso=ingreso-interval '1 day', ingresos=(select jsonb_agg(x||jsonb_build_object('dia',((x->>'dia')::date-1))) from jsonb_array_elements(ingresos) x) where evento_id=$1 and ingreso is not null`,[E]);

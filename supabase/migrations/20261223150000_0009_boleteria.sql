@@ -315,13 +315,16 @@ language plpgsql security definer set search_path = public as $$
 declare v_nom text := btrim(regexp_replace(coalesce(d->>'nombre',''), '\s+', ' ', 'g'));
   v_doc text := upper(regexp_replace(coalesce(d->>'documento',''), '[^A-Za-z0-9]', '', 'g'));
   v_cel text := privado.bol_celular(d->>'celular'); v_cor text := privado.bol_correo(d->>'correo');
-  k bol_cupos; v_pagada boolean;
+  k bol_cupos; v_pagada boolean; v_otra boolean;
   v_ciu text := btrim(coalesce(d->>'ciudad','')); v_lin text := btrim(coalesce(d->>'linea',''));
   v_car text := coalesce(d->>'cargo',''); v_mes text := case when d->>'cargo' <> 'No tengo mesa' then nullif(d->>'mesa','') end;
 begin
   select * into k from bol_cupos where id = p_cupo;
   select estado = 'pagada' into v_pagada from bol_compras where id = k.compra_id;
   if v_doc = '' and k.documento is not null then v_doc := k.documento; end if;
+  -- Otro documento es otra persona: nacen QR y enlace nuevos, y los anteriores dejan de servir.
+  -- Corregir nombre, celular o correo conserva el mismo QR.
+  v_otra := k.documento is not null and v_doc <> k.documento;
   if coalesce(d->>'celular','') = '' then v_cel := k.celular; end if;
   if length(v_nom) > 100 or cardinality(string_to_array(privado.bol_norm(v_nom), ' ')) < 2 then return 'Escribe nombre y apellido.'; end if;
   if length(v_doc) not between 5 and 20 then return 'Revisa el número de documento.'; end if;
@@ -340,8 +343,8 @@ begin
   if v_pagada then update bol_cupos q set documento = null, autoriza = null from bol_compras c
     where c.id = q.compra_id and c.estado = 'pendiente' and q.evento_id = k.evento_id and q.documento = v_doc and q.id <> k.id; end if;
   update bol_cupos set nombre = v_nom, documento = v_doc, celular = v_cel, correo = v_cor, ciudad = v_ciu, cargo = v_car, mesa = v_mes, rango = d->>'rango',
-    linea = v_lin, autoriza = now(), cambiado = now(), enlace = coalesce(enlace, privado.bol_token()),
-    qr = coalesce(qr, case when v_pagada and (select emitida from bol_eventos e where e.id = bol_cupos.evento_id) is not null then privado.bol_token() end)
+    linea = v_lin, autoriza = now(), cambiado = now(), enlace = coalesce(case when not v_otra then enlace end, privado.bol_token()),
+    qr = coalesce(case when not v_otra then qr end, case when v_pagada and (select emitida from bol_eventos e where e.id = bol_cupos.evento_id) is not null then privado.bol_token() end)
     where id = p_cupo;
   return null;
 exception when unique_violation then return 'Ese documento ya tiene una entrada para este evento.';
@@ -406,7 +409,8 @@ begin
   select * into ev from bol_eventos where id = c.evento_id;
   return jsonb_build_object('estado', case when c.estado = 'pagada' then 'lista' when c.comprobante is not null then 'verificando' else 'por_pagar' end,
     'titular', c.titular, 'abierto', privado.bol_abierto(c.evento_id), 'evento', jsonb_build_object('nombre', ev.nombre, 'hasta', ev.asignar_hasta, 'envios', ev.envios),
-    'cupos', (select coalesce(jsonb_agg(jsonb_build_object('n', n, 'nombre', nombre, 'ciudad', ciudad, 'cargo', cargo, 'mesa', mesa, 'rango', rango, 'linea', linea, 'doc', right(documento, 4), 'cel', right(celular, 4), 'cor', privado.bol_tapa(correo),
+    'cupos', (select coalesce(jsonb_agg(jsonb_build_object('n', n, 'nombre', nombre, 'ciudad', ciudad, 'cargo', cargo, 'mesa', mesa, 'rango', rango, 'linea', linea, 'doc', right(documento, 4), 'cel', right(celular, 4),
+        'wa', case when documento is not null then celular end, 'qr', qr is not null, 'cor', privado.bol_tapa(correo),
         'enlace', enlace, 'listo', documento is not null, 'ingreso', ingreso is not null) order by n), '[]') from bol_cupos where compra_id = c.id))
     || case when c.estado = 'pendiente' then jsonb_build_object('ref', c.ref, 'cantidad', c.cantidad, 'total', c.total, 'vence', c.creado + interval '48 hours', 'llave', ev.llave_breb, 'qr_pago', ev.qr_pago, 'rechazo', c.rechazo) else '{}' end;
 end $$;
@@ -444,7 +448,8 @@ begin
     return jsonb_build_object('enlace', k.enlace);
   elsif p_accion = 'escribir' then
     e := privado.bol_guardar(k.id, p_datos);
-    return case when e is null then '{"ok":true}'::jsonb else jsonb_build_object('error', e) end;
+    if e is not null then return jsonb_build_object('error', e); end if;
+    return jsonb_build_object('ok', true, 'anulado', k.documento is not null and exists (select 1 from bol_cupos where id = k.id and enlace is distinct from k.enlace));
   end if;
   return '{"error":"Acción no válida."}';
 end $$;
