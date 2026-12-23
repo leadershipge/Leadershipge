@@ -38,7 +38,7 @@ export const enlaceDe = (e: Envio, app: string) => `${app}boletas#${e.tipo === '
 const textos = (e: Envio) => {
   const dias = e.dias > 1 ? 'El mismo QR sirve los ' + e.dias + ' días, una vez cada día.' : 'Sirve una sola vez.';
   if (e.tipo === 'pago') return { asunto: `Tu pago de ${linea(e.evento)} está confirmado`, titulo: 'Tu pago está confirmado', cuerpo: `Tienes ${e.cantidad} ${e.cantidad === 1 ? 'entrada' : 'entradas'} para ${linea(e.evento)}. Entra con tu celular y tu clave para revisar los nombres. Cada persona recibe su propia entrada y puede llegar por su cuenta.`, boton: 'Ver mis entradas' };
-  const cuerpo = `Esta entrada es solo tuya: muéstrala al llegar, no necesitas ir con quien la compró. ${dias} Lleva tu documento y no compartas el QR.`;
+  const cuerpo = `Esta entrada es solo tuya: muéstrala al llegar, no necesitas ir con quien la compró. ${dias} En la puerta te preguntan los últimos 4 números de tu celular. No compartas el QR.`;
   return e.tipo === 'entrada' ? { asunto: `Tu entrada para ${linea(e.evento)}`, titulo: 'Tu entrada está lista', cuerpo, boton: 'Abrir mi entrada' }
     : { asunto: `Mañana: ${linea(e.evento)}. Aquí está tu entrada`, titulo: 'Nos vemos mañana', cuerpo, boton: 'Abrir mi entrada' };
 };
@@ -60,8 +60,8 @@ ${e.qr && e.tipo !== 'pago' ? `<tr><td align="center" style="padding:16px 24px">
 
 // Plantillas que hay que crear en Meta (categoría Utilidad, idioma es_CO). boleta_entrada y boleta_recordatorio llevan encabezado de imagen: el QR.
 export const PLANTILLAS = {
-  entrada: { nombre: 'boleta_entrada', cuerpo: 'Hola {{1}}. Esta es tu entrada para {{2}}: {{3}}, {{4}}. Es solo tuya, muestra este QR al llegar y lleva tu documento.', boton: 'Abrir mi entrada' },
-  recordatorio: { nombre: 'boleta_recordatorio', cuerpo: 'Hola {{1}}. Mañana es {{2}}: {{3}}, {{4}}. Muestra este QR al llegar y lleva tu documento.', boton: 'Abrir mi entrada' },
+  entrada: { nombre: 'boleta_entrada', cuerpo: 'Hola {{1}}. Esta es tu entrada para {{2}}: {{3}}, {{4}}. Es solo tuya, muestra este QR al llegar. Te preguntan los últimos 4 números de tu celular.', boton: 'Abrir mi entrada' },
+  recordatorio: { nombre: 'boleta_recordatorio', cuerpo: 'Hola {{1}}. Mañana es {{2}}: {{3}}, {{4}}. Muestra este QR al llegar. Te preguntan los últimos 4 números de tu celular.', boton: 'Abrir mi entrada' },
   pago: { nombre: 'boleta_pago', cuerpo: 'Hola {{1}}. Confirmamos tu pago para {{2}}. Entradas: {{3}}. Entra con tu celular y tu clave para revisar los nombres.', boton: 'Ver mis entradas' },
 };
 export const variablesWa = (e: Envio) => e.tipo === 'pago' ? [primer(e.nombre), linea(e.evento), String(e.cantidad)] : [primer(e.nombre), linea(e.evento), fechas(e), linea(e.lugar) || 'lugar por anunciar'];

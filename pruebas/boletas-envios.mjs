@@ -30,7 +30,7 @@ await rpc(U.royal,'bol_cargar',{p_evento:E,p_pagos:[{id:'z1',pagador:'LUISA PRAD
 r=await tanda();check(mail().length===1&&wa().length===1&&/confirmado/.test(mail()[0].b.subject)&&wa()[0].b.template.name==='boleta_pago','El comprador recibe la confirmación por los dos canales',salen);
 await rpc(U.royal,'bol_emitir',{p_evento:E});r=await tanda();
 check(mail().length===2&&wa().length===2,'Al autorizar los QR, cada persona recibe su entrada',salen.map(s=>s.b.to));
-const cu=await q('select nombre,qr,enlace from public.bol_cupos where documento is not null order by n');const de=t=>mail().find(s=>s.b.to[0]===t).b;
+const cu=await q('select nombre,qr,enlace from public.bol_cupos where autoriza is not null order by n');const de=t=>mail().find(s=>s.b.to[0]===t).b;
 check(atob(de('mario@ejemplo.co').attachments[0].content)==='PNG'+cu[1].qr&&atob(de('luisa@ejemplo.co').attachments[0].content)==='PNG'+cu[0].qr,'Cada correo lleva el QR de esa persona y no el de otra');
 check(de('mario@ejemplo.co').html.includes('#entrada/'+cu[1].enlace)&&!de('mario@ejemplo.co').html.includes(cu[0].enlace)&&/no necesitas ir con quien/.test(de('mario@ejemplo.co').text),'Lleva solo su enlace y dice que puede llegar por su cuenta');
 let w=wa().find(s=>s.b.to==='573005550141').b.template;check(w.components[0].parameters[0].image.id==='img1'&&w.components[2].parameters[0].text===cu[1].enlace&&w.components[1].parameters[0].text==='Mario','WhatsApp lleva el QR como imagen y el botón a su entrada',w);
