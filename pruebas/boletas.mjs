@@ -61,7 +61,7 @@ r=await rpc(null,'bol_compra',{p_token:TR});check(r.estado==='lista'&&r.cupos.le
 r=await rpc(U.royal,'bol_resolver',{p_reclamo:caso.id,p_compra:null});check(r.error,'Un caso resuelto no se vuelve a resolver',r);
 for(let i=0;i<10;i++)await recl('Sara Gil',80000,'2026-12-01 0'+i+':00','3005550104');
 r=await recl('Sara Gil',80000,'2026-12-19 15:00','3005550104');check(r.revision,'Tras 10 fallos con un nombre, ni el dato correcto entra sin revisión',r);
-await db.exec(`insert into bol_intentos(origen,nombre) select privado.bol_huella('sin-origen'),'X' from generate_series(1,20)`);
+await db.exec(`insert into bol_intentos(origen,nombre) select privado.bol_huella('sin-origen'),'X' from generate_series(1,200)`);
 r=await recl('Pedro Luna',50000,'2026-12-17 12:11','3005550105');check(/demasiados/.test(r.error),'Freno por origen',r);await db.exec('delete from bol_intentos');
 
 console.log('\n### Repartir los cupos');
@@ -202,4 +202,28 @@ await paga('dd000001','ANDREA SALAZAR',120000,0);e=await ve();check(e.recientes.
 await pide('Berta Ruiz','3005550172',5,{p_ciudad:'Cali'});await paga('dd000002','BERTA RUIZ',300000,0);e=await ve();const b=e.recientes.find(x=>x.ciudad==='Cali');check(b&&b.nombre===null&&!/berta|ruiz|salazar/i.test(JSON.stringify(e)),'Sin permiso no sale el nombre, y nunca el apellido',e.recientes);
 check(e.demanda==='agotando','Con el 70 % vendido dice que se está agotando',e.demanda);await paga('dd000003','CARLOS VIEJO',120000,96);e=await ve();check(e.demanda==='pocos'&&e.recientes.length===2,'Con el 90 % dice que quedan pocos, y lo de hace 4 días ya no sale',e);
 await ev({avisos:false});e=await ve();check(e.demanda===null&&e.recientes.length===0,'El equipo puede apagar los avisos',e)}
+{ console.log('\n### Lo que encontró la revisión crítica');
+const D='critica-26',ini=x=>new Date(Date.now()-5*36e5+x*864e5).toISOString().slice(0,10)+'T00:00:00-05:00',ev=x=>rpc(U.royal,'bol_evento_guardar',{p:{id:D,nombre:'Evento de la crítica',precio:60000,cupos:900,llave:'@x',venta:true,abierto:true,inicio:ini(20),...x}});await ev();
+const cl=t=>'clave-'+t.slice(-3),pide=(n,t,q)=>rpc(null,'bol_pedir',{p_evento:D,p_nombre:n,p_celular:t,p_clave:cl(t),p_cantidad:q}),f=m=>new Date(Date.now()-5*36e5+m*6e4).toISOString().slice(0,16).replace('T',' '),paga=(id,n,m)=>rpc(U.royal,'bol_cargar',{p_evento:D,p_pagos:[{id,pagador:n,grupo:n,monto:m,fecha:f(2)}],p_asistentes:[]}),mira=t=>rpc(null,'bol_compra',{p_token:t}),eq=()=>rpc(U.royal,'bol_equipo',{p_evento:D});
+await db.exec('delete from bol_intentos');await paga('kk000001','ELENA PARRA GIL',120000);let r=await rpc(null,'bol_reclamar',{p_evento:D,p_nombre:'Elena Parra',p_monto:120000,p_fecha:f(2),p_celular:'3005550180',p_clave:cl('3005550180')});const V=r.token;check(V,'Compra anterior reclamada',r);
+r=await pide('Elena Parra','3005550180',3);const N=r.token;await paga('kk000002','ELENA PARRA GIL',120000);check((await mira(V)).cupos.length===2,'El abono de un pedido nuevo no se mezcla con la compra vieja');
+r=await mira(N);check(r.estado==='por_pagar'&&r.abonado===120000&&r.total===180000,'Con dinero incompleto el comprador ve cuánto falta',r);check((await rpc(null,'bol_mis_compras',{p_sesion:N.split('.')[0]})).compras.some(c=>c.estado==='incompleto'),'Y su portal dice que está incompleto');
+await paga('kk000003','ELENA PARRA GIL',60000);r=await mira(N);check(r.estado==='lista'&&r.cupos.length===3&&r.abonado===180000,'Al llegar lo que falta queda pagado solo',r);
+const o=(await pide('Elena Parra','3005550180',1)).token;await paga('kk000004','ELENA PARRA GIL',120000);r=await eq();const lib=r.pagos_lista.find(x=>x.id==='kk000004');check((await mira(o)).abonado===0&&(await mira(V)).cupos.length===2&&!r.compras.find(c=>c.id===lib.compra).reclamada,'Si paga de más queda libre para que el equipo lo una');
+await paga('kk000005','OLGA MEDINA RUIZ',50000);r=await rpc(null,'bol_reclamar',{p_evento:D,p_nombre:'Olga Medina',p_monto:50000,p_fecha:f(2),p_celular:'3005550182',p_clave:cl('3005550182')});check(/50\.000.*60\.000.*Faltan \$10\.000/.test(r.error),'Quien pagó incompleto antes de la página sabe cuánto falta',r);
+const a=await pide('Hugo Lara','3005550181',2),b=await pide('Hugo  Lara','3005550181',2);check(b.repetido&&a.token.split('.')[1]===b.token.split('.')[1],'Repetir el mismo pedido abre el que ya tenía',b);
+const m=await rpc(null,'bol_mis_compras',{p_sesion:b.sesion});check(m.compras.length===1&&m.compras[0].ref&&m.compras[0].total===120000,'En su portal ve el número y el valor del pedido',m);
+let mal=0;for(let i=0;i<30;i++)if((await pide('Persona Numero','30055502'+String(i).padStart(2,'0'),1)).error)mal++;check(mal===0,'30 personas compran desde el mismo wifi',mal);
+const J='data:image/jpeg;base64,'+'A'.repeat(400);await rpc(null,'bol_subir_comprobante',{p_token:a.token,p_foto:J});const hid=a.token.split('.')[1];const vivo=(await mira(b.token)).estado;await rpc(U.royal,'bol_rechazar',{p_pedido:hid,p_motivo:''});
+check(vivo==='verificando'&&(await mira(b.token)).estado==='por_pagar'&&typeof(await rpc(U.royal,'bol_comprobante',{p_id:hid}))==='string','Marcar «no está en el banco» conserva la foto',vivo);await rpc(U.royal,'bol_rechazar',{p_pedido:hid,p_motivo:'',p_deshacer:true});check((await mira(b.token)).estado==='verificando','Y se puede devolver a por confirmar');
+r=await ev({ayuda:'12'});check(/ayuda/.test(r.error),'Revisa el WhatsApp de ayuda',r);await ev({ayuda:'300 555 0199'});check((await rpc(null,'bol_evento',{p_evento:D})).ayuda==='573005550199'&&(await mira(b.token)).evento.ayuda&&(await eq()).evento.ayuda,'El número de ayuda llega al público, al comprador y al equipo');
+// ensayo y deshacer
+const pon=(k,n,c)=>rpc(null,'bol_cupo_accion',{p_token:V,p_n:k,p_accion:'escribir',p_datos:{nombre:n,celular:c,correo:'a@ejemplo.co',cargo:'No tengo mesa',ciudad:'Cali',rango:'Oro',linea:'Persona Ejemplo',autoriza:true}});await pon(1,'Elena Parra','3005550180');await rpc(U.royal,'bol_emitir',{p_evento:D});
+const hu=async s=>Buffer.from(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s))).toString('hex'),h=await hu((await mira(V)).cupos[0].qr),P1=(await rpc(U.royal,'bol_puerta_guardar',{p_evento:D,p_nombre:'P1'})).token,P2=(await rpc(U.royal,'bol_puerta_guardar',{p_evento:D,p_nombre:'P2'})).token,en=(p,c)=>rpc(null,'bol_ingresar',{p_token:p,p_que:h,p_cuando:c??null}),de=p=>rpc(null,'bol_deshacer',{p_token:p,p_que:h});
+r=await en(P1);check(r.r==='ok'&&r.ensayo&&(await en(P2)).r==='usada','El ensayo funciona y rechaza el repetido',r);check(!(await mira(V)).cupos[0].ingreso&&(await pon(1,'Elena Parra Gil','')).ok,'Pero no gasta la entrada ni bloquea los cambios');
+r=await rpc(null,'bol_puerta',{p_token:P1});check(r.faltan.some(x=>x[1]==='ELENA PARRA GIL'&&!x[2])&&!JSON.stringify(r.faltan).includes('300555'),'La puerta sabe quién pagó y no completó sus datos',r.faltan);
+await ev({inicio:ini(0)});r=await en(P1);check(r.r==='ok'&&!r.ensayo&&(await en(P2)).r==='usada','El día del evento la entrada sirve, aunque se usó en el ensayo',r);
+check((await de(P2)).error,'Otra puerta no deshace ese ingreso');check((await de(P1)).ok&&!(await mira(V)).cupos[0].ingreso&&(await en(P2)).r==='ok','La misma puerta lo deshace y la persona puede entrar');
+await db.query("update public.bol_cupos set ingresos=jsonb_set(ingresos,'{-1,hora}',to_jsonb(now()-interval '11 minutes')) where evento_id=$1 and ingreso is not null",[D]);check((await de(P2)).error,'Pasados 10 minutos ya no se deshace');
+}
 console.log(`\nRESUMEN boletas: ${ok} PASS · ${mal} FAIL`);process.exit(mal?1:0);
