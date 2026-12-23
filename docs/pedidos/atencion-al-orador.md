@@ -42,7 +42,7 @@ El acercamiento de los comités al orador es lo que más se siente en un evento.
 
 Qué cambia en este pedido:
 - **Los gustos se preguntan una sola vez** (el formulario previo de Yopal) y los ven los dos comités, cada uno en lo suyo:
-  - Protocolo: producto que sirve (Ganocafé y cómo lo toma) y lo del VIP.
+  - Protocolo: producto que sirve (Ganocafé y cómo lo toma), vestuario y lo del VIP.
   - Atención al orador: viaje, transporte, hotel y comida.
 - **La pregunta sale apenas el orador confirma**, no a última hora, porque la queja es justo "no sabemos a tiempo".
 - **Pocos integrantes y pocos vehículos:**
@@ -52,7 +52,7 @@ Qué cambia en este pedido:
 
 ## La lógica según de dónde viene el orador
 
-El tipo se calcula solo, comparando la ciudad y el país del orador con los de la mesa, y se puede corregir a mano:
+**Al elegir al orador para el evento se marca si es de la ciudad o de otra ciudad** (decisión de Hernán, 23 dic). La plataforma lo propone comparando la ciudad del orador con la de la mesa, pero lo que manda es lo que se marca. Internacional queda como tercera opción para cuando llegue:
 
 | Tipo | Cuándo | Qué gestiona la mesa |
 |---|---|---|
@@ -71,7 +71,10 @@ El tipo se calcula solo, comparando la ciudad y el país del orador con los de l
    - comida y restricciones o alergias;
    - qué necesita en tarima (micrófono de mano o solapa, atril, agua en tarima, pantalla de confianza);
    - acompañantes;
+   - vestuario: lo consulta Protocolo (ver abajo);
    - notas.
+
+   **Protocolo atiende al orador y le consulta el vestuario** (decisión de Hernán, 23 dic): le pregunta qué piensa usar y le recomienda según el tipo de evento y el código de la mesa. El bot hace la pregunta y le pasa la respuesta al delegado de Protocolo de la semana, que recomienda o interviene si hace falta.
 
    Si ya tiene gustos de un evento anterior, solo se le pregunta "¿Sigue igual?". Los ven Atención al orador y, en la parte que les toca, Protocolo y Logística. Nunca salen en páginas públicas. **No mezclar** con la calificación A/B/C interna.
 2. **Vuelos (nacional e internacional):**
@@ -108,7 +111,7 @@ Ejemplo real de una delegada de Protocolo, de un audio transcrito:
 Reglas:
 - **El bot hace el contacto con el orador** (decisión de Hernán, 22 dic). Le escribe, lo confirma, le pregunta horarios y gustos, y le confirma vuelo, hotel y recogida, siempre en este tono. Todo va por la ventanilla única: un mensaje al día, con lo práctico junto.
 - **El delegado de la semana de cada comité recibe lo que le toca**, para que conozca la información aunque no haya hablado con el orador:
-  - Protocolo: qué toma el orador (Ganocafé y cómo) y lo del VIP.
+  - Protocolo: qué toma el orador (Ganocafé y cómo), su vestuario y lo del VIP.
   - Atención al orador: si hay que recogerlo o no, dónde, a qué hora, vuelo y hotel.
   - Logística: lo que necesita en tarima.
 - **El bot le dice al delegado si todo va bien o si le toca intervenir.** Por ejemplo: "Todo listo: el orador confirmó, toma café negro sin azúcar y llega en su carro a las 4:30 p. m." o "Necesito tu ayuda: el orador no ha respondido sus gustos y faltan 2 días. Llámalo tú." Sin respuesta en el plazo, o con un cambio que el bot no puede resolver (vuelo retrasado, sin vehículo para la recogida), pasa a manos del delegado con el dato y el teléfono, y el capitán ve la alerta si el delegado tampoco responde.
@@ -140,4 +143,4 @@ Hernán quiere que el comité de Oradores programe sus oradores por trimestre en
 
 ## Nota de alcance
 
-La propuesta de la versión 1 dejaba la Visita para después. Este pedido la sube: al menos los puntos 1, 4, 5 y 6 entran al piloto. Los vuelos y el hotel completos pueden esperar si el piloto de Cali y Pereira solo usa oradores locales. **Confírmenlo con Hernán.**
+La propuesta de la versión 1 dejaba la Visita para después. **Hernán confirmó (23 dic) que el piloto de Cali y Pereira arranca con oradores locales y de otra ciudad**, así que todo este pedido entra al piloto, vuelos y hotel incluidos. Lo internacional (migración, moneda, clima) puede esperar.
