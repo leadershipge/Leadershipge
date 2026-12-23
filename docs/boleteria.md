@@ -27,6 +27,7 @@ Página `public/boletas.html` (en producción `/boletas`) + migraciones `0010_bo
 
 ## Estado en producción (23 dic 2026)
 - Las migraciones 0010, 0011 y 0012 **ya están aplicadas** en el proyecto de Supabase (versiones `20261223172201`, `20261223172434`, `20261223172559`). No se editan: cualquier cambio va en un archivo nuevo.
+- **Falta aplicar la 0013** (`20261223180000_0013_boleteria_revision.sql`): solo reemplaza dos funciones (`bol_reclamar` y `bol_evento`), no toca tablas ni permisos. Hay que aplicarla antes de abrir la asignación.
 - El evento `elite-2027` existe con **venta y asignación cerradas**. Están cargados los pagos del archivo de control con corte del 23 de diciembre, 12:27 PM: 190 pagos, $23.710.000, 393 cupos y 154 nombres. La carga se puede repetir: solo agrega lo nuevo.
 - No hay funciones desplegadas, secretos ni tareas programadas de la boletería. La página no está publicada.
 
@@ -45,7 +46,7 @@ Página `public/boletas.html` (en producción `/boletas`) + migraciones `0010_bo
 
 **Ensayo antes del evento**: 20 personas, 3 o 4 celulares distintos, un QR repetido y el internet apagado. Lista impresa como respaldo. Quien sale no vuelve a entrar con el QR ese día: usar manilla.
 
-Pruebas: `node pruebas/boletas.mjs` (240), `node pruebas/boletas-pagina.mjs` (98) y `node pruebas/boletas-pagos.mjs` (18).
+Pruebas: `node pruebas/boletas.mjs` (242), `node pruebas/boletas-pagina.mjs` (98) y `node pruebas/boletas-pagos.mjs` (18).
 
 **Sin probar todavía**: celulares reales, el internet del auditorio, el despliegue de las funciones en Deno, la cuenta de servicio de Google, la puerta sin internet en iPhone y el correo real.
 

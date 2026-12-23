@@ -62,6 +62,7 @@ r=await rpc(null,'bol_compra',{p_token:TR});check(r.estado==='lista'&&r.cupos.le
 r=await rpc(U.royal,'bol_resolver',{p_reclamo:caso.id,p_compra:null});check(r.error,'Un caso resuelto no se vuelve a resolver',r);
 for(let i=0;i<10;i++)await recl('Sara Gil',80000,'2026-12-01 0'+i+':00','3005550104');
 r=await recl('Sara Gil',80000,'2026-12-19 15:00','3005550104');check(r.revision,'Tras 10 fallos con un nombre, ni el dato correcto entra sin revisión',r);
+r=await recl('Gil Sara Sara',80000,'2026-12-19 15:00','3005550104');check(r.revision,'Y cambiar el orden o repetir palabras no reinicia la cuenta',r);
 await db.exec(`insert into bol_intentos(origen,nombre) select privado.bol_huella('sin-origen'),'X' from generate_series(1,200)`);
 r=await recl('Pedro Luna',50000,'2026-12-17 12:11','3005550105');check(/demasiados/.test(r.error),'Freno por origen',r);await db.exec('delete from bol_intentos');
 
@@ -202,6 +203,7 @@ await paga('dd000001','ANDREA SALAZAR',120000,0);e=await ve();check(e.recientes.
 await pide('Berta Ruiz','3005550172',5,{p_ciudad:'Cali'});await paga('dd000002','BERTA RUIZ',300000,0);e=await ve();const b=e.recientes.find(x=>x.ciudad==='Cali');check(b&&b.nombre===null&&!/berta|ruiz|salazar/i.test(JSON.stringify(e)),'Sin permiso no sale el nombre, y nunca el apellido',e.recientes);
 check(e.demanda==='agotando','Con el 70 % vendido dice que se está agotando',e.demanda);await paga('dd000003','CARLOS VIEJO',120000,96);e=await ve();check(e.demanda==='pocos'&&e.recientes.length===2,'Con el 90 % dice que quedan pocos, y lo de hace 4 días ya no sale',e);
 await ev({avisos:false});e=await ve();check(e.demanda===null&&e.recientes.length===0,'El equipo puede apagar los avisos',e)}
+{const D2='demanda-27';await rpc(U.royal,'bol_evento_guardar',{p:{id:D2,nombre:'Evento con pedidos sin pagar',precio:60000,cupos:10,llave:'@x',venta:true,abierto:true}});const q=await rpc(null,'bol_pedir',{p_evento:D2,p_nombre:'Zoe Paz',p_correo:'zoe@ejemplo.co',p_clave:'clave-zoe',p_cantidad:9});const e2=await rpc(null,'bol_evento',{p_evento:D2});check(q.token&&e2.demanda===null&&e2.agotado===false,'Pedidos sin pagar no hacen decir que se está agotando',[q,e2])}
 { console.log('\n### Lo que encontró la revisión crítica');
 const D='critica-26',ini=x=>new Date(Date.now()-5*36e5+x*864e5).toISOString().slice(0,10)+'T00:00:00-05:00',ev=x=>rpc(U.royal,'bol_evento_guardar',{p:{id:D,nombre:'Evento de la crítica',precio:60000,cupos:900,llave:'@x',venta:true,abierto:true,inicio:ini(20),...x}});await ev();
 const cl=t=>'clave-'+t.slice(-3),pide=(n,t,q)=>rpc(null,'bol_pedir',{p_evento:D,p_nombre:n,p_correo:co(t),p_clave:cl(t),p_cantidad:q}),f=m=>new Date(Date.now()-5*36e5+m*6e4).toISOString().slice(0,16).replace('T',' '),paga=(id,n,m)=>rpc(U.royal,'bol_cargar',{p_evento:D,p_pagos:[{id,pagador:n,grupo:n,monto:m,fecha:f(2)}],p_asistentes:[]}),mira=t=>rpc(null,'bol_compra',{p_token:t}),eq=()=>rpc(U.royal,'bol_equipo',{p_evento:D});

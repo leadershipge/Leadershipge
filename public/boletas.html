@@ -118,7 +118,7 @@ V.addEventListener('change',ev=>{const c=ev.target;if(c.type!=='email')return;c.
 V.addEventListener('change',ev=>{const f=ev.target.type==='file'&&ev.target.files[0],t=f&&$(ev.target.id+'t');if(t){const i=new Image();i.alt='';i.src=URL.createObjectURL(f);t.replaceChildren(i)}});
 const campo=(id,l,x='')=>`<label for="${id}">${l}</label><input id="${id}" ${x}>`;
 const lista=(id,l,a,v)=>`<label for="${id}">${l}</label><select id="${id}"><option value="">Elige</option>${a.map(o=>`<option ${o===v?'selected':''}>${E(o)}</option>`).join('')}</select>`;
-const boton=(a,t,c='',x='')=>`<button type="button" data-a="${a}" class="${c}" ${x}>${t}</button>`;
+const boton=(a,t,c='',x='')=>`<button type="button" data-a="${E(a)}" class="${E(c)}" ${x}>${t}</button>`;
 const politica='<a href="#datos" target="_blank" rel="noopener">política de datos</a>';
 const autoriza=(id,otro,ya)=>`<label class="chk"><input type="checkbox" id="${id}" ${ya?'checked':''}><span>${otro?'Esta persona me autorizó a registrar sus datos. Leadership Américas los usa solo para este evento':'Autorizo a Leadership Américas a usar mis datos solo para este evento'}, según la ${politica}.</span></label>`;
 const err='<p id="err" class="st no" role="alert"></p>';
@@ -281,7 +281,7 @@ async function entrada(t){
 const corto=(f,a,ms)=>Promise.race([rpc(f,a),new Promise(o=>setTimeout(()=>o({error:'Sin respuesta',red:true}),ms))]).then(r=>r?.fallo>=500?{...r,red:true}:r);
 async function puerta(t){
  const K='bol-puerta-'+(await huella(t)).slice(0,12);let d=await corto('bol_puerta',{p_token:t},8000),red=true;
- if(!window.BOL_API&&'serviceWorker' in navigator)navigator.serviceWorker.register('boletas-sw.js').catch(()=>{});
+ if(!window.BOL_API&&'serviceWorker' in navigator)navigator.serviceWorker.register('boletas-sw.js',{scope:'boletas'}).catch(()=>{});
  lector();const vela=()=>{if(document.visibilityState==='visible')navigator.wakeLock?.request('screen').catch(()=>{})};vela();document.addEventListener('visibilitychange',vela);   // que no se apague la pantalla
  if(d.no_existe){ls.set(K,null);return caja('Esta puerta no está activa','Pide el enlace al equipo del evento.')}
  let cola=JSON.parse(ls.get(K+'c')||'[]');
