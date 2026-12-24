@@ -8300,7 +8300,7 @@ function admRender28(){
  if(ADM28.tab==='usuarios'&&ADM28.usuarios===null&&!ADM28.cargando){ADM28.cargando=true;admCargar28().finally(()=>{ADM28.cargando=false})}
  const T=[['usuarios','Usuarios'],['permisos','Permisos'],['entrada','Formas de entrar'],['publico','Páginas públicas'],['whatsapp','WhatsApp']];
  const foco=document.activeElement?.id;const pos=foco==='admQ'?document.activeElement.selectionStart:null;
- d.innerHTML=top+`<nav class="sb-tabs" role="tablist">${T.map(([k,n])=>`<button type="button" role="tab" class="sb-tab" aria-selected="${ADM28.tab===k}" data-adm="tab" data-id="${k}">${n}</button>`).join('')}</nav>
+ d.innerHTML=top+`<nav class="sb-tabs" role="tablist">${T.map(([k,n])=>`<button type="button" role="tab" class="sb-tab" aria-selected="${ADM28.tab===k}" data-adm="tab" data-id="${k}">${n}</button>`).join('')}<a class="sb-tab" href="/boletas#equipo">Boletería</a></nav>
   <div class="sb-admm">${ADM28.err?`<div class="sb-err" role="alert">${esc(ADM28.err)}</div>`:''}${ADM28.tab==='usuarios'?admUsuarios28():ADM28.tab==='permisos'?admPermisos28():ADM28.tab==='whatsapp'?admWa28():ADM28.tab==='entrada'?admInter28(ENT28,'entrada','Escoge cómo pueden entrar las personas. Puedes dejar varias: la persona escoge en la pantalla de entrada.'):admInter28(PUBA28,'publico','Lo que se puede abrir sin entrar, por ejemplo desde un link de WhatsApp. Solo se muestra lo publicado: nunca teléfonos, correos, finanzas ni tareas.')}</div>`;
  if(foco==='admQ'){const q=d.querySelector('#admQ');if(q){q.focus();try{q.setSelectionRange(pos,pos)}catch(_){}}}}
 function admEventos28(d){
@@ -8345,6 +8345,8 @@ addEventListener('hashchange',admRender28);
 // Quien entró con su usuario no ve «Modo demostración», «Ver con datos de ejemplo», «Cambiar/Salir del portal» ni «No soy…»;
 // en su lugar tiene Cambiar contraseña y Salir (y Administración si es admin).
 const miembro29=()=>typeof LA==='object'&&LA.modo==='miembro';
+// Boletería: admin, ROYAL, capitán de mesa y Finanzas (la base decide qué eventos ve cada uno)
+const bol29=()=>{const a=LA.acceso||{};return !!a.admin||(a.miembros||[]).some(m=>m.rol==='royal'||m.rol==='capitan_mesa'||m.comite==='Finanzas')};
 A.clave29=()=>{if(typeof cerrarMas18==="function")cerrarMas18();cambiarClave28(LA.sb,false)};
 A.salir29=async()=>{if(typeof cerrarMas18==="function")cerrarMas18();ls.set('la-portal','');ls.set('la-tipo23','');await LA.sb.auth.signOut()};
 const QUITA29='[data-a=demoSim],[data-a=demo],[data-a=salirPortal],[data-a=noSoyYo],[data-a=d24Cambiar],.p23mfoot,.dm21-cta,.r25demo';
@@ -8352,13 +8354,13 @@ function limpia29(raiz){raiz.querySelectorAll(QUITA29).forEach(e=>e.remove());
  raiz.querySelectorAll('.shg').forEach(g=>{if(!g.children.length){const s=g.previousElementSibling;if(s&&s.classList.contains('shs'))s.remove();g.remove()}})}
 const masHTML29_0=masHTML18;
 masHTML18=function(){const h=masHTML29_0();if(!miembro29())return h;const t=document.createElement('template');t.innerHTML=h;limpia29(t.content);
- const filas=(LA.acceso?.admin?qrow18('href="#admin"',P23.IC.ajustes,'Administración',''):'')+qrow18('data-a="clave29" type="button"','yo','Cambiar contraseña','','button')+qrow18('data-a="salir29" type="button"','portal','Salir','','button');
+ const filas=(LA.acceso?.admin?qrow18('href="#admin"',P23.IC.ajustes,'Administración',''):'')+(bol29()?qrow18('href="/boletas#equipo"','ticket','Boletería',''):'')+qrow18('data-a="clave29" type="button"','yo','Cambiar contraseña','','button')+qrow18('data-a="salir29" type="button"','portal','Salir','','button');
  const g=t.content.querySelector('[data-a=tema]')?.closest('.shg');if(g)g.insertAdjacentHTML('beforeend',filas);else t.content.append(document.createRange().createContextualFragment(`<div class="shs">Cuenta</div><div class="shg">${filas}</div>`));
  return t.innerHTML};
 const render29_0=render;
 render=function(){render29_0();if(!miembro29()){document.body.classList.remove('m29');$('#sfoot29')?.remove();return}
  document.body.classList.add('m29');const sf0=$('#sfoot');let sf=$('#sfoot29');if(!sf&&sf0){sf=document.createElement('div');sf.id='sfoot29';sf.className='sfoot';sf0.after(sf)}
- const k29=LA.acceso?.admin?'a':'m';if(sf&&sf.dataset.k29!==k29){sf.dataset.k29=k29;sf.innerHTML=`${LA.acceso?.admin?'<a class="btn s" href="#admin">Administración</a>':''}<button class="btn s" data-a="clave29">Cambiar contraseña</button><button class="btn s" data-a="salir29">Salir</button>`}
+ const k29=(LA.acceso?.admin?'a':'m')+(bol29()?'b':'');if(sf&&sf.dataset.k29!==k29){sf.dataset.k29=k29;sf.innerHTML=`${LA.acceso?.admin?'<a class="btn s" href="#admin">Administración</a>':''}${bol29()?'<a class="btn s" href="/boletas#equipo">Boletería</a>':''}<button class="btn s" data-a="clave29">Cambiar contraseña</button><button class="btn s" data-a="salir29">Salir</button>`}
  const app=$('#app');if(app)limpia29(app)};
 document.head.insertAdjacentHTML('beforeend','<style>body.m29 #sfoot{display:none!important}</style>');
 // ===== fin capa 29 =====

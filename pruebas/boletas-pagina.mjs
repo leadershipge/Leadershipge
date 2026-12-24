@@ -14,7 +14,7 @@ const JPG=Buffer.from(await (async()=>{const p=await b.newPage();const u=await p
 const llena=async(p,k,n,d)=>{await p.fill(`#${k}n`,n);await p.fill(`#${k}e`,d);await p.fill(`#${k}c`,'Cali');await p.selectOption(`#${k}g`,'Integrante');await p.selectOption(`#${k}m`,'B');await p.fill(`#${k}l`,'Persona Ejemplo');await p.selectOption(`#${k}r`,'Oro');await p.check(`#${k}ok`)};
 
 let p=await abrir('elite-2027');{const t0=await txt(p);check(/La venta abre pronto/.test(t0)&&/Entrar a mi portal/.test(t0)&&!/Comprar por primera vez/.test(t0),'Antes de abrir: avisa que abre pronto y deja entrar al portal',t0)}
-const eq=await abrir('equipo',S.U.royal,1100);await toca(eq,'Ajustes');await eq.check('#ea');await eq.check('#ev');await toca(eq,'Guardar');await toca(eq,'Resumen');check(/venta abierta/.test(await txt(eq)),'El equipo abre la venta y la asignación');
+const eq=await abrir('equipo',S.U.royal,1100);check(await eq.locator('a.b:has-text("Volver a la plataforma")').count()===1,'El panel del equipo tiene «Volver a la plataforma»');await toca(eq,'Ajustes');await eq.check('#ea');await eq.check('#ev');await toca(eq,'Guardar');await toca(eq,'Resumen');check(/venta abierta/.test(await txt(eq)),'El equipo abre la venta y la asignación');
 
 const QP='00020101021126350014CO.COM.RBM.LLA0413@leadershipge6304ABCD';await S.db.query('update public.bol_eventos set qr_pago=$1',[QP]);
 console.log('\n### Comprar, subir comprobante, poner nombres y volver');
