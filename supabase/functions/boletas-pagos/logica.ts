@@ -17,13 +17,18 @@ function titulos(v: any[][], ...n: string[]) {
   const i = v.findIndex(r => n.every(x => r.some(c => limpio(c).startsWith(x)))); if (i < 0) return null;
   const h = v[i].map(limpio); return { filas: v.slice(i + 1).map(r => r.map(c => String(c ?? ''))), col: (x: string) => h.findIndex(c => c.startsWith(x)) };
 }
+// Si la celda pierde el formato de fecha, Google entrega el número de días desde 1899 («46380,59028»)
+const fechaHoja = (x: any) => {
+  const t = String(x || '').trim(), n = /^\d{5}([.,]\d+)?$/.test(t) && new Date(Math.round((+t.replace(',', '.') - 25569) * 1440) * 6e4).toISOString();
+  return n ? [n, n.slice(8, 10), n.slice(5, 7), n.slice(0, 4), n.slice(11, 13), n.slice(14, 16)] : /^(\d{1,2})\/(\d{1,2})\/(\d{4})\s+(\d{1,2}):(\d{2})/.exec(t);
+};
 // Las mismas reglas de leerPagos y leerAsistentes de public/boletas.html (la prueba compara las dos)
 export function pagosDe(v: any[][]): { pagos: any[]; malas: string[] } | null {
   const f = titulos(v, 'fecha del pago', 'pagador', 'id del correo'); if (!f) return null;
   const [p, m, d, i, g, e] = ['pagador', 'monto', 'fecha del pago', 'id del correo', 'grupo de compra', 'estado del aviso'].map(f.col); const pagos: any[] = [], malas: string[] = [];
   for (const r of f.filas) {
     if (!r[p]?.trim() || /prueba/i.test(r[e] || '')) continue;
-    const a = /^(\d{1,2})\/(\d{1,2})\/(\d{4})\s+(\d{1,2}):(\d{2})/.exec((r[d] || '').trim()), monto = +digitos((r[m] || '').replace(/,\d{1,2}$/, '')), id = (r[i] || '').trim();
+    const a = fechaHoja(r[d]), monto = +digitos((r[m] || '').replace(/,\d{1,2}$/, '')), id = (r[i] || '').trim();
     if (!a || !monto || !id) { malas.push(r[p].trim()); continue; }
     const z = (x: string) => x.padStart(2, '0'); pagos.push({ id, pagador: r[p].trim(), monto, fecha: `${a[3]}-${z(a[2])}-${z(a[1])} ${z(a[4])}:${a[5]}`, grupo: (r[g] || '').trim() || r[p].trim() });
   }
@@ -54,7 +59,7 @@ async function valores(hoja: string, token: string, f: Fetch): Promise<any[][][]
   return (j.valueRanges || []).map((x: any) => x.values || []);
 }
 
-// La llama pg_cron cada 10 minutos. Si algo no cuadra no carga nada de ese evento y deja el motivo en el panel.
+// La llama pg_cron cada minuto. Si algo no cuadra no carga nada de ese evento y deja el motivo en el panel.
 export async function leer(ctx: Ctx) {
   const hojas = await ctx.hojas(); if (!hojas.length) return { omitido: 'ningún evento con archivo' };
   const out: Record<string, any> = {}; let token = '';
