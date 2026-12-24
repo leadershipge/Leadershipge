@@ -8352,8 +8352,12 @@ A.salir29=async()=>{if(typeof cerrarMas18==="function")cerrarMas18();ls.set('la-
 const QUITA29='[data-a=demoSim],[data-a=demo],[data-a=salirPortal],[data-a=noSoyYo],[data-a=d24Cambiar],.p23mfoot,.dm21-cta,.r25demo';
 function limpia29(raiz){raiz.querySelectorAll(QUITA29).forEach(e=>e.remove());
  raiz.querySelectorAll('.shg').forEach(g=>{if(!g.children.length){const s=g.previousElementSibling;if(s&&s.classList.contains('shs'))s.remove();g.remove()}})}
+// La administración ve todas las mesas, pero no es ROYAL: se nombra como lo que es
+const adminNoRoyal29=()=>{const a=LA.acceso||{};return !!a.admin&&!(a.miembros||[]).some(m=>m.rol==='royal')};
+const ROT29={'Portal Administrativo ROYAL':'Administración','ROYAL':'ADMINISTRACIÓN'};
+function rotula29(raiz){if(!miembro29()||!adminNoRoyal29()||!raiz)return;const w=document.createTreeWalker(raiz,NodeFilter.SHOW_TEXT);let n;while((n=w.nextNode())){const v=n.nodeValue.trim();if(ROT29[v])n.nodeValue=n.nodeValue.replace(v,ROT29[v])}}
 const masHTML29_0=masHTML18;
-masHTML18=function(){const h=masHTML29_0();if(!miembro29())return h;const t=document.createElement('template');t.innerHTML=h;limpia29(t.content);
+masHTML18=function(){const h=masHTML29_0();if(!miembro29())return h;const t=document.createElement('template');t.innerHTML=h;limpia29(t.content);rotula29(t.content);
  const filas=(LA.acceso?.admin?qrow18('href="#admin"',P23.IC.ajustes,'Administración',''):'')+(bol29()?qrow18('href="/boletas#equipo"','ticket','Boletería',''):'')+qrow18('data-a="clave29" type="button"','yo','Cambiar contraseña','','button')+qrow18('data-a="salir29" type="button"','portal','Salir','','button');
  const g=t.content.querySelector('[data-a=tema]')?.closest('.shg');if(g)g.insertAdjacentHTML('beforeend',filas);else t.content.append(document.createRange().createContextualFragment(`<div class="shs">Cuenta</div><div class="shg">${filas}</div>`));
  return t.innerHTML};
@@ -8361,8 +8365,8 @@ const render29_0=render;
 render=function(){render29_0();if(!miembro29()){document.body.classList.remove('m29');$('#sfoot29')?.remove();return}
  document.body.classList.add('m29');const sf0=$('#sfoot');let sf=$('#sfoot29');if(!sf&&sf0){sf=document.createElement('div');sf.id='sfoot29';sf.className='sfoot';sf0.after(sf)}
  const k29=(LA.acceso?.admin?'a':'m')+(bol29()?'b':'');if(sf&&sf.dataset.k29!==k29){sf.dataset.k29=k29;sf.innerHTML=`${LA.acceso?.admin?'<a class="btn s" href="#admin">Administración</a>':''}${bol29()?'<a class="btn s" href="/boletas#equipo">Boletería</a>':''}<button class="btn s" data-a="clave29">Cambiar contraseña</button><button class="btn s" data-a="salir29">Salir</button>`}
- const app=$('#app');if(app)limpia29(app)};
-document.head.insertAdjacentHTML('beforeend','<style>body.m29 #sfoot{display:none!important}</style>');
+ const app=$('#app');if(app)limpia29(app);rotula29(document.body)};
+document.head.insertAdjacentHTML('beforeend','<style>body.m29 #sfoot{display:none!important}body.sheet-on #sbCuenta{display:none}</style>');
 // ===== fin capa 29 =====
 addEventListener('hashchange',render);
 genDemo();demoOradores();demoFicha();demoLugares();demoMalla();demoFlyers();vsArranque();mix();render();

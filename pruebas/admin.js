@@ -228,6 +228,8 @@ check(/Administración/.test(await T.txt("#sfoot29")),"El admin ve «Administrac
 check(/Boletería/.test(await T.txt("#sfoot29")),"El admin ve «Boletería» en el menú");
 await ev(`LA.acceso={admin:false,miembros:[{mesa_id:"demo-cal",rol:"delegado",comite:"Logística"}]}`);check(!(await ev(`bol29()`)),"Un delegado de Logística no ve «Boletería»");await ev(`LA.acceso={admin:true,miembros:[]}`);
 check(!(await ev(`!!document.querySelector("#app [data-a=demoSim],#app .dm21-cta,#app .r25demo")`)),"ROYAL sin «Simular un evento» ni aviso de ejemplos");
+await ev(`render()`);await W(200);{const tx=await ev(`document.body.innerText`);check(!/Portal Administrativo ROYAL/.test(tx)&&/Administración/.test(tx),"El admin que no es Royal ve «Administración», no «ROYAL»",tx.slice(0,300));}
+await ev(`LA.acceso={admin:true,miembros:[{mesa_id:"central",rol:"royal"}]}`);await go("mesas");await W(250);check(/Portal Administrativo ROYAL/.test(await T.txt("#app")),"Un Royal sigue viendo «ROYAL»");await ev(`LA.acceso={admin:true,miembros:[]}`);
 await ev(`LA.modo="sin-sesion"`);await go("");await W(100);
 
 check(errs.length===0,'Sin errores en la consola',errs.join(' | '));

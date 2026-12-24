@@ -27,6 +27,7 @@ await db.query("update public.bol_eventos set inicio=now()-interval '9 days' whe
 
 // La página y el servidor leen igual
 const H=fs.readFileSync(new URL('../public/boletas.html',import.meta.url),'utf8');const cod=H.slice(H.indexOf('export function tabla'),H.indexOf('let evAct=null')).replace(/export /g,'');const {leerPagos,leerAsistentes}=new Function('const dig=s=>String(s).replace(/\\D/g,"");'+cod+'return {leerPagos,leerAsistentes}')();
-const V=[['x'],T,['1/2/2027 7:05','ANA "LA" RÍOS','$1.260.000,00','GRUPO','id1',''],['','B','$1','','id2',''],['2/2/2027 17:05:33','C D','60000','','id3','']],tsv=v=>v.map(r=>r.map(c=>/["\t\n]/.test(c)?'"'+c.replace(/"/g,'""')+'"':c).join('\t')).join('\n');
+const V=[['x'],T,['1/2/2027 7:05','ANA "LA" RÍOS','$1.260.000,00','GRUPO','id1',''],['','B','$1','','id2',''],['2/2/2027 17:05:33','C D','60000','','id3',''],['46380,59028','E F','$60.000,00','','id4',''],['46380','G H','$60.000','','id5','']],tsv=v=>v.map(r=>r.map(c=>/["\t\n]/.test(c)?'"'+c.replace(/"/g,'""')+'"':c).join('\t')).join('\n');
 check(JSON.stringify(leerPagos(tsv(V)))===JSON.stringify(pagosDe(V))&&JSON.stringify(leerAsistentes(tsv(asis)))===JSON.stringify(asistentesDe(asis)),'La página y el servidor leen la hoja igual',[leerPagos(tsv(V)),pagosDe(V)]);
+check(pagosDe(V).pagos.filter(p=>/id[45]/.test(p.id)).map(p=>p.fecha).join()==='2026-12-24 14:10,2026-12-24 00:00','Lee la fecha aunque la celda haya perdido el formato',pagosDe(V));
 console.log(`\nRESUMEN boletas-pagos: ${R.filter(Boolean).length} PASS · ${R.filter(x=>!x).length} FAIL`);process.exit(R.every(Boolean)?0:1);
