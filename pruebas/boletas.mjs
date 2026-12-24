@@ -54,7 +54,11 @@ r=await recl('Elena Mora',38000,'2026-12-17 08:00','3005550102');check(r.revisio
 r=await recl('Grupo Numero3 Vivo',60000,'2026-12-20 22:13','3005550103');check(r.revision,'Pago hecho en la avalancha pide comprobante',r);
 r=await recl('Grupo Numero3 Vivo',60000,'2026-12-20 22:13','3005550103',{p_comprobante:'data:text/html;base64,AAAA'});check(r.error,'El comprobante debe ser foto',r);
 r=await recl('Grupo Numero3 Vivo',60000,'2026-12-20 22:13','3005550103',{p_comprobante:'data:image/jpeg;base64,AAAA'});const TR=r.token;check(TR,'Con foto queda en revisión',r);
-r=await rpc(null,'bol_compra',{p_token:TR});check(r.estado==='pendiente','El comprador ve que está en revisión',r);
+r=await rpc(null,'bol_compra',{p_token:TR});check(r.estado==='verificando'&&r.cupos.length===1,'Con foto recibe de una vez sus cupos, en revisión',r);
+const ra=await rpc(null,'bol_cupo_accion',{p_token:TR,p_n:1,p_accion:'escribir',p_datos:{nombre:'Grupo Numero Tres',correo:co('3005550103'),ciudad:'Cali',rango:'Oro',cargo:'No tengo mesa',linea:'Ana Royal',autoriza:true}});r=await rpc(null,'bol_compra',{p_token:TR});check(r.cupos[0].qr,'Y su QR sale de una vez',[ra,r.cupos]);
+r=(await db.query(`select privado.bol_confirmada(compra_id) c from bol_reclamos where compra_id is not null`)).rows[0];check(r&&!r.c,'Ese QR no sirve en la puerta hasta que el equipo apruebe',r);
+r=await recl('Nadie Pago Aun',120000,'2026-12-22 10:00','3005550106',{p_comprobante:'data:image/jpeg;base64,AAAA'});const TN=r.token;r=await rpc(null,'bol_compra',{p_token:TN});check(r.estado==='verificando'&&r.cupos.length===2,'Si el pago aún no está en el archivo, nace un pedido con 2 cupos pendientes',r);
+await db.exec(`delete from bol_cupos where compra_id in (select id from bol_compras where grupo like 'YA PAGUE %'); delete from bol_compras where grupo like 'YA PAGUE %'`);
 r=await rpc(U.royal,'bol_equipo',{p_evento:E});const caso=r.reclamos[0];check(caso?.sugerida&&!('comprobante'in caso),'El equipo ve el caso con el pago sugerido',caso);
 r=await rpc(U.capCali,'bol_comprobante',{p_id:caso.id});check(r.fallo,'Capitán de otra mesa no ve el comprobante',r);
 r=await rpc(U.royal,'bol_comprobante',{p_id:caso.id});check(/^data:image/.test(r),'ROYAL sí lo ve',r);
@@ -168,7 +172,7 @@ const em=r;await rpc(U.royal,'bol_cargar',{p_evento:E,p_pagos:[pago('n3','NORA S
 const enl=(await rpc(null,'bol_compra',{p_token:T})).cupos;const q=(await rpc(null,'bol_cupo',{p_enlace:enl[0].enlace})).qr;check(q?.length===64,'El asistente ya tiene su QR');
 await cupo(3,'escribir',dat('Tardía Llegada','55555555'));check((await rpc(null,'bol_cupo',{p_enlace:(await rpc(null,'bol_compra',{p_token:T})).cupos[2].enlace})).qr,'Quien completa después lo recibe al instante');
 r=await rpc(U.royal,'bol_puerta_guardar',{p_evento:E,p_nombre:'Puerta 1'});const D=r.token;const D2=(await rpc(U.royal,'bol_puerta_guardar',{p_evento:E,p_nombre:'Puerta 2'})).token;
-r=await rpc(null,'bol_puerta',{p_token:D});check(r.lista.length===4&&!J(r).includes(q)&&!J(r).includes('p87654321')&&r.lista.some(f=>f[2]==='p87•••321@ejemplo.co'),'La lista de puerta trae el correo tapado, no el QR ni el correo completo',r);
+r=await rpc(null,'bol_puerta',{p_token:D});check(r.lista.length===5&&!J(r).includes(q)&&!J(r).includes('p87654321')&&r.lista.some(f=>f[2]==='p87•••321@ejemplo.co'),'La lista de puerta trae el correo tapado, no el QR ni el correo completo',r);
 const h=await (async s=>Buffer.from(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s))).toString('hex'))(q);
 const entra=(t,x,c)=>rpc(null,'bol_ingresar',{p_token:t,p_que:x,p_cuando:c??null});
 r=await entra(D,h);check(r.r==='ok'&&r.nombre==='Carolina Vega','Entra',r);
