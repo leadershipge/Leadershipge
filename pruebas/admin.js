@@ -138,6 +138,7 @@ await go('');await ev(`LA.acceso={admin:true,miembros:[]};S.R.mesas=[{id:'cali',
 await p.click('#sbCuenta');await W(100);
 check(await vis('#sbMenu a[href="#admin"]'),'El menú de cuenta del admin tiene «Administración»');
 await p.click('#sbMenu a[href="#admin"]');await W(400);
+check(await ev(`!!document.querySelector('#sbAdmin .sb-tabs a[href="/boletas#equipo"]')`),"Administración tiene la pestaña «Boletería»");
 const lista=await T.txt('#sbAdmin');
 check(lista.includes('Laura Cali')&&lista.includes('Mesa Cali · Capitán de comité · Oradores')&&lista.includes('Clave temporal'),'Lista de usuarios con mesa, rol, comité y estado',lista.slice(0,400));
 await shot('a_admin_usuarios');
@@ -215,7 +216,8 @@ await ev(`A.mas()`);await W(200);
 {const mas=await ev(`document.getElementById("mas")?.innerHTML||""`);
 check(!/demoSim|data-a="demo"|salirPortal|noSoyYo|p23mfoot/.test(mas),"«Más» sin demostración, ejemplos ni cambiar de portal");
 check(/data-a="clave29"/.test(mas)&&/data-a="salir29"/.test(mas),"«Más» tiene Cambiar contraseña y Salir");
-check(!/href="#admin"/.test(mas),"Sin «Administración» para quien no es admin")}
+check(!/href="#admin"/.test(mas),"Sin «Administración» para quien no es admin");
+check(/href="\/boletas#equipo"/.test(mas),"El capitán de mesa tiene «Boletería» en «Más»")}
 await ev(`cerrarMas18()`);await p.setViewportSize({width:1280,height:800});await go("yo");await W(200);
 {const sf=await T.txt("#sfoot29");check(/Cambiar contraseña/.test(sf)&&/Salir/.test(sf)&&!/portal|ejemplo/i.test(sf),"Escritorio: el pie del menú dice Cambiar contraseña y Salir",sf)}
 check(!(await ev(`!!document.querySelector("#app [data-a=demoSim],#app .dm21-cta")`)),"Sin botón de demostración en la pantalla");
@@ -223,6 +225,8 @@ await ev(`FS.auth.calls=[]`);await p.click("#sfoot29 [data-a=salir29]");await W(
 check(await ev(`FS.auth.calls.some(([k])=>k==="salir")`),"Salir cierra la sesión");
 await ev(`LA.acceso={admin:true,miembros:[]};S.portal="";aplicarAcceso28(LA.acceso)`);await go("interno");await W(250);
 check(/Administración/.test(await T.txt("#sfoot29")),"El admin ve «Administración» en el menú");
+check(/Boletería/.test(await T.txt("#sfoot29")),"El admin ve «Boletería» en el menú");
+await ev(`LA.acceso={admin:false,miembros:[{mesa_id:"demo-cal",rol:"delegado",comite:"Logística"}]}`);check(!(await ev(`bol29()`)),"Un delegado de Logística no ve «Boletería»");await ev(`LA.acceso={admin:true,miembros:[]}`);
 check(!(await ev(`!!document.querySelector("#app [data-a=demoSim],#app .dm21-cta,#app .r25demo")`)),"ROYAL sin «Simular un evento» ni aviso de ejemplos");
 await ev(`LA.modo="sin-sesion"`);await go("");await W(100);
 

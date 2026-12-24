@@ -54,7 +54,7 @@ async function valores(hoja: string, token: string, f: Fetch): Promise<any[][][]
   return (j.valueRanges || []).map((x: any) => x.values || []);
 }
 
-// La llama pg_cron cada 10 minutos. Si algo no cuadra no carga nada de ese evento y deja el motivo en el panel.
+// La llama pg_cron cada minuto. Si algo no cuadra no carga nada de ese evento y deja el motivo en el panel.
 export async function leer(ctx: Ctx) {
   const hojas = await ctx.hojas(); if (!hojas.length) return { omitido: 'ningún evento con archivo' };
   const out: Record<string, any> = {}; let token = '';
