@@ -136,9 +136,9 @@ const err='<p id="err" class="st no" role="alert"></p>';
 const di=(t,id='err')=>{const e=$(id);if(e){e.textContent=t;e.scrollIntoView({block:'nearest'})}};
 const caja=(t,p)=>V.innerHTML=`<div class="box"><h1>${t}</h1><p>${p}</p></div>`;
 // La línea de auspicio es el Diamante Royal. Con la lista del evento se elige, así nadie lo escribe distinto; «Otro» deja escribirlo.
-let ROYAL=[];const LR='Línea de auspicio: tu Diamante Royal *';
-const lineaHTML=(p,v)=>{if(!ROYAL.length)return campo(p+'l',LR,`autocomplete="off" placeholder="Nombre y apellido del Diamante Royal" value="${E(v)}"`);const o=v&&!ROYAL.includes(v);
- return `<label for="${p}ls">${LR.slice(0,-2)}${REQ}</label><select id="${p}ls" required aria-required="true"><option value="">Elige</option>${ROYAL.map(x=>`<option ${x===v?'selected':''}>${E(x)}</option>`).join('')}<option value="*" ${o?'selected':''}>No está en la lista</option></select><div id="${p}lw" ${o?'':'hidden'}>${campo(p+'l','Escribe el Diamante Royal *',`autocomplete="off" value="${E(o?v:'')}"`)}</div>`};
+let ROYAL=[];const SIN_R=['Yo soy Diamante Royal','No tengo Diamante Royal'];const LR='Línea de auspicio: tu Diamante Royal *';
+const lineaHTML=(p,v)=>{if(!ROYAL.length)return campo(p+'l',LR,`autocomplete="off" placeholder="Nombre y apellido del Diamante Royal" value="${E(v)}"`);const o=v&&!ROYAL.includes(v)&&!SIN_R.includes(v);
+ return `<label for="${p}ls">${LR.slice(0,-2)}${REQ}</label><select id="${p}ls" required aria-required="true"><option value="">Elige</option>${[...ROYAL,...SIN_R].map(x=>`<option ${x===v?'selected':''}>${E(x)}</option>`).join('')}<option value="*" ${o?'selected':''}>No está en la lista</option></select><div id="${p}lw" ${o?'':'hidden'}>${campo(p+'l','Escribe el Diamante Royal *',`autocomplete="off" value="${E(o?v:'')}"`)}</div>`};
 const datosHTML=(p,k)=>OB+campo(p+'n','Nombre completo *',`autocomplete="name" value="${E(k.nombre)}"`)+campo(p+'e',k.cor?`Correo (${E(k.cor)}; vacío si está bien)`:'Correo, con él te identificas en la puerta','inputmode="email" autocomplete="email" type="email"')
  +campo(p+'c','Ciudad *',`list="ciu" autocomplete="off" value="${E(k.ciudad)}"`)+`<datalist id="ciu">${CIUDADES.map(c=>`<option>${c}</option>`).join('')}</datalist>`+lista(p+'g','Cargo *',CARGOS,k.cargo)+`<div id="${p}mw" ${k.cargo&&k.cargo!=='No tengo mesa'?'':'hidden'}>${lista(p+'m','Mesa de liderazgo *',['A','B','C'],k.mesa)}</div>`+lista(p+'r','Rango actual *',RANGOS,k.rango)+lineaHTML(p,k.linea)
  +autoriza(p+'ok',p==='f',k.listo);
