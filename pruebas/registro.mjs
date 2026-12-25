@@ -76,6 +76,14 @@ check((await q(`select data->>'zona' z from docs where col='mesas' and id='la-vi
 check((await rpc(null,'invitacion_ver',{p_token:wc.token})).rol==='capitan_mesa','el link de la ciudad nueva es de capitán de mesa');
 check((await srv('registro_ciudad',{p_tel:'573999999999',p_ciudad:'Cali'})).motivo==='no_zona','quien no es capitán de zona no agrega ciudades por WhatsApp');
 check((await rpc(U.capCali,'invitacion_crear',{p_rol:'capitan_mesa',p_ciudad:'Jamundí'})).fallo,'un capitán de mesa no agrega ciudades');
+// Asistente con IA: perfil por número y links a nombre de quien escribe
+const perf=await srv('asistente_perfil',{p_tel:'573000000003'});
+const rz2=(perf?.roles||[]).find(r=>r.rol==='capitan_zona');
+check(perf?.user_id===nu(3)&&rz2&&rz2.ciudades_zona.some(c=>c.ciudad==='La Virginia'),'el asistente sabe quién escribe: capitán de zona con sus ciudades',perf);
+check((await srv('asistente_perfil',{p_tel:'573999999999'}))===null,'un número sin registro no tiene perfil');
+const ai=await srv('asistente_invitar',{p_user:nu(3),p_rol:'capitan_apoyo',p_mesa:'zona-eje-cafetero',p_comite:null,p_ciudad:null});
+check(ai?.token&&ai.rol==='capitan_apoyo','el asistente crea el link de apoyo a nombre del capitán de zona',ai);
+check((await srv('asistente_invitar',{p_user:nu(3),p_rol:'royal',p_mesa:null,p_comite:null,p_ciudad:null})).fallo,'pero no un link de Royal (mismos permisos que en la plataforma)');
 
 // ---- Capitán de apoyo (escoge comité) ----
 const apoyo=cz.links[0].token;
