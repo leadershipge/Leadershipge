@@ -121,7 +121,10 @@ r = await procesarWebhook(wh([txt(CAP, 'semáforo')]), ctx);
 check(enviados.length === n2 && /ignorado/.test(r[0]) && mo.escrituras.length === w0, 'Apagado: no procesa ni envía nada', r);
 A.ajustes = { envio_real: true, solo_numeros: [FIN] };
 r = await procesarWebhook(wh([txt(CAP, 'semáforo')]), ctx);
-check(enviados.length === n2 && /solo_numeros/.test(r[0]), 'Número fuera de la lista del piloto: ignorado', r);
+check(/^ok/.test(r[0]) && enviados.length > n2 && enviados.slice(n2).every(m => e164(m.to) === CAP), 'Persona registrada fuera de la lista del piloto: se le responde solo a ella', r);
+const n3 = enviados.length;
+r = await procesarWebhook(wh([txt('573001112233', 'hola, necesito ayuda con mis boletas')]), ctx);
+check(enviados.length === n3 && /solo_numeros/.test(r[0]), 'Número sin registro fuera de la lista y sin IA: ignorado', r);
 A.ajustes = { envio_real: true, solo_numeros: [] };
 
 step('8. Plantilla fuera de la ventana y su botón (Finanzas aprueba el presupuesto)');
@@ -228,7 +231,7 @@ step('15. «Olvidé mi contraseña» por WhatsApp: link de un solo uso');
   check(rr[0] === 'clave: varias cuentas' && links.length === 2, 'Número en dos cuentas: no adivina cuál, no manda link', rr);
   AC.ajustes = { envio_real: true, solo_numeros: ['573000000000'] };
   rr = await procesarWebhook(wh([txt(L, 'Olvidé mi contraseña')]), cx);
-  check(/^ignorado/.test(rr[0]) && links.length === 2, 'Fuera de la lista del piloto no se atiende', rr);
+  check(/^clave/.test(rr[0]) && links.length === 2, 'Fuera de la lista del piloto, quien tiene cuenta sí puede recuperar la contraseña (con el mismo límite)', rr);
   AC.ajustes = { envio_real: true, solo_numeros: [] };
   rr = await procesarWebhook(wh([txt(CAP, 'olvidé el evento de mañana')]), cx);
   check(!/^clave/.test(rr[0]), 'Otros textos con «olvidé» siguen al asistente normal', rr);
@@ -269,6 +272,22 @@ step('17. Asistente con IA: el texto libre que el motor no entiende lo responde 
   const cx2 = { ...cx, ia: async () => { throw new Error('sin créditos'); } };
   rr = await procesarWebhook(wh([txt(CAP, 'cuéntame algo del súper meeting por favor')]), cx2);
   check(rr[0] !== 'ia' && !/^error/.test(rr[0]), 'Si la IA falla, responde el asistente normal', rr);
+}
+
+step('18. Ayuda fuera de la lista del piloto: compradores y personas registradas');
+{
+  const AC = almacenMemoria(); AC.ajustes = { envio_real: true, solo_numeros: [FIN] };
+  const COMPRADOR = '573007778899';
+  const cx = { ...ctx, almacen: AC.api, ia: async (t, tel) => tel === COMPRADOR ? 'Hola 🙌 Te explico cómo sacar tu QR.' : null };
+  const n0 = enviados.length;
+  let rr = await procesarWebhook(wh([txt(COMPRADOR, 'hola, no me sale el QR de mis boletas')]), cx);
+  check(rr[0] === 'ia' && enviados.length === n0 + 1 && e164(enviados.at(-1).to) === COMPRADOR, 'Comprador sin registro y fuera del piloto: le responde la IA', rr);
+  const n1 = enviados.length;
+  rr = await procesarWebhook(wh([{ ...txt(COMPRADOR, ''), type: 'image', image: { id: 'm1', mime_type: 'image/jpeg' }, text: undefined }]), cx);
+  check(/^ignorado/.test(rr[0]) && enviados.length === n1, 'Comprador fuera del piloto que no escribe texto: no se procesa', rr);
+  AC.ajustes = { envio_real: false, solo_numeros: [] };
+  rr = await procesarWebhook(wh([txt(COMPRADOR, 'hola')]), cx);
+  check(/^ignorado/.test(rr[0]) && enviados.length === n1, 'Con el interruptor general apagado no responde a nadie', rr);
 }
 
 const ok = R.filter(Boolean).length; console.log(`\n${ok} PASS · ${R.length - ok} FAIL`);

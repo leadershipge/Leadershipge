@@ -27,6 +27,8 @@ export function contexto(): Ctx {
       perfil: t => rpc('asistente_perfil', { p_tel: t }),
       invitar: (u, rol, mesa, comite, ciudad) => rpc('asistente_invitar', { p_user: u, p_rol: rol, p_mesa: mesa, p_comite: comite, p_ciudad: ciudad }),
       ciudad: (t, c) => rpc('registro_ciudad', { p_tel: t, p_ciudad: c }),
+      boletas: () => rpc('asistente_boletas', {}),
+      ayuda: (t, nombre, correo, resumen) => rpc('bol_alerta_ayuda', { p_tel: t, p_nombre: nombre, p_correo: correo, p_resumen: resumen }),
       leer: k => almacen.sesion(k),
       guardar: (k, v) => almacen.guardarSesion(k, v),
       app,
