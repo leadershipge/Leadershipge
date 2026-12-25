@@ -234,5 +234,26 @@ step('15. «Olvidé mi contraseña» por WhatsApp: link de un solo uso');
   check(!/^clave/.test(rr[0]), 'Otros textos con «olvidé» siguen al asistente normal', rr);
 }
 
+step('16. Registro por invitación: «CONFIRMAR <código>» confirma el número y entrega el link de la cadena');
+{
+  const AC = almacenMemoria(); const pedidos = [];
+  AC.api.confirmarRegistro = async (c, tel) => { pedidos.push([c, tel]); return c === 'ABC234'
+    ? { ok: true, ya: false, nombre: 'Laura Gómez', rol: 'capitan_mesa', rol_nombre: 'Capitán de mesa local', mesa: 'Mesa local · Pereira', links: [{ para: 'capitan_comite', token: 'TOK1' }] }
+    : { ok: false }; };
+  AC.ajustes = { envio_real: true, solo_numeros: ['573215966681'] };
+  const cx = { ...ctx, almacen: AC.api };
+  const N = '573001239876';
+  let rr = await procesarWebhook(wh([txt(N, 'CONFIRMAR abc234')]), cx);
+  check(rr[0] === 'registro: confirmado capitan_mesa' && pedidos[0][0] === 'ABC234' && pedidos[0][1] === N, 'Confirma el código desde su número aunque no esté todavía en la lista del piloto', [rr, pedidos]);
+  const t = cuerpoDe(ultimo(N));
+  check(/Listo, Laura/.test(t) && /Capitán de mesa local/.test(t) && t.includes(APP.replace(/\/+$/, '') + '/r/TOK1'), 'Le responde con su rol y el link para invitar a sus capitanes de comité', t);
+  rr = await procesarWebhook(wh([txt(N, 'confirmar ZZZ999')]), cx);
+  check(rr[0] === 'registro: código no existe' && /No encuentro ese código/.test(cuerpoDe(ultimo(N))), 'Código inventado: le dice que revise', rr);
+  AC.ajustes = { envio_real: false };
+  const antes = enviados.length;
+  rr = await procesarWebhook(wh([txt(N, 'CONFIRMAR ABC234')]), cx);
+  check(enviados.length === antes, 'Con el WhatsApp real apagado no sale nada', rr);
+}
+
 const ok = R.filter(Boolean).length; console.log(`\n${ok} PASS · ${R.length - ok} FAIL`);
 process.exit(ok === R.length ? 0 : 1);

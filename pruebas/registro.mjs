@@ -1,0 +1,150 @@
+// Registro por invitación en cadena (migración 0019): links por rol, registro, confirmación por WhatsApp y permisos.
+// Uso: node pruebas/registro.mjs · Todos los nombres y números son inventados.
+import {crearBase,U} from './boletas-base.mjs';
+import {registrar,ciudadesDe} from '../supabase/functions/registro/logica.ts';
+import {textoConfirmado} from '../supabase/functions/_compartido/registro.ts';
+let ok=0,mal=0;const check=(c,m,d)=>{c?ok++:mal++;console.log((c?'PASS ':'FAIL ')+m+(!c&&d!=null?'  :: '+JSON.stringify(d).slice(0,300):''))};
+const {db,rpc}=await crearBase();
+const ADM='00000000-0000-0000-0000-0000000000a1';
+const nu=n=>'00000000-0000-0000-0000-0000000001'+String(n).padStart(2,'0');
+await db.exec(`insert into auth.users(id,email) values ('${ADM}','admin@ejemplo.co'); insert into admins(user_id) values ('${ADM}');`);
+for(let i=1;i<=12;i++)await db.exec(`insert into auth.users(id,email) values ('${nu(i)}','p${i}@ejemplo.co')`);
+const srv=async(f,a)=>{await db.exec('begin; set local role service_role');try{const k=Object.keys(a);const r=(await db.query(`select public.${f}(${k.map((x,i)=>`${x} => $${i+1}`).join(',')}) r`,k.map(x=>Array.isArray(a[x])?a[x]:(typeof a[x]==='object'&&a[x]?JSON.stringify(a[x]):a[x])))).rows[0].r;await db.exec('commit');return r}catch(e){await db.exec('rollback');return {fallo:e.message}}};
+const q=async s=>(await db.query(s)).rows;
+const aplicar=(t,u,x={})=>srv('registro_aplicar',{p_token:t,p_user:u,p_nombre:'Persona '+u.slice(-2),p_telefono:'300 000 00'+u.slice(-2),...x});
+
+// ---- Links que crea la administración ----
+const royal=await rpc(ADM,'invitacion_crear',{p_rol:'royal'});
+check(royal.token&&royal.rol_nombre==='Diamante Royal','admin crea link de Royal',royal);
+const zona=await rpc(ADM,'invitacion_crear',{p_rol:'capitan_zona'});
+check(zona.token&&zona.un_uso===true,'link de capitán de zona es de un solo uso',zona);
+const capMed=await rpc(ADM,'invitacion_crear',{p_rol:'capitan_mesa',p_ciudad:'medellín'});
+check(capMed.mesa_id==='medellin'&&capMed.mesa==='Mesa local · Medellín','link de capitán de mesa con ciudad nueva crea la mesa local',capMed);
+check((await q(`select data->>'clase' c from docs where col='mesas' and id='medellin'`))[0]?.c==='local','la mesa nueva queda como mesa local');
+check((await rpc(U.capCali,'invitacion_crear',{p_rol:'royal'})).fallo,'un capitán no puede crear links de Royal');
+check((await rpc(null,'invitacion_crear',{p_rol:'royal'})).fallo,'sin sesión no se crean links');
+
+// ---- Lo que ve quien abre el link ----
+const v=await rpc(null,'invitacion_ver',{p_token:capMed.token});
+check(v.ok&&v.rol_nombre==='Capitán de mesa local'&&v.ciudad==='Medellín'&&!v.pide_comite,'el link muestra rol y ciudad sin sesión',v);
+check((await rpc(null,'invitacion_ver',{p_token:'no-existe'})).ok===false,'un link inventado no sirve');
+check((await rpc(null,'invitacion_ver',{p_token:zona.token})).pide_zona===true,'el link de zona pide la zona');
+
+// ---- Registro de un Royal ----
+const rr=await aplicar(royal.token,nu(1));
+check(rr.codigo?.length===6&&rr.rol==='royal','registro de Royal da código de confirmación',rr);
+check((await q(`select rol,mesa_id from mesas_miembros where user_id='${nu(1)}'`))[0]?.mesa_id==='central','el Royal queda con acceso a todas las mesas');
+check((await rpc(null,'invitacion_ver',{p_token:royal.token})).ok,'el link de Royal sirve para varios (grupo)');
+await aplicar(royal.token,nu(2));
+check((await q(`select count(*)::int n from mesas_miembros where rol='royal'`))[0].n===3,'dos Royals registrados con el mismo link');
+
+// ---- Royal: solo lectura ----
+await db.exec(`insert into docs(col,id,mesa_id,data) values ('eventos','ev1','cali','{"nombre":"Open"}')`);
+const leeR=await rpc(nu(1),null,{},`select count(*)::int n from docs where col='eventos'`);
+check(leeR[0]?.n>=1,'el Royal ve los eventos de las mesas',leeR);
+const escR=await rpc(nu(1),null,{},`update docs set data='{"nombre":"X"}' where id='ev1' returning id`);
+check(Array.isArray(escR)&&escR.length===0,'el Royal no puede editar eventos',escR);
+const creaR=await rpc(nu(1),null,{},`insert into docs(col,id,mesa_id,data) values ('eventos','ev2','cali','{}') returning id`);
+check(creaR.fallo,'el Royal no puede crear eventos',creaR);
+const escA=await rpc(ADM,null,{},`update docs set data='{"nombre":"Open 2"}' where id='ev1' returning id`);
+check(escA.length===1,'la administración sí edita',escA);
+
+// ---- Capitán de zona arma su zona ----
+check((await aplicar(zona.token,nu(3))).fallo,'el capitán de zona tiene que escribir su zona');
+const rz=await aplicar(zona.token,nu(3),{p_zona:'eje cafetero',p_ciudades:['Dosquebradas','Manizales','Armenia']});
+check(rz.rol==='capitan_zona'&&rz.mesa==='Platinos y Diamantes · Eje Cafetero','capitán de zona registrado con su zona',rz);
+const zm=await q(`select id, data->>'zona' z from docs where col='mesas' and data->>'zona'='zona-eje-cafetero' order by id`);
+check(zm.map(x=>x.id).join()==='armenia,dosquebradas,manizales','las ciudades de la zona quedan como mesas locales de esa zona',zm);
+check((await q(`select data->'ciudades' c from docs where id='zona-eje-cafetero'`))[0].c.length===3,'la zona guarda sus ciudades');
+check((await aplicar(zona.token,nu(4),{p_zona:'x',p_ciudades:['y']})).fallo,'el link de capitán de zona no se puede usar dos veces');
+const cz=await srv('registro_confirmar',{p_codigo:rz.codigo,p_tel:'573000000003'});
+check(cz.ok&&cz.links.length===4&&cz.links[0].para==='capitan_apoyo','al confirmar, el capitán de zona recibe el link de apoyo y uno por ciudad',cz);
+check(cz.links.slice(1).map(l=>l.ciudad).join()==='Armenia,Dosquebradas,Manizales','un link de capitán de mesa por cada ciudad sin capitán',cz.links);
+const zonaVe=await rpc(nu(3),null,{},`select count(*)::int n from docs where col='mesas' and data->>'zona'='zona-eje-cafetero'`);
+check(zonaVe[0]?.n===3,'el capitán de zona ve las mesas de su zona',zonaVe);
+const zonaNoVe=await rpc(nu(3),null,{},`select count(*)::int n from docs where mesa_id='medellin'`);
+check(zonaNoVe[0]?.n===0,'el capitán de zona no ve mesas de otra zona',zonaNoVe);
+check((await rpc(nu(3),'invitacion_crear',{p_rol:'capitan_mesa',p_mesa:'dosquebradas'})).token,'el capitán de zona invita al capitán de una mesa de su zona');
+check((await rpc(nu(3),'invitacion_crear',{p_rol:'capitan_mesa',p_mesa:'medellin'})).fallo,'pero no al de una mesa de otra zona');
+
+// ---- Capitán de apoyo (escoge comité) ----
+const apoyo=cz.links[0].token;
+check((await aplicar(apoyo,nu(5))).fallo,'el capitán de apoyo tiene que escoger comité');
+const ra=await aplicar(apoyo,nu(5),{p_comite:'Protocolo'});
+check(ra.rol==='capitan_apoyo'&&ra.comite==='Protocolo','capitán de apoyo de Protocolo',ra);
+
+// ---- Capitán de mesa local → capitanes de comité → delegados ----
+const pereira=cz.links.find(l=>l.ciudad==='Dosquebradas').token;
+const rc=await aplicar(pereira,nu(6));
+check(rc.rol==='capitan_mesa'&&rc.mesa==='Mesa local · Dosquebradas','capitán de la mesa local de Pereira',rc);
+const pe=await q(`select data from docs where col='personas' and mesa_id='dosquebradas'`);
+check(pe.length===1&&pe[0].data.rol==='Capitán'&&pe[0].data.telefono==='+573000000006','queda como persona de la mesa con su WhatsApp (el asistente la reconoce)',pe);
+const cc=await srv('registro_confirmar',{p_codigo:rc.codigo,p_tel:'573111111106'});
+check(cc.links.length===1&&cc.links[0].para==='capitan_comite','el capitán de mesa recibe el link para sus capitanes de comité',cc);
+check((await q(`select data->>'telefono' t from docs where col='personas' and mesa_id='dosquebradas'`))[0].t==='+573111111106','el número que confirma por WhatsApp queda como su número');
+const cc2=await srv('registro_confirmar',{p_codigo:rc.codigo,p_tel:'573111111106'});
+check(cc2.ok&&cc2.ya===true,'confirmar dos veces no rompe nada (vuelve a dar links)',cc2);
+check((await srv('registro_confirmar',{p_codigo:'ZZZZZZ',p_tel:'1'})).ok===false,'un código inventado no confirma nada');
+
+const rl=await aplicar(cc.links[0].token,nu(7),{p_comite:'Logística'});
+check(rl.rol==='capitan_comite'&&rl.comite==='Logística','capitán de comité de Logística',rl);
+const cl=await srv('registro_confirmar',{p_codigo:rl.codigo,p_tel:'573000000007'});
+check(cl.links[0]?.para==='delegado'&&cl.links[0].comite==='Logística','el capitán de comité recibe el link de delegados de su comité',cl);
+const vd=await rpc(null,'invitacion_ver',{p_token:cl.links[0].token});
+check(vd.comite==='Logística'&&!vd.pide_comite,'el link de delegado ya trae el comité',vd);
+const rd=await aplicar(cl.links[0].token,nu(8));
+check(rd.rol==='delegado'&&rd.comite==='Logística','delegado de Logística',rd);
+check((await rpc(nu(7),'invitacion_crear',{p_rol:'delegado',p_mesa:'dosquebradas',p_comite:'Logística'})).token,'el capitán de comité invita delegados de su comité');
+check((await rpc(nu(7),'invitacion_crear',{p_rol:'delegado',p_mesa:'dosquebradas',p_comite:'Finanzas'})).fallo,'pero no de otro comité');
+check((await rpc(nu(8),'invitacion_crear',{p_rol:'delegado',p_mesa:'dosquebradas',p_comite:'Logística'})).fallo,'un delegado no invita');
+
+// ---- Una cuenta, dos roles ----
+const otra=await rpc(ADM,'invitacion_crear',{p_rol:'capitan_comite',p_mesa:'dosquebradas'});
+await aplicar(otra.token,nu(5),{p_comite:'Protocolo'});
+const roles5=await q(`select rol from mesas_miembros where user_id='${nu(5)}' order by rol`);
+check(roles5.map(r=>r.rol).join()==='capitan_apoyo,capitan_comite','la misma cuenta suma el rol de capitán de comité al de apoyo',roles5);
+
+// ---- Opciones de la página «Invitar» ----
+const op=await rpc(nu(6),'invitar_opciones',{});
+check(op.mesas.some(m=>m.id==='dosquebradas')&&!op.admin,'el capitán de mesa ve su mesa en «Invitar»',op);
+const opA=await rpc(ADM,'invitar_opciones',{});
+check(opA.admin&&opA.mesas.length>=5,'la administración ve todas las mesas',opA.mesas?.length);
+
+// ---- Piloto: quien confirma entra a la lista de números ----
+await db.exec(`insert into ajustes(clave,valor,publico) values ('whatsapp','{"envio_real":true,"solo_numeros":["573215966681"]}',false) on conflict (clave) do update set valor=excluded.valor`);
+const rn=await aplicar(royal.token,nu(9));
+await srv('registro_confirmar',{p_codigo:rn.codigo,p_tel:'573209999999'});
+check((await q(`select valor->'solo_numeros' s from ajustes where clave='whatsapp'`))[0].s.includes('573209999999'),'el número confirmado entra a la lista del piloto');
+
+// ---- Seguridad: el navegador no aplica registros ni lee invitaciones ----
+check((await rpc(null,'registro_aplicar',{p_token:royal.token,p_user:nu(10),p_nombre:'X',p_telefono:'3000000000'})).fallo,'sin el servidor no se puede aplicar un registro');
+check((await rpc(nu(6),null,{},`select count(*) from invitaciones`)).fallo,'nadie lee la tabla de invitaciones desde el navegador');
+check((await rpc(nu(6),'registro_confirmar',{p_codigo:rc.codigo,p_tel:'1'})).fallo,'confirmar solo lo hace el asistente (servidor)');
+
+// ---- Edge Function «registro» (lógica, con Auth simulado) ----
+{
+  const cuentas=new Map([['ya@ejemplo.co',{id:nu(11),clave:'clave-vieja-1'}]]);let borrados=[],creados=[];
+  const deps=(x={})=>({ver:t=>rpc(null,'invitacion_ver',{p_token:t}),usuarioPorCorreo:async c=>cuentas.get(c)?.id||null,
+    claveValida:async(c,k)=>cuentas.get(c)?.clave===k,crearUsuario:async(c,k,m)=>{const id=nu(12);creados.push([c,m]);return id},
+    borrarUsuario:async id=>{borrados.push(id)},aplicar:a=>srv('registro_aplicar',a).then(r=>{if(r.fallo)throw new Error(r.fallo);return r}),numeroAsistente:async()=>'573225878309',...x});
+  const inv=await rpc(ADM,'invitacion_crear',{p_rol:'capitan_comite',p_mesa:'medellin'});
+  const base={token:inv.token,nombre:'Ana',apellido:'Ruiz',telefono:'300 555 1212',correo:'Nueva@Ejemplo.co',clave:'una-clave-8',comite:'Finanzas'};
+  check((await registrar({...base,comite:''},deps())).status===400,'sin comité no registra');
+  check((await registrar({...base,clave:'corta'},deps())).status===400,'contraseña corta: error claro');
+  check((await registrar({...base,token:'xx'},deps())).body.error?.includes('no existe'),'link inventado: error claro');
+  const r1=await registrar(base,deps());
+  check(r1.status===200&&r1.body.wa==='https://wa.me/573225878309?text=CONFIRMAR%20'+r1.body.codigo&&creados[0][0]==='nueva@ejemplo.co','cuenta nueva: crea el usuario y devuelve el botón de WhatsApp con el código',r1);
+  const r2=await registrar({...base,correo:'ya@ejemplo.co',clave:'otra-clave-99'},deps());
+  check(r2.status===409&&r2.body.existe,'correo con cuenta y contraseña equivocada: pide la contraseña de esa cuenta',r2);
+  const r3=await registrar({...base,correo:'ya@ejemplo.co',clave:'clave-vieja-1',comite:'Oradores'},deps());
+  check(r3.status===200&&r3.body.cuenta_nueva===false,'correo con cuenta y su contraseña: le suma el rol',r3);
+  const inv2=await rpc(ADM,'invitacion_crear',{p_rol:'capitan_mesa',p_mesa:'medellin'});
+  await registrar({...base,token:inv2.token,correo:'x1@ejemplo.co'},deps());
+  borrados=[];const r4=await registrar({...base,token:inv2.token,correo:'x2@ejemplo.co'},deps({ver:async()=>({ok:true})}));
+  check(r4.status===400&&borrados.length===1,'si la invitación falla al aplicar, se borra la cuenta recién creada',r4);
+  check(ciudadesDe('Pereira, pereira; Manizales\nArmenia').join()==='Pereira,Manizales,Armenia','las ciudades se separan y no se repiten');
+  const t=textoConfirmado({nombre:'Juan Pérez',rol:'capitan_zona',rol_nombre:'Capitán de zona',mesa:'Platinos y Diamantes · Eje Cafetero',links:[{para:'capitan_apoyo',token:'A1'},{para:'capitan_mesa',ciudad:'Pereira',token:'B2'}]},'https://app.leadershipamericas.com/');
+  check(t.includes('https://app.leadershipamericas.com/r/A1')&&t.includes('• Pereira: https://app.leadershipamericas.com/r/B2')&&/Juan/.test(t),'el mensaje del capitán de zona trae el link de apoyo y el de cada ciudad',t);
+}
+
+console.log(`\nRESUMEN registro: ${ok} PASS · ${mal} FAIL`);process.exit(mal?1:0);

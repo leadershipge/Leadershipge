@@ -8141,9 +8141,9 @@ function aplicarAcceso28(a){
  const vale=p=>p&&(royal||(p!=='central'&&ms.some(m=>m.mesa_id===p)));
  if(vale(S.portal))return;
  if(royal){S.portal='central';S.tipo='';ls.set('la-portal','central');ls.set('la-tipo23','');return}
- const orden=['capitan_mesa','capitan_comite','delegado','orador'];const m=ms.slice().sort((x,y)=>orden.indexOf(x.rol)-orden.indexOf(y.rol))[0];
+ const orden=['capitan_mesa','capitan_zona','capitan_comite','capitan_apoyo','delegado','orador'];const m=ms.slice().sort((x,y)=>orden.indexOf(x.rol)-orden.indexOf(y.rol))[0];
  if(!m){S.portal='';ls.set('la-portal','');return}
- const t={capitan_mesa:'capmesa',capitan_comite:'capcom',delegado:'deleg'}[m.rol]||'';
+ const t={capitan_mesa:'capmesa',capitan_zona:'capmesa',capitan_comite:'capcom',capitan_apoyo:'capcom',delegado:'deleg'}[m.rol]||'';
  S.portal=m.mesa_id;ls.set('la-portal',m.mesa_id);S.tipo=t;ls.set('la-tipo23',t);
  if(m.comite){S.com23=m.comite;ls.set('la-com23',m.comite)}if(m.persona_id)ls.set('la-yo-'+m.mesa_id,m.persona_id)}
 
@@ -8157,7 +8157,7 @@ function entrar28(sb,obligatoria){
  if(!met.length)met.push(['clave','Correo y clave']);
  const tabs=met.length>1?`<div class="sb-tabs" role="tablist">${met.map(([k,n],i)=>`<button type="button" role="tab" class="sb-tab" aria-selected="${i===0}" data-sbt="${k}">${n}</button>`).join('')}</div>`:'';
  const campo=(id,l,t,extra)=>`<label class="sb-l" for="${id}">${l}</label><input id="${id}" class="sb-in" type="${t}" ${extra||''}>`;
- const f={clave:`<form data-sbf="clave" class="sb-f">${campo('sbCor','Correo','email','required autocomplete="email"')}${campo('sbCla','Contraseña','password','required autocomplete="current-password" minlength="6"')}<button class="btn pri sb-b">Entrar</button>${E.wa_numero?`<a class="sb-link" data-sb="olvide-wa" href="https://wa.me/${String(E.wa_numero).replace(/\D/g,'')}?text=${encodeURIComponent('Olvidé mi contraseña')}" target="_blank" rel="noopener">Olvidé mi contraseña</a><button type="button" class="sb-link" data-sb="olvide">o recibir el link en mi correo</button>`:`<button type="button" class="sb-link" data-sb="olvide">Olvidé mi contraseña</button>`}</form>`,
+ const f={clave:`<form data-sbf="clave" class="sb-f">${campo('sbCor','Correo','email','required autocomplete="email"')}${campo('sbCla','Contraseña','password','required autocomplete="current-password" minlength="6"')}<button class="btn pri sb-b">Entrar</button>${E.wa_numero?`<a class="sb-link" data-sb="olvide-wa" href="https://wa.me/${String(E.wa_numero).replace(/\D/g,'')}?text=${encodeURIComponent('Olvidé mi contraseña')}" target="_blank" rel="noopener">Olvidé mi contraseña</a><button type="button" class="sb-link" data-sb="olvide">o recibir el link en mi correo</button>`:`<button type="button" class="sb-link" data-sb="olvide">Olvidé mi contraseña</button>`}<a class="sb-link" href="/registro">Registrarme</a></form>`,
   wa:`<form data-sbf="wa" class="sb-f">${campo('sbTel','Tu WhatsApp','tel','required autocomplete="tel" inputmode="tel" placeholder="300 000 0000"')}<div class="sb-cod" hidden>${campo('sbCod','Código que te llegó','text','inputmode="numeric" autocomplete="one-time-code" maxlength="10"')}</div><button class="btn pri sb-b">Enviarme el código</button></form>`,
   enlace:`<form data-sbf="enlace" class="sb-f">${campo('sbCorE','Correo','email','required autocomplete="email"')}<button class="btn pri sb-b">Enviarme el enlace</button></form>`};
  const d=capa28('sbEntrar',`<h2 class="sb-h">Entra a Leadership</h2><p class="sb-p">Entra con tu correo y tu contraseña.</p>${tabs}${met.map(([k],i)=>`<div data-sbp="${k}" ${i?'hidden':''}>${f[k]}</div>`).join('')}<p class="sb-msg" role="status" aria-live="polite"></p><p class="sb-p sb-xs">¿No tienes cuenta? <button type="button" class="sb-link" data-sb="registro">Registrarme</button></p>${obligatoria?'':'<p class="sb-p sb-xs">Sin entrar puedes ver la plataforma con datos de ejemplo.</p>'}`,!obligatoria);
@@ -8221,7 +8221,7 @@ async function laDb(){
 // los ajustes se guardan directo en public.ajustes (RLS: solo admins escriben).
 const ADM28={tab:'usuarios',usuarios:null,q:'',err:'',ed:null,clave:null,ocupado:false};
 const ACC28=[['oradores_crear','Agregar oradores al banco nacional'],['oradores_editar','Editar oradores del banco nacional'],['oradores_borrar','Borrar oradores del banco nacional'],['calificaciones_ver','Ver la calificación interna de oradores (A/B/C)'],['publicar_eventos','Publicar eventos en la Cartelera y los links']];
-const ROLES28=[['royal','ROYAL'],['capitan_mesa','Capitán de mesa'],['capitan_comite','Capitán de comité'],['delegado','Delegado'],['orador','Orador']];
+const ROLES28=[['royal','ROYAL'],['capitan_zona','Capitán de zona'],['capitan_apoyo','Capitán de apoyo'],['capitan_mesa','Capitán de mesa'],['capitan_comite','Capitán de comité'],['delegado','Delegado'],['orador','Orador']];
 const COMITES28=['Oradores','Comunicaciones','Audiovisuales','Logística','Protocolo','Finanzas','Atención al orador'];
 const ENT28=[['correo_clave','Correo y clave','La forma principal. Tú creas el usuario con una clave temporal y la persona escoge la suya al entrar.'],
  ['whatsapp','Código por WhatsApp','La persona escribe su celular y le llega un código de 6 dígitos. Necesita el número verificado en Meta, la plantilla aprobada y el hook activo (ver docs/admin28.md).'],
@@ -8346,6 +8346,7 @@ addEventListener('hashchange',admRender28);
 // en su lugar tiene Cambiar contraseña y Salir (y Administración si es admin).
 const miembro29=()=>typeof LA==='object'&&LA.modo==='miembro';
 // Boletería: admin, ROYAL, capitán de mesa y Finanzas (la base decide qué eventos ve cada uno)
+const inv29=()=>{const a=LA.acceso||{};return !!a.admin||(a.miembros||[]).some(m=>['capitan_zona','capitan_mesa','capitan_comite'].includes(m.rol))};
 const bol29=()=>{const a=LA.acceso||{};return !!a.admin||(a.miembros||[]).some(m=>m.rol==='royal'||m.rol==='capitan_mesa'||m.comite==='Finanzas')};
 A.clave29=()=>{if(typeof cerrarMas18==="function")cerrarMas18();cambiarClave28(LA.sb,false)};
 A.salir29=async()=>{if(typeof cerrarMas18==="function")cerrarMas18();ls.set('la-portal','');ls.set('la-tipo23','');await LA.sb.auth.signOut()};
@@ -8358,13 +8359,13 @@ const ROT29={'Portal Administrativo ROYAL':'Administración','ROYAL':'ADMINISTRA
 function rotula29(raiz){if(!miembro29()||!adminNoRoyal29()||!raiz)return;const w=document.createTreeWalker(raiz,NodeFilter.SHOW_TEXT);let n;while((n=w.nextNode())){const v=n.nodeValue.trim();if(ROT29[v])n.nodeValue=n.nodeValue.replace(v,ROT29[v])}}
 const masHTML29_0=masHTML18;
 masHTML18=function(){const h=masHTML29_0();if(!miembro29())return h;const t=document.createElement('template');t.innerHTML=h;limpia29(t.content);rotula29(t.content);
- const filas=(LA.acceso?.admin?qrow18('href="#admin"',P23.IC.ajustes,'Administración',''):'')+(bol29()?qrow18('href="/boletas#equipo"','ticket','Boletería',''):'')+qrow18('data-a="clave29" type="button"','yo','Cambiar contraseña','','button')+qrow18('data-a="salir29" type="button"','portal','Salir','','button');
+ const filas=(LA.acceso?.admin?qrow18('href="#admin"',P23.IC.ajustes,'Administración',''):'')+(inv29()?qrow18('href="/invitar"','yo','Invitar a mi equipo',''):'')+(bol29()?qrow18('href="/boletas#equipo"','ticket','Boletería',''):'')+qrow18('data-a="clave29" type="button"','yo','Cambiar contraseña','','button')+qrow18('data-a="salir29" type="button"','portal','Salir','','button');
  const g=t.content.querySelector('[data-a=tema]')?.closest('.shg');if(g)g.insertAdjacentHTML('beforeend',filas);else t.content.append(document.createRange().createContextualFragment(`<div class="shs">Cuenta</div><div class="shg">${filas}</div>`));
  return t.innerHTML};
 const render29_0=render;
 render=function(){render29_0();if(!miembro29()){document.body.classList.remove('m29');$('#sfoot29')?.remove();return}
  document.body.classList.add('m29');const sf0=$('#sfoot');let sf=$('#sfoot29');if(!sf&&sf0){sf=document.createElement('div');sf.id='sfoot29';sf.className='sfoot';sf0.after(sf)}
- const k29=(LA.acceso?.admin?'a':'m')+(bol29()?'b':'');if(sf&&sf.dataset.k29!==k29){sf.dataset.k29=k29;sf.innerHTML=`${LA.acceso?.admin?'<a class="btn s" href="#admin">Administración</a>':''}${bol29()?'<a class="btn s" href="/boletas#equipo">Boletería</a>':''}<button class="btn s" data-a="clave29">Cambiar contraseña</button><button class="btn s" data-a="salir29">Salir</button>`}
+ const k29=(LA.acceso?.admin?'a':'m')+(bol29()?'b':'')+(inv29()?'i':'');if(sf&&sf.dataset.k29!==k29){sf.dataset.k29=k29;sf.innerHTML=`${LA.acceso?.admin?'<a class="btn s" href="#admin">Administración</a>':''}${inv29()?'<a class="btn s" href="/invitar">Invitar a mi equipo</a>':''}${bol29()?'<a class="btn s" href="/boletas#equipo">Boletería</a>':''}<button class="btn s" data-a="clave29">Cambiar contraseña</button><button class="btn s" data-a="salir29">Salir</button>`}
  const app=$('#app');if(app)limpia29(app);rotula29(document.body)};
 document.head.insertAdjacentHTML('beforeend','<style>body.m29 #sfoot{display:none!important}body.sheet-on #sbCuenta{display:none}</style>');
 // ===== fin capa 29 =====

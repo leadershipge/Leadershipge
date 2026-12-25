@@ -2,6 +2,7 @@
 // Todo lo que toca la base pasa por un «almacén» (en Supabase: almacenSupabase; en las pruebas: uno en memoria).
 import { aGraph, bajarMedia, e164, enviar, leerWebhook, puedeEnviar, type Entrante, type Plantilla } from './meta.ts';
 import type { Escritura } from './motor.ts';
+import { textoConfirmado } from './registro.ts';
 
 type Fila = { col: string; id: string; mesa_id: string | null; data: any; actualizado?: string };
 export type Almacen = {
@@ -20,6 +21,7 @@ export type Almacen = {
   subirMedia(ruta: string, bytes: Uint8Array, mime: string): Promise<string>; // devuelve un link para el portal
   usuariosPorTelefono?(tel: string): Promise<{ email: string; nombre: string }[]>; // «olvidé mi contraseña»: cuentas con ese WhatsApp
   linkRecuperacion?(email: string, volver: string): Promise<string | null>;          // link de un solo uso para poner contraseña nueva
+  confirmarRegistro?(codigo: string, tel: string): Promise<any>;                     // registro_confirmar: número confirmado + links de la cadena
 };
 type Motor = Awaited<ReturnType<typeof import('./motor.ts').crearMotor>>;
 export type Ctx = { almacen: Almacen; motor: () => Promise<Motor>; meta: { token: string; phoneId: string }; fetch: (u: string, i?: any) => Promise<Response>; app: string; ahora?: () => number };
@@ -48,6 +50,19 @@ async function recuperarClave(e: Entrante, ctx: Ctx, aj: any): Promise<string> {
   return 'clave: link enviado';
 }
 
+// Registro por invitación: la persona le escribe «CONFIRMAR <código>» desde su WhatsApp (eso prueba que el número es suyo).
+// Responde aunque el número no esté todavía en la lista del piloto: registro_confirmar lo agrega.
+const CONFIRMA = /\bconfirmar\s+([A-Za-z0-9]{6})\b/i;
+async function confirmarRegistro(e: Entrante, ctx: Ctx, aj: any): Promise<string> {
+  const cod = (e.inp?.txt || '').match(CONFIRMA)![1].toUpperCase();
+  const r = await ctx.almacen.confirmarRegistro!(cod, e164(e.de));
+  const mo = await ctx.motor();
+  const abierto = { ...(aj || {}), solo_numeros: [] };
+  const texto = r?.ok ? textoConfirmado(r, ctx.app) : 'No encuentro ese código de registro. Revisa que lo escribiste igual al de la página, o abre otra vez el link que te mandaron.';
+  await mandar({ id: 'reg-' + e.wamid, telefono: e.de, codigo: 'LIBRE', texto }, ctx, mo, abierto, true);
+  return r?.ok ? 'registro: confirmado ' + r.rol : 'registro: código no existe';
+}
+
 const EXT: Record<string, string> = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'application/pdf': 'pdf', 'video/mp4': 'mp4', 'application/vnd.openxmlformats-officedocument.presentationml.presentation': 'pptx', 'application/vnd.ms-powerpoint': 'ppt', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document': 'docx', 'application/msword': 'doc' };
 
 // Una cosa a la vez por instancia: el motor guarda estado en memoria
@@ -71,6 +86,7 @@ export function procesarWebhook(p: any, ctx: Ctx) {
 async function atender(e: Entrante, ctx: Ctx): Promise<string> {
   const aj = await ctx.almacen.ajustes();
   // Interruptor general y lista de números del piloto: quien no está, no usa el asistente (ni se procesa nada suyo)
+  if (e.tipo === 'texto' && ctx.almacen.confirmarRegistro && CONFIRMA.test(e.inp?.txt || '')) return await confirmarRegistro(e, ctx, aj);
   const pase = puedeEnviar(aj, e.de);
   if (!pase.ok) return 'ignorado: ' + pase.motivo;
   if (e.tipo === 'texto' && OLVIDO.test(e.inp?.txt || '')) return await recuperarClave(e, ctx, aj);
@@ -192,6 +208,7 @@ export function almacenSupabase(sb: any): Almacen {
     envioListo: async (id: string, w: string | null, err: string | null) => { ok(await sb.from('wa_envios').update({ wamid: w, estado: err ? 'error' : 'enviado', error: err, actualizado: new Date().toISOString() }).eq('msg_id', id)); },
     estadoEnvio: async (w: string, est: string, err: string) => { ok(await sb.from('wa_envios').update({ estado: est, error: err || null, actualizado: new Date().toISOString() }).eq('wamid', w)); },
     ajustes: async () => { const d = ok(await sb.from('ajustes').select('valor').eq('clave', 'whatsapp').maybeSingle()); return d?.valor || {}; },
+    confirmarRegistro: async (codigo: string, tel: string) => ok(await sb.rpc('registro_confirmar', { p_codigo: codigo, p_tel: tel })),
     usuariosPorTelefono: async (tel: string) => ok(await sb.rpc('usuario_por_telefono', { tel })) || [],
     linkRecuperacion: async (email: string, volver: string) => {
       const { data, error } = await sb.auth.admin.generateLink({ type: 'recovery', email, options: { redirectTo: volver } });

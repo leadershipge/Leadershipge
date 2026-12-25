@@ -3,7 +3,7 @@
   "private": true,
   "description": "Plataforma de las mesas de Leadership Las Américas",
   "scripts": {
-    "pruebas": "node pruebas/wa27.js && node pruebas/sim.js && node pruebas/demo.js && node pruebas/royal.js && node pruebas/flows.js && node pruebas/supabase.js && node pruebas/admin.js && node pruebas/base.js && node pruebas/admin-usuarios.mjs && node pruebas/auth-whatsapp.mjs && node pruebas/wa-real.mjs && node pruebas/boletas.mjs && node pruebas/boletas-ia.mjs && node pruebas/boletas-pagos.mjs && node pruebas/boletas-etapas.mjs && node pruebas/boletas-pagina.mjs",
+    "pruebas": "node pruebas/wa27.js && node pruebas/sim.js && node pruebas/demo.js && node pruebas/royal.js && node pruebas/flows.js && node pruebas/supabase.js && node pruebas/admin.js && node pruebas/base.js && node pruebas/admin-usuarios.mjs && node pruebas/auth-whatsapp.mjs && node pruebas/wa-real.mjs && node pruebas/boletas.mjs && node pruebas/boletas-ia.mjs && node pruebas/boletas-pagos.mjs && node pruebas/boletas-etapas.mjs && node pruebas/boletas-pagina.mjs && node pruebas/registro.mjs",
     "publicar": "node fuente/publicar.js",
     "plantillas": "node fuente/plantillas-meta.mjs"
   },
