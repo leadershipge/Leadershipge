@@ -2,7 +2,7 @@
 // Uso: node pruebas/registro.mjs · Todos los nombres y números son inventados.
 import {crearBase,U} from './boletas-base.mjs';
 import {registrar,ciudadesDe} from '../supabase/functions/registro/logica.ts';
-import {textoConfirmado} from '../supabase/functions/_compartido/registro.ts';
+import {textoConfirmado,textoCiudad} from '../supabase/functions/_compartido/registro.ts';
 let ok=0,mal=0;const check=(c,m,d)=>{c?ok++:mal++;console.log((c?'PASS ':'FAIL ')+m+(!c&&d!=null?'  :: '+JSON.stringify(d).slice(0,300):''))};
 const {db,rpc}=await crearBase();
 const ADM='00000000-0000-0000-0000-0000000000a1';
@@ -66,6 +66,16 @@ const zonaNoVe=await rpc(nu(3),null,{},`select count(*)::int n from docs where m
 check(zonaNoVe[0]?.n===0,'el capitán de zona no ve mesas de otra zona',zonaNoVe);
 check((await rpc(nu(3),'invitacion_crear',{p_rol:'capitan_mesa',p_mesa:'dosquebradas'})).token,'el capitán de zona invita al capitán de una mesa de su zona');
 check((await rpc(nu(3),'invitacion_crear',{p_rol:'capitan_mesa',p_mesa:'medellin'})).fallo,'pero no al de una mesa de otra zona');
+// Ciudades nuevas después del registro
+const nueva=await rpc(nu(3),'invitacion_crear',{p_rol:'capitan_mesa',p_ciudad:'Santa Rosa'});
+check(nueva.token&&nueva.mesa_id==='santa-rosa','en /invitar el capitán de zona agrega una ciudad nueva',nueva);
+check((await q(`select data->>'zona' z from docs where col='mesas' and id='santa-rosa'`))[0]?.z==='zona-eje-cafetero','la ciudad nueva queda en su zona');
+const wc=await srv('registro_ciudad',{p_tel:'+57 300 000 0003',p_ciudad:'La Virginia'});
+check(wc.ok&&wc.token&&wc.ciudad==='La Virginia','por WhatsApp (CIUDAD La Virginia) el capitán de zona agrega la ciudad y recibe el link',wc);
+check((await q(`select data->>'zona' z from docs where col='mesas' and id='la-virginia'`))[0]?.z==='zona-eje-cafetero','la ciudad de WhatsApp queda en su zona');
+check((await rpc(null,'invitacion_ver',{p_token:wc.token})).rol==='capitan_mesa','el link de la ciudad nueva es de capitán de mesa');
+check((await srv('registro_ciudad',{p_tel:'573999999999',p_ciudad:'Cali'})).motivo==='no_zona','quien no es capitán de zona no agrega ciudades por WhatsApp');
+check((await rpc(U.capCali,'invitacion_crear',{p_rol:'capitan_mesa',p_ciudad:'Jamundí'})).fallo,'un capitán de mesa no agrega ciudades');
 
 // ---- Capitán de apoyo (escoge comité) ----
 const apoyo=cz.links[0].token;
@@ -145,6 +155,10 @@ check((await rpc(nu(6),'registro_confirmar',{p_codigo:rc.codigo,p_tel:'1'})).fal
   check(ciudadesDe('Pereira, pereira; Manizales\nArmenia').join()==='Pereira,Manizales,Armenia','las ciudades se separan y no se repiten');
   const t=textoConfirmado({nombre:'Juan Pérez',rol:'capitan_zona',rol_nombre:'Capitán de zona',mesa:'Platinos y Diamantes · Eje Cafetero',links:[{para:'capitan_apoyo',token:'A1'},{para:'capitan_mesa',ciudad:'Pereira',token:'B2'}]},'https://app.leadershipamericas.com/');
   check(t.includes('https://app.leadershipamericas.com/r/A1')&&t.includes('• Pereira: https://app.leadershipamericas.com/r/B2')&&/Juan/.test(t),'el mensaje del capitán de zona trae el link de apoyo y el de cada ciudad',t);
+  check(t.includes('CIUDAD Manizales'),'el mensaje del capitán de zona explica cómo agregar ciudades',t);
+  const tc=textoCiudad({ok:true,ciudad:'La Virginia',token:'C3'},'https://app.leadershipamericas.com/');
+  check(tc.includes('La Virginia')&&tc.includes('https://app.leadershipamericas.com/r/C3'),'la respuesta a CIUDAD trae el link del capitán de la mesa nueva',tc);
+  check(/ya tiene capitán/.test(textoCiudad({ok:true,ya_tiene:true,ciudad:'Pereira'},'x')),'si la mesa ya tiene capitán, lo dice');
 }
 
 console.log(`\nRESUMEN registro: ${ok} PASS · ${mal} FAIL`);process.exit(mal?1:0);
