@@ -19,3 +19,14 @@ $$);
 
 -- Para pausarlo: select cron.unschedule('boletas-pagos');
 -- Para ver las últimas corridas: select * from cron.job_run_details order by start_time desc limit 20;
+
+-- Las alertas: cada 2 minutos manda al equipo un correo por cada caso nuevo (boletas-alertas)
+select cron.unschedule('boletas-alertas') where exists (select 1 from cron.job where jobname = 'boletas-alertas');
+select cron.schedule('boletas-alertas', '*/2 * * * *', $$
+  select net.http_post(
+    url := 'https://rgcuaaxsmdiuuwjcfwjo.supabase.co/functions/v1/boletas-alertas',
+    headers := jsonb_build_object('Content-Type', 'application/json',
+      'x-cron-secreto', (select decrypted_secret from vault.decrypted_secrets where name = 'wa_cron_secreto')),
+    body := '{}'::jsonb,
+    timeout_milliseconds := 55000);
+$$);

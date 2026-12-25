@@ -97,17 +97,24 @@ export function procesarWebhook(p: any, ctx: Ctx) {
 }
 
 async function atender(e: Entrante, ctx: Ctx): Promise<string> {
-  const aj = await ctx.almacen.ajustes();
+  let aj = await ctx.almacen.ajustes();
   // Interruptor general y lista de números del piloto: quien no está, no usa el asistente (ni se procesa nada suyo)
   if (e.tipo === 'texto' && ctx.almacen.confirmarRegistro && CONFIRMA.test(e.inp?.txt || '')) return await confirmarRegistro(e, ctx, aj);
   if (e.tipo === 'texto' && ctx.almacen.ciudadZona && CIUDAD.test(e.inp?.txt || '')) { const n = await sumarCiudad(e, ctx, aj); if (n) return n; }
   const pase = puedeEnviar(aj, e.de);
-  if (!pase.ok) return 'ignorado: ' + pase.motivo;
-  if (e.tipo === 'texto' && OLVIDO.test(e.inp?.txt || '')) return await recuperarClave(e, ctx, aj);
+  // Fuera de la lista del piloto, con el envío real encendido, el asistente atiende a las personas registradas y
+  // responde con IA el texto libre de cualquiera (ayuda de la boletería). Las respuestas a quien escribe salen;
+  // lo que el motor envíe a otras personas sigue sujeto a la lista del piloto.
+  if (!pase.ok && aj?.envio_real !== true) return 'ignorado: ' + pase.motivo;
+  const abierto = pase.ok ? aj : { ...(aj || {}), solo_numeros: [] };
+  const libre = e.tipo === 'texto' && !e.media && !e.inp?.id ? String(e.inp?.txt || '').trim() : '';
+  if (e.tipo === 'texto' && OLVIDO.test(e.inp?.txt || '')) return await recuperarClave(e, ctx, abierto);
   const mo = await ctx.motor();
   const q = mo.quien(e.de);
+  if (!pase.ok && !q && !(ctx.ia && libre)) return 'ignorado: ' + pase.motivo;
+  const ajPiloto = aj;
+  aj = abierto;
   // Texto libre que el motor no entiende (o de una persona registrada que el motor aún no ve): lo responde la IA
-  const libre = e.tipo === 'texto' && !e.media && !e.inp?.id ? String(e.inp?.txt || '').trim() : '';
   if (ctx.ia && libre) {
     const sesIA = q ? await ctx.almacen.sesion(q.conv) : null;
     if (!q || (mo as any).paraIA?.(e.de, libre, sesIA)) {
@@ -147,7 +154,8 @@ async function atender(e: Entrante, ctx: Ctx): Promise<string> {
   } else r = await mo.entrada(e.de, { txt: e.inp.txt }, ses);
   await mo.esperar();
   if (r?.ses) await ctx.almacen.guardarSesion(q.conv, r.ses);
-  await despachar(r?.salientes || [], ctx, mo, aj);
+  // Fuera del piloto: sale la respuesta a quien escribió; a los demás, solo si están en la lista del piloto
+  await despachar(r?.salientes || [], ctx, mo, pase.ok ? aj : { ...ajPiloto, solo_numeros: [...(ajPiloto?.solo_numeros || []), e164(e.de)] });
   return 'ok · ' + (r?.salientes?.length || 0) + ' salientes';
 }
 

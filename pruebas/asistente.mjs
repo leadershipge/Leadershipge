@@ -1,5 +1,5 @@
 // Asistente de WhatsApp con IA: lógica de responderIA con un Claude simulado (sin red, sin créditos).
-import { responderIA, instrucciones, MODELO } from '../supabase/functions/_compartido/asistente.ts';
+import { responderIA, instrucciones, instruccionesSoporte, MODELO } from '../supabase/functions/_compartido/asistente.ts';
 
 let ok = 0, mal = 0;
 const check = (c, m, x) => { if (c) ok++; else { mal++; console.log('FAIL', m, x === undefined ? '' : JSON.stringify(x).slice(0, 400)); } if (c) console.log('PASS', m); };
@@ -44,7 +44,7 @@ const texto = t => ({ stop_reason: 'end_turn', content: [{ type: 'text', text: t
   check(r === '¡Hola Laura! 🙌 ¿En qué te ayudo?', 'Devuelve el texto de Claude', r);
   const q = pedidos[0];
   check(q.model === MODELO && q.model === 'claude-opus-5-5' && q.fallbacks === 'default' && q.betas.includes('server-side-fallback-2026-07-01') && q.output_config.effort === 'low', 'Usa Claude Opus 5.5, con respaldo y esfuerzo bajo', q);
-  check(q.tools.map(t => t.name).join() === 'crear_link_invitacion,agregar_ciudad' && q.messages.length === 1, 'Le da las herramientas y el mensaje', q.messages);
+  check(q.tools.map(t => t.name).join() === 'crear_link_invitacion,agregar_ciudad,avisar_equipo' && q.messages.length === 1, 'Le da las herramientas y el mensaje', q.messages);
   await responderIA('gracias', '573001112233', d);
   check(pedidos[1].messages.length === 3 && pedidos[1].messages[0].content === 'Hola, ¿qué puedo hacer aquí?', 'Recuerda la conversación anterior', pedidos[1].messages);
   check(mem['ia:573001112233'].usados === 2, 'Cuenta las respuestas del día', mem);
@@ -94,6 +94,45 @@ const texto = t => ({ stop_reason: 'end_turn', content: [{ type: 'text', text: t
   await d.guardar('ia:573001112233', { dia: '2026-12-25', usados: 3, t: '2026-12-25T20:00:00Z', historia: [{ r: 'user', c: 'viejo' }, { r: 'assistant', c: 'viejo' }] });
   await responderIA('hola de nuevo', '573001112233', d);
   check(pedidos[0].messages.length === 1, 'Conversación de hace más de 12 horas: empieza de cero', pedidos[0].messages);
+}
+
+// 10. Ayuda de la boletería para quien no está registrado
+const EVENTOS = [{ nombre: 'Élite Immersion 2027', lugar: 'Bogotá', dias: 2, inicio: '2027-01-16', precio_hoy: 60000, precio2: 90000, precio2_desde: '2027-01-01', llave_breb: '@leadershipge', venta_abierta: true }];
+{
+  const s = instruccionesSoporte(EVENTOS, APP);
+  check(s.includes('Élite Immersion 2027') && s.includes('@leadershipge') && /Ya pagué y no tengo usuario/.test(s) && /avisar_equipo/.test(s), 'Las instrucciones de ayuda traen el evento, la llave y los pasos de la página');
+  check(/Nunca pidas contraseñas/.test(s) && /no puedes ver/.test(s), 'Reglas de ayuda: no pide contraseñas y no inventa datos de compras');
+  const ayudas = [];
+  const { d, pedidos, mem } = deps([
+    { stop_reason: 'tool_use', content: [{ type: 'tool_use', id: 't1', name: 'avisar_equipo', input: { resumen: 'Pagó $120.000 hace 3 horas y no aparece.', nombre: 'Ana Ruiz', correo: 'ana@x.com' } }] },
+    texto('Listo Ana, el equipo ya está enterado 🙌'),
+  ], { boletas: async () => EVENTOS, ayuda: async (...a) => { ayudas.push(a); return { ok: true }; } });
+  const r = await responderIA('pagué hace 3 horas y no me aparece nada', '573009999999', d);
+  check(r === 'Listo Ana, el equipo ya está enterado 🙌', 'Sin registro y con boletería: responde la IA', r);
+  check(pedidos[0].tools.map(t => t.name).join() === 'avisar_equipo' && /no está registrado/.test(pedidos[0].system), 'Modo ayuda: solo la herramienta de avisar al equipo', pedidos[0].tools.map(t => t.name));
+  check(ayudas.length === 1 && ayudas[0][0] === '573009999999' && ayudas[0][1] === 'Ana Ruiz' && ayudas[0][2] === 'ana@x.com' && /no aparece/.test(ayudas[0][3]), 'Avisa al equipo con el número, el nombre, el correo y el resumen', ayudas);
+  check(JSON.parse(pedidos[1].messages.at(-1).content[0].content).ok === true, 'Claude recibe la confirmación del aviso');
+  check(mem['ia-total']?.n === 1, 'Cuenta el total del día', mem['ia-total']);
+}
+{
+  const { d } = deps([texto('x')], { boletas: async () => EVENTOS, ayuda: async () => ({ ok: false, motivo: 'ya_avisado' }) });
+  d.claude = async req => req.messages.length === 1
+    ? { stop_reason: 'tool_use', content: [{ type: 'tool_use', id: 't1', name: 'avisar_equipo', input: { resumen: 'otra vez' } }] }
+    : (globalThis.__ultimo = JSON.parse(JSON.stringify(req)), texto('Ya están enterados.'));
+  await responderIA('ayuda', '573009999999', d);
+  check(/ya está enterado/.test(JSON.parse(globalThis.__ultimo.messages.at(-1).content[0].content).error), 'Si ya avisó varias veces hoy, Claude lo sabe');
+}
+{
+  const { d, pedidos } = deps([texto('x')], { boletas: async () => EVENTOS, ayuda: async () => ({ ok: true }) });
+  d.leer = async k => k === 'ia:573009999999' ? { dia: '2026-12-26', usados: 20 } : null;
+  check((await responderIA('hola', '573009999999', d)) === null && pedidos.length === 0, 'Sin registro: máximo 20 respuestas al día');
+  d.leer = async k => k === 'ia-total' ? { dia: '2026-12-26', n: 800 } : null;
+  check((await responderIA('hola', '573001112233', d)) === null && pedidos.length === 0, 'Tope total del día entre todos: no llama a Claude');
+}
+{
+  const { d, pedidos } = deps([texto('Hola Laura')], { boletas: async () => EVENTOS });
+  await responderIA('cuánto vale la boleta?', '573001112233', d);
+  check(pedidos[0].system.includes('Élite Immersion 2027') && pedidos[0].system.includes('Laura'), 'A una persona registrada también le sabe responder de la boletería');
 }
 
 console.log(`\nRESUMEN asistente: ${ok} PASS · ${mal} FAIL`); process.exit(mal ? 1 : 0);
