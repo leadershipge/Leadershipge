@@ -1,6 +1,6 @@
 // Orquestación del WhatsApp real: lo que llega de Meta → motor del portal → lo que sale por Meta.
 // Todo lo que toca la base pasa por un «almacén» (en Supabase: almacenSupabase; en las pruebas: uno en memoria).
-import { aGraph, bajarMedia, e164, enviar, leerWebhook, puedeEnviar, type Entrante, type Plantilla } from './meta.ts';
+import { avisoApagado, aGraph, bajarMedia, e164, enviar, leerWebhook, puedeEnviar, type Entrante, type Plantilla } from './meta.ts';
 import type { Escritura } from './motor.ts';
 import { textoConfirmado, textoCiudad } from './registro.ts';
 
@@ -176,6 +176,8 @@ async function mandar(m: any, ctx: Ctx, mo: Motor, aj: any, forzarVentana = fals
   const ventana = forzarVentana || (!!ult && ahora - Date.parse(ult) < H24);
   const ev = mo.S.eventos.find((x: any) => x.id === m.eventoId);
   const plantillas: Plantilla[] = mo.M.WA27.CAT27;
+  const apagado = avisoApagado(m, plantillas);
+  if (apagado) { if (await ctx.almacen.envioNuevo(m.id, to, apagado)) await ctx.almacen.envioListo(m.id, null, 'apagado: ' + apagado); return 'omitidos'; }
   const g = aGraph(m, { plantillas, app: ctx.app, ventana, evento: ev?.nombre });
   if (!(await ctx.almacen.envioNuevo(m.id, to, g.plantilla || (ventana ? 'libre' : '')))) return 'omitidos';
   if (g.error) { await ctx.almacen.envioListo(m.id, null, g.error); return 'errores'; }
