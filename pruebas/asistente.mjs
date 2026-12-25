@@ -1,4 +1,5 @@
 // Asistente de WhatsApp con IA: lógica de responderIA con un Claude simulado (sin red, sin créditos).
+const txt = s => Array.isArray(s) ? s.map(b => b.text).join('\n') : String(s);
 import { responderIA, instrucciones, instruccionesSoporte, MODELO } from '../supabase/functions/_compartido/asistente.ts';
 
 let ok = 0, mal = 0;
@@ -109,7 +110,7 @@ const EVENTOS = [{ nombre: 'Élite Immersion 2027', lugar: 'Bogotá', dias: 2, i
   ], { boletas: async () => EVENTOS, ayuda: async (...a) => { ayudas.push(a); return { ok: true }; } });
   const r = await responderIA('pagué hace 3 horas y no me aparece nada', '573009999999', d);
   check(r === 'Listo Ana, el equipo ya está enterado 🙌', 'Sin registro y con boletería: responde la IA', r);
-  check(pedidos[0].tools.map(t => t.name).join() === 'avisar_equipo' && /no está registrado/.test(pedidos[0].system), 'Modo ayuda: solo la herramienta de avisar al equipo', pedidos[0].tools.map(t => t.name));
+  check(pedidos[0].tools.map(t => t.name).join() === 'avisar_equipo' && /no está registrado/.test(txt(pedidos[0].system)), 'Modo ayuda: solo la herramienta de avisar al equipo', pedidos[0].tools.map(t => t.name));
   check(ayudas.length === 1 && ayudas[0][0] === '573009999999' && ayudas[0][1] === 'Ana Ruiz' && ayudas[0][2] === 'ana@x.com' && /no aparece/.test(ayudas[0][3]), 'Avisa al equipo con el número, el nombre, el correo y el resumen', ayudas);
   check(JSON.parse(pedidos[1].messages.at(-1).content[0].content).ok === true, 'Claude recibe la confirmación del aviso');
   check(mem['ia-total']?.n === 1, 'Cuenta el total del día', mem['ia-total']);
@@ -132,7 +133,7 @@ const EVENTOS = [{ nombre: 'Élite Immersion 2027', lugar: 'Bogotá', dias: 2, i
 {
   const { d, pedidos } = deps([texto('Hola Laura')], { boletas: async () => EVENTOS });
   await responderIA('cuánto vale la boleta?', '573001112233', d);
-  check(pedidos[0].system.includes('Élite Immersion 2027') && pedidos[0].system.includes('Laura'), 'A una persona registrada también le sabe responder de la boletería');
+  check(txt(pedidos[0].system).includes('Élite Immersion 2027') && txt(pedidos[0].system).includes('Laura'), 'A una persona registrada también le sabe responder de la boletería');
 }
 
 console.log(`\nRESUMEN asistente: ${ok} PASS · ${mal} FAIL`); process.exit(mal ? 1 : 0);

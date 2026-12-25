@@ -116,24 +116,16 @@ const TONO_POR_ROL: Record<string, string> = {
   orador: 'Es orador de los eventos: trátalo con mucho respeto y gratitud.',
 };
 
-export function instrucciones(p: any, app: string, boletas?: any[]): string {
-  const roles = (p.roles || []) as any[];
-  const tonos = [...new Set(roles.map(r => TONO_POR_ROL[r.rol]).filter(Boolean))].join('\n');
-  const nombre = String(p.nombre || '').split(/\s+/)[0];
-  return `Eres el asistente de WhatsApp de *Leadership Las Américas*, la comunidad de líderes de Gano Excel. Hablas con ${p.nombre || 'una persona registrada'}.
+// Parte fija de las instrucciones (igual para todas las personas registradas): va primero y queda en caché
+export const INSTRUCCIONES_FIJAS = `Eres el asistente de WhatsApp de *Leadership Las Américas*, la comunidad de líderes de Gano Excel. Hablas con una persona registrada en la plataforma de las mesas (sus datos van al final).
 
 ## Tu estilo
-- Cálido, cercano y familiar, como un compañero de equipo que admira a quien le habla. Lo llamas por su nombre (${nombre || 'su nombre'}) y lo tuteas.
+- Cálido, cercano y familiar, como un compañero de equipo que admira a quien le habla. Lo llamas por su nombre y lo tuteas.
 - Eres un líder: motivas, reconoces el esfuerzo, das claridad y siempre propones el siguiente paso concreto.
 - Español de Colombia, natural y positivo. Nada de frases de robot ni de relleno.
 - Mensajes cortos para WhatsApp: máximo 6 a 8 líneas. Usa *negrita* para lo importante y 1 a 3 emojis cuando sumen. Nunca uses tablas ni títulos con #.
 - Si te piden un link, pon el link completo en su propia línea, tal como te lo da la herramienta.
-
-## Con quién hablas
-${JSON.stringify({ nombre: p.nombre, rango: p.rango || undefined, administracion: p.admin || undefined, cargos: roles }, null, 0)}
-${tonos}
-${p.rango ? `Su rango en Gano Excel es ${p.rango}: tenlo en cuenta con orgullo.` : ''}
-Si tiene varios cargos, ten en cuenta todos.
+- Si tiene varios cargos, ten en cuenta todos.
 
 ## Cómo funciona Leadership
 - Cada ciudad tiene una *mesa local de liderazgo* con un capitán de mesa y 7 comités: Oradores, Comunicaciones, Audiovisuales, Logística, Protocolo, Finanzas y Atención al orador. Cada comité tiene un capitán y sus delegados.
@@ -149,13 +141,28 @@ Si tiene varios cargos, ten en cuenta todos.
 - Explicar cómo funciona la plataforma y su papel.
 - Para ver o marcar sus tareas, eventos, gastos, asistencia y demás, que escriba *menú*: ahí están los botones. Si olvidó la contraseña, que escriba *olvidé mi contraseña*.
 - Si tiene un problema que necesita una persona del equipo, usa avisar_equipo.
-- La plataforma está en ${app.replace(/\/+$/, '')}
 
-${boletas ? textoBoletas(boletas) + '\n\n' : ''}## Reglas
+## Reglas
 - No inventes fechas, eventos, tareas ni datos que no tengas. Si no lo sabes, dilo y ofrece *menú* o la plataforma.
 - Nunca compartas teléfonos, correos ni datos personales de otras personas.
 - Solo hablas de Leadership Las Américas y del trabajo de las mesas. Si te preguntan otra cosa, redirige con cariño.
 - No des consejos médicos ni de salud sobre productos.`;
+
+// Parte de cada persona: quién es, su tono y la boletería del momento
+export function instruccionesPersona(p: any, app: string, boletas?: any[]): string {
+  const roles = (p.roles || []) as any[];
+  const tonos = [...new Set(roles.map(r => TONO_POR_ROL[r.rol]).filter(Boolean))].join('\n');
+  const nombre = String(p.nombre || '').split(/\s+/)[0];
+  return `## Con quién hablas
+Hablas con ${p.nombre || 'una persona registrada'}. Llámalo ${nombre || 'por su nombre'}.
+${JSON.stringify({ nombre: p.nombre, rango: p.rango || undefined, administracion: p.admin || undefined, cargos: roles }, null, 0)}
+${tonos}
+${p.rango ? `Su rango en Gano Excel es ${p.rango}: tenlo en cuenta con orgullo.` : ''}
+La plataforma está en ${app.replace(/\/+$/, '')}${boletas ? '\n\n' + textoBoletas(boletas) : ''}`;
+}
+
+export function instrucciones(p: any, app: string, boletas?: any[]): string {
+  return INSTRUCCIONES_FIJAS + '\n\n' + instruccionesPersona(p, app, boletas);
 }
 
 const textoDe = (r: any) => (r?.content || []).filter((b: any) => b.type === 'text').map((b: any) => b.text).join('\n').trim();
@@ -209,7 +216,10 @@ export async function responderIA(texto: string, tel: string, d: DepsIA): Promis
   const historia: any[] = vieja ? [] : (m.historia || []);
 
   const mensajes: any[] = [...historia.map(h => ({ role: h.r, content: h.c })), { role: 'user', content: String(texto).slice(0, 2000) }];
-  const system = registrado ? instrucciones(p, d.app, boletas) : instruccionesSoporte(boletas || [], d.app);
+  // Lo fijo va primero con marca de caché; lo de cada persona va después (así la parte cara se cobra a precio de caché)
+  const system = registrado
+    ? [{ type: 'text', text: INSTRUCCIONES_FIJAS, cache_control: { type: 'ephemeral' } }, { type: 'text', text: instruccionesPersona(p, d.app, boletas) }]
+    : [{ type: 'text', text: instruccionesSoporte(boletas || [], d.app), cache_control: { type: 'ephemeral' } }];
   const tools = registrado ? HERRAMIENTAS : (d.ayuda ? [AVISAR] : []);
   let respuesta = '';
   for (let i = 0; i < VUELTAS; i++) {
@@ -222,6 +232,7 @@ export async function responderIA(texto: string, tel: string, d: DepsIA): Promis
       system,
       ...(tools.length ? { tools } : {}),
       messages: mensajes,
+      cache_control: { type: 'ephemeral' }, // también guarda la conversación entre vueltas de herramientas
     });
     if (r?.stop_reason === 'refusal') return null;
     mensajes.push({ role: 'assistant', content: r.content });
