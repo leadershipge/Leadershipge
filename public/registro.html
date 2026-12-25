@@ -92,7 +92,7 @@ async function invitar(){
   if(o.admin){opciones.push({rol:'royal'},{rol:'capitan_zona'})}
   if(misZonas.length)opciones.push({rol:'capitan_apoyo',mesas:misZonas});
   const locCap=o.admin?locales:locales.filter(m=>misZonas.some(z=>z.id===m.zona));
-  if(o.admin||locCap.length)opciones.push({rol:'capitan_mesa',mesas:locCap,ciudad:o.admin});
+  if(o.admin||locCap.length||misZonas.length)opciones.push({rol:'capitan_mesa',mesas:locCap,ciudad:o.admin||misZonas.length>0});
   const locMesa=o.admin?locales:locales.filter(m=>tiene('capitan_mesa',m.id)||misZonas.some(z=>z.id===m.zona));
   if(locMesa.length)opciones.push({rol:'capitan_comite',mesas:locMesa});
   const locDel=o.admin?locales:locales.filter(m=>o.roles.some(x=>x.mesa_id===m.id&&(x.rol==='capitan_mesa'||x.rol==='capitan_comite')));

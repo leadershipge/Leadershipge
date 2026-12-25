@@ -2,7 +2,7 @@
 // Todo lo que toca la base pasa por un «almacén» (en Supabase: almacenSupabase; en las pruebas: uno en memoria).
 import { aGraph, bajarMedia, e164, enviar, leerWebhook, puedeEnviar, type Entrante, type Plantilla } from './meta.ts';
 import type { Escritura } from './motor.ts';
-import { textoConfirmado } from './registro.ts';
+import { textoConfirmado, textoCiudad } from './registro.ts';
 
 type Fila = { col: string; id: string; mesa_id: string | null; data: any; actualizado?: string };
 export type Almacen = {
@@ -21,7 +21,8 @@ export type Almacen = {
   subirMedia(ruta: string, bytes: Uint8Array, mime: string): Promise<string>; // devuelve un link para el portal
   usuariosPorTelefono?(tel: string): Promise<{ email: string; nombre: string }[]>; // «olvidé mi contraseña»: cuentas con ese WhatsApp
   linkRecuperacion?(email: string, volver: string): Promise<string | null>;          // link de un solo uso para poner contraseña nueva
-  confirmarRegistro?(codigo: string, tel: string): Promise<any>;                     // registro_confirmar: número confirmado + links de la cadena
+  confirmarRegistro?(codigo: string, tel: string): Promise<any>;
+  ciudadZona?(tel: string, ciudad: string): Promise<any>;                            // registro_ciudad: el capitán de zona suma una ciudad                     // registro_confirmar: número confirmado + links de la cadena
 };
 type Motor = Awaited<ReturnType<typeof import('./motor.ts').crearMotor>>;
 export type Ctx = { almacen: Almacen; motor: () => Promise<Motor>; meta: { token: string; phoneId: string }; fetch: (u: string, i?: any) => Promise<Response>; app: string; ahora?: () => number };
@@ -53,14 +54,25 @@ async function recuperarClave(e: Entrante, ctx: Ctx, aj: any): Promise<string> {
 // Registro por invitación: la persona le escribe «CONFIRMAR <código>» desde su WhatsApp (eso prueba que el número es suyo).
 // Responde aunque el número no esté todavía en la lista del piloto: registro_confirmar lo agrega.
 const CONFIRMA = /\bconfirmar\s+([A-Za-z0-9]{6})\b/i;
+const CIUDAD = /^\s*ciudad\s+(.{2,40}?)\s*$/i;
 async function confirmarRegistro(e: Entrante, ctx: Ctx, aj: any): Promise<string> {
   const cod = (e.inp?.txt || '').match(CONFIRMA)![1].toUpperCase();
   const r = await ctx.almacen.confirmarRegistro!(cod, e164(e.de));
   const mo = await ctx.motor();
   const abierto = { ...(aj || {}), solo_numeros: [] };
-  const texto = r?.ok ? textoConfirmado(r, ctx.app) : 'No encuentro ese código de registro. Revisa que lo escribiste igual al de la página, o abre otra vez el link que te mandaron.';
+  const texto = r?.ok ? textoConfirmado(r, ctx.app) : '🤔 No encuentro ese código de registro.\n\nRevisa que esté escrito igual al de la página, o abre otra vez el link que te mandaron.';
   await mandar({ id: 'reg-' + e.wamid, telefono: e.de, codigo: 'LIBRE', texto }, ctx, mo, abierto, true);
   return r?.ok ? 'registro: confirmado ' + r.rol : 'registro: código no existe';
+}
+
+// El capitán de zona escribe «CIUDAD Manizales»: se crea la mesa local y recibe el link para su capitán.
+async function sumarCiudad(e: Entrante, ctx: Ctx, aj: any): Promise<string | null> {
+  const ciudad = (e.inp?.txt || '').match(CIUDAD)![1];
+  const r = await ctx.almacen.ciudadZona!(e164(e.de), ciudad);
+  if (!r?.ok && r?.motivo === 'no_zona') return null;   // no es capitán de zona: sigue el flujo normal
+  const mo = await ctx.motor();
+  await mandar({ id: 'ciu-' + e.wamid, telefono: e.de, codigo: 'LIBRE', texto: textoCiudad(r, ctx.app) }, ctx, mo, { ...(aj || {}), solo_numeros: [] }, true);
+  return 'registro: ciudad ' + (r?.ciudad || ciudad);
 }
 
 const EXT: Record<string, string> = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'application/pdf': 'pdf', 'video/mp4': 'mp4', 'application/vnd.openxmlformats-officedocument.presentationml.presentation': 'pptx', 'application/vnd.ms-powerpoint': 'ppt', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document': 'docx', 'application/msword': 'doc' };
@@ -87,6 +99,7 @@ async function atender(e: Entrante, ctx: Ctx): Promise<string> {
   const aj = await ctx.almacen.ajustes();
   // Interruptor general y lista de números del piloto: quien no está, no usa el asistente (ni se procesa nada suyo)
   if (e.tipo === 'texto' && ctx.almacen.confirmarRegistro && CONFIRMA.test(e.inp?.txt || '')) return await confirmarRegistro(e, ctx, aj);
+  if (e.tipo === 'texto' && ctx.almacen.ciudadZona && CIUDAD.test(e.inp?.txt || '')) { const n = await sumarCiudad(e, ctx, aj); if (n) return n; }
   const pase = puedeEnviar(aj, e.de);
   if (!pase.ok) return 'ignorado: ' + pase.motivo;
   if (e.tipo === 'texto' && OLVIDO.test(e.inp?.txt || '')) return await recuperarClave(e, ctx, aj);
@@ -209,6 +222,7 @@ export function almacenSupabase(sb: any): Almacen {
     estadoEnvio: async (w: string, est: string, err: string) => { ok(await sb.from('wa_envios').update({ estado: est, error: err || null, actualizado: new Date().toISOString() }).eq('wamid', w)); },
     ajustes: async () => { const d = ok(await sb.from('ajustes').select('valor').eq('clave', 'whatsapp').maybeSingle()); return d?.valor || {}; },
     confirmarRegistro: async (codigo: string, tel: string) => ok(await sb.rpc('registro_confirmar', { p_codigo: codigo, p_tel: tel })),
+    ciudadZona: async (tel: string, ciudad: string) => ok(await sb.rpc('registro_ciudad', { p_tel: tel, p_ciudad: ciudad })),
     usuariosPorTelefono: async (tel: string) => ok(await sb.rpc('usuario_por_telefono', { tel })) || [],
     linkRecuperacion: async (email: string, volver: string) => {
       const { data, error } = await sb.auth.admin.generateLink({ type: 'recovery', email, options: { redirectTo: volver } });
