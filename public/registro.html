@@ -1,0 +1,128 @@
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>Registro · Leadership Las Américas</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#060504">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#060504;--l:#2f2819;--ink:#faf6ec;--m:#b7ad99;--g:#e3b04b;--gt:#efc56c;--ok:#7fd69a;--r:#ff9c86;--c:#5d5138;--wa:#25d366;--oro:linear-gradient(135deg,#f9e2a2,#dba540 48%,#b07c25)}
+*{box-sizing:border-box;min-width:0}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Montserrat,system-ui,sans-serif;overflow-x:clip}
+.cab{display:flex;align-items:center;gap:10px;max-width:620px;margin:auto;padding:12px 18px;min-height:68px}.cab img{width:52px;height:44px;object-fit:contain;mix-blend-mode:lighten}.cab b{font-size:14px;letter-spacing:.2em;line-height:1.3;font-weight:600}.cab b i{display:block;font-style:normal;color:var(--gt)}.cab a{margin-left:auto;font-size:14px}
+main{max-width:620px;margin:auto;padding:6px 18px 90px}
+h1{font-size:clamp(26px,6vw,36px);line-height:1.1;margin:0 0 8px;font-weight:700;text-wrap:balance}h2{font-size:20px;line-height:1.25;margin:0 0 6px}
+p{margin:0 0 12px}.m{color:var(--m);font-size:14px}a{color:var(--gt)}
+button,.b{display:inline-flex;align-items:center;justify-content:center;gap:8px;font:600 15px/1.2 Montserrat,system-ui,sans-serif;min-height:46px;border-radius:12px;border:1px solid var(--c);background:transparent;color:var(--ink);padding:10px 16px;cursor:pointer;text-decoration:none;text-align:center}
+button:hover,.b:hover{border-color:var(--g)}.pr,.pr:hover{background:var(--oro);color:#1c1302;border:0;font-weight:700}.xl{width:100%;min-height:56px;font-size:17px;border-radius:14px}
+.wa,.wa:hover{background:var(--wa);color:#04210f;border:0;font-weight:700}
+button:disabled{opacity:.5;cursor:default}:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.box{background:linear-gradient(#17140f,#110f0b);border:1px solid var(--l);border-radius:20px;padding:20px;margin-bottom:16px}
+label{display:block;font-size:14px;font-weight:600;margin:14px 0 6px}label .req{color:var(--gt)}
+input,select,textarea{color-scheme:dark;width:100%;min-height:52px;font:16px Montserrat,system-ui,sans-serif;background:#0a0907;color:var(--ink);border:1px solid var(--c);border-radius:12px;padding:10px 14px}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--g);border-color:transparent}textarea{min-height:90px}
+.fila{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}@media(max-width:480px){.fila{grid-template-columns:1fr}}
+.rol{display:inline-block;background:#e3b04b1f;color:var(--gt);border:1px solid #e3b04b55;border-radius:99px;padding:4px 12px;font-size:14px;font-weight:600;margin-bottom:10px}
+.err{color:var(--r);font-weight:600;margin-top:12px}.ok{color:var(--ok)}
+.paso{display:grid;grid-template-columns:34px 1fr;gap:12px;margin:14px 0}.paso b.n{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:#e3b04b22;color:var(--gt);border:1px solid var(--g)}
+.link{display:flex;gap:8px;margin-top:10px}.link input{font-size:13px}
+.lista{display:grid;gap:12px;margin-top:12px}.it{border:1px solid var(--l);border-radius:14px;padding:14px}
+.nota{font-size:13px;color:var(--m);margin-top:6px}
+</style></head><body>
+<header class="cab"><img src="/boletas-emblema.jpg" alt=""><b>LEADERSHIP<i>LAS AMÉRICAS</i></b><a href="/">Entrar</a></header>
+<main id="V" aria-live="polite"><p class="m">Cargando…</p></main>
+<script type="module">
+const SB={url:'https://rgcuaaxsmdiuuwjcfwjo.supabase.co',key:'sb_publishable_3QBrvhY7J1zMp1XUhWqzjQ_PPINElA7',lib:'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.99.3/+esm'};
+const V=document.getElementById('V');
+const E=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const REQ='<span class="req" aria-hidden="true"> *</span>';
+const rpc=async(f,a,tok)=>{const r=await fetch(SB.url+'/rest/v1/rpc/'+f,{method:'POST',headers:{apikey:SB.key,'Content-Type':'application/json',...(tok?{Authorization:'Bearer '+tok}:{})},body:JSON.stringify(a||{})});const j=await r.json().catch(()=>null);if(!r.ok)throw new Error(j?.code==='P0001'&&j.message?j.message:'No pudimos completar esto. Intenta de nuevo.');return j};
+const ruta=location.pathname.replace(/\/+$/,'');
+const token=(ruta.match(/^\/r\/([A-Za-z0-9]+)$/)||[])[1]||new URLSearchParams(location.search).get('t');
+
+// ---------- Registro con un link ----------
+async function registro(){
+  let inv;try{inv=await rpc('invitacion_ver',{p_token:token})}catch(e){inv={ok:false,motivo:e.message}}
+  if(!inv?.ok){V.innerHTML=`<h1>Este link no sirve</h1><p>${E(inv?.motivo||'Pídele uno nuevo a quien te invitó.')}</p><a class="b" href="/">Ir a la plataforma</a>`;return}
+  const donde=inv.rol==='royal'?'Ves los resultados de todas las mesas.':[inv.comite&&'Comité de '+inv.comite,inv.mesa||inv.zona].filter(Boolean).join(' · ');
+  const comites=inv.pide_comite?`<label for="fcom">Tu comité${REQ}</label><select id="fcom" required><option value="">Escoge…</option>${inv.comites.map(c=>`<option>${E(c)}</option>`).join('')}</select>`:'';
+  const zona=inv.pide_zona?`<label for="fzona">Nombre de tu zona${REQ}</label><input id="fzona" required placeholder="Ej.: Eje Cafetero" maxlength="40">
+    <label for="fciu">Ciudades de tu zona donde hay o habrá mesa local${REQ}</label><textarea id="fciu" required placeholder="Ej.: Pereira, Manizales, Armenia"></textarea><p class="nota">Sepáralas con comas. Cada ciudad queda como una mesa local de tu zona.</p>`:'';
+  V.innerHTML=`<span class="rol">${E(inv.rol_nombre)}</span><h1>Te invitaron a Leadership Las Américas</h1><p class="m">${E(donde)}</p>
+  <form id="F" class="box" novalidate><p class="m">${REQ.replace(' *','*')} Obligatorio</p>
+   <div class="fila"><div><label for="fnom">Nombre${REQ}</label><input id="fnom" required autocomplete="given-name" maxlength="40"></div>
+   <div><label for="fape">Apellido${REQ}</label><input id="fape" required autocomplete="family-name" maxlength="40"></div></div>
+   <label for="ftel">Tu WhatsApp${REQ}</label><input id="ftel" required type="tel" inputmode="tel" autocomplete="tel" placeholder="300 123 4567">
+   <label for="fcor">Correo${REQ}</label><input id="fcor" required type="email" autocomplete="email">
+   <label for="fcla">Contraseña${REQ}</label><input id="fcla" required type="password" minlength="8" autocomplete="new-password"><p class="nota">Mínimo 8 caracteres. Si ya tienes cuenta en Leadership, usa tu correo y tu contraseña de siempre: el link le suma este rol.</p>
+   ${comites}${zona}
+   <div id="ferr" class="err" role="alert"></div>
+   <button class="pr xl" id="fbt" style="margin-top:16px">Registrarme</button></form>`;
+  const F=document.getElementById('F'),err=document.getElementById('ferr'),bt=document.getElementById('fbt');
+  F.onsubmit=async ev=>{ev.preventDefault();err.textContent='';
+    const v=id=>document.getElementById(id)?.value.trim()||'';
+    const d={token,nombre:v('fnom'),apellido:v('fape'),telefono:v('ftel'),correo:v('fcor'),clave:document.getElementById('fcla').value,comite:v('fcom')||undefined,zona:v('fzona')||undefined,ciudades:v('fciu')||undefined};
+    if(!d.nombre||!d.apellido||!d.telefono||!d.correo||!d.clave){err.textContent='Llena todos los campos marcados con *.';return}
+    if(d.clave.length<8){err.textContent='La contraseña debe tener al menos 8 caracteres.';return}
+    if(inv.pide_comite&&!d.comite){err.textContent='Escoge tu comité.';return}
+    if(inv.pide_zona&&(!d.zona||!d.ciudades)){err.textContent='Escribe tu zona y sus ciudades.';return}
+    bt.disabled=true;bt.textContent='Registrando…';
+    try{const r=await fetch(SB.url+'/functions/v1/registro',{method:'POST',headers:{apikey:SB.key,'Content-Type':'application/json'},body:JSON.stringify(d)});const j=await r.json().catch(()=>({}));
+      if(!r.ok||!j.ok){err.textContent=j.error||'No pudimos completar el registro. Intenta de nuevo.';bt.disabled=false;bt.textContent='Registrarme';return}
+      listo(j)}catch{err.textContent='Sin conexión. Intenta de nuevo.';bt.disabled=false;bt.textContent='Registrarme'}};
+}
+function listo(j){
+  V.innerHTML=`<span class="rol">${E(j.rol_nombre)}</span><h1>¡Ya casi! Falta un paso</h1>
+  <div class="box"><div class="paso"><b class="n">1</b><div><b>Confirma tu WhatsApp</b><p class="m">Toca el botón: se abre WhatsApp con un mensaje listo para el asistente de Leadership. Solo dale <b>Enviar</b>.</p></div></div>
+  ${j.wa?`<a class="b wa xl" href="${E(j.wa)}" target="_blank" rel="noopener">Confirmar por WhatsApp</a>`:''}
+  <p class="nota">Si no se abre, escríbele al asistente: <b>CONFIRMAR ${E(j.codigo)}</b></p>
+  <div class="paso"><b class="n">2</b><div><b>El asistente te responde</b><p class="m">Te confirma el registro y, si tienes equipo, te manda el link para invitarlo.</p></div></div>
+  <div class="paso"><b class="n">3</b><div><b>Entra a la plataforma</b><p class="m">Con tu correo y tu contraseña.</p></div></div>
+  <a class="b xl" href="/">Entrar a la plataforma</a></div>`;
+}
+
+// ---------- Invitar (con sesión de la plataforma) ----------
+const ROLES={royal:'Diamante Royal',capitan_zona:'Capitán de zona (Platinos y Diamantes)',capitan_apoyo:'Capitanes de apoyo de la zona',capitan_mesa:'Capitán de mesa local',capitan_comite:'Capitanes de comité de la mesa',delegado:'Delegados de un comité'};
+const QUIEN={royal:'Para el grupo de Diamantes Royal. Sirve para varios.',capitan_zona:'Para una sola persona: el capitán de la zona. Al registrarse escribe su zona y sus ciudades.',capitan_apoyo:'Para el grupo de la mesa de Platinos y Diamantes. Cada uno escoge su comité.',capitan_mesa:'Para una sola persona: el capitán de esa mesa local.',capitan_comite:'Para el grupo de capitanes de la mesa. Cada uno escoge su comité.',delegado:'Para el grupo del comité. Sirve para varios.'};
+async function invitar(){
+  const {createClient}=await import(SB.lib);const sb=createClient(SB.url,SB.key);
+  const tok=(await sb.auth.getSession()).data.session?.access_token;
+  if(!tok){V.innerHTML=`<h1>Invitar a tu equipo</h1><p>Primero entra a la plataforma con tu correo y tu contraseña.</p><a class="b pr" href="/">Entrar</a>`;return}
+  let o;try{o=await rpc('invitar_opciones',{},tok)}catch(e){V.innerHTML=`<p class="err">${E(e.message)}</p>`;return}
+  const mesas=o.mesas||[],zonas=mesas.filter(m=>m.clase==='zona'),locales=mesas.filter(m=>m.clase!=='zona');
+  const tiene=(r,m)=>o.roles.some(x=>x.rol===r&&(!m||x.mesa_id===m));
+  const misZonas=o.admin?zonas:zonas.filter(z=>tiene('capitan_zona',z.id));
+  const opciones=[];
+  if(o.admin){opciones.push({rol:'royal'},{rol:'capitan_zona'})}
+  if(misZonas.length)opciones.push({rol:'capitan_apoyo',mesas:misZonas});
+  const locCap=o.admin?locales:locales.filter(m=>misZonas.some(z=>z.id===m.zona));
+  if(o.admin||locCap.length)opciones.push({rol:'capitan_mesa',mesas:locCap,ciudad:o.admin});
+  const locMesa=o.admin?locales:locales.filter(m=>tiene('capitan_mesa',m.id)||misZonas.some(z=>z.id===m.zona));
+  if(locMesa.length)opciones.push({rol:'capitan_comite',mesas:locMesa});
+  const locDel=o.admin?locales:locales.filter(m=>o.roles.some(x=>x.mesa_id===m.id&&(x.rol==='capitan_mesa'||x.rol==='capitan_comite')));
+  if(locDel.length)opciones.push({rol:'delegado',mesas:locDel});
+  if(!opciones.length){V.innerHTML=`<h1>Invitar a tu equipo</h1><p>Con tu rol no tienes a quién invitar. Si crees que es un error, escríbele a tu capitán.</p><a class="b" href="/">Volver a la plataforma</a>`;return}
+  const misComites=m=>o.admin||o.roles.some(x=>x.mesa_id===m&&x.rol==='capitan_mesa')||misZonas.some(z=>locales.find(l=>l.id===m)?.zona===z.id)?o.comites:o.roles.filter(x=>x.mesa_id===m&&x.rol==='capitan_comite').map(x=>x.comite);
+  V.innerHTML=`<h1>Invitar a tu equipo</h1><p class="m">Crea el link, cópialo o mándalo por WhatsApp. Los links vencen en 30 días.</p>
+  <form id="I" class="box"><label for="irol">¿A quién vas a invitar?</label><select id="irol">${opciones.map((x,i)=>`<option value="${i}">${E(ROLES[x.rol])}</option>`).join('')}</select>
+  <div id="imesa"></div><p class="nota" id="iquien"></p><div id="ierr" class="err" role="alert"></div>
+  <button class="pr xl" style="margin-top:14px">Crear link</button></form><div id="ires"></div>`;
+  const I=document.getElementById('I'),sel=document.getElementById('irol'),zm=document.getElementById('imesa');
+  const pinta=()=>{const x=opciones[+sel.value];document.getElementById('iquien').textContent=QUIEN[x.rol];
+    let h='';if(x.mesas){h+=`<label for="imes">${x.rol==='capitan_apoyo'?'Zona':'Mesa'}</label><select id="imes">${x.mesas.map(m=>`<option value="${E(m.id)}">${E(m.nombre)}</option>`).join('')}${x.ciudad?'<option value="">Otra ciudad (mesa nueva)…</option>':''}</select>`}
+    if(x.ciudad)h+=`<div id="iciuW" ${x.mesas.length?'hidden':''}><label for="iciu">Ciudad de la mesa nueva</label><input id="iciu" placeholder="Ej.: Medellín" maxlength="40"></div>`;
+    if(x.rol==='delegado')h+=`<label for="icom">Comité</label><select id="icom"></select>`;
+    zm.innerHTML=h;const ms=document.getElementById('imes');
+    const coms=()=>{const c=document.getElementById('icom');if(c){c.innerHTML=misComites(ms.value).map(k=>`<option>${E(k)}</option>`).join('')}};
+    if(ms){ms.onchange=()=>{const w=document.getElementById('iciuW');if(w)w.hidden=ms.value!=='';coms()};coms()}};
+  sel.onchange=pinta;pinta();
+  I.onsubmit=async ev=>{ev.preventDefault();const x=opciones[+sel.value];const err=document.getElementById('ierr');err.textContent='';
+    const mesa=document.getElementById('imes')?.value||null,ciudad=document.getElementById('iciu')?.value.trim()||null,comite=document.getElementById('icom')?.value||null;
+    try{const r=await rpc('invitacion_crear',{p_rol:x.rol,p_mesa:mesa,p_comite:comite,p_ciudad:mesa?null:ciudad},tok);
+      const url=location.origin+'/r/'+r.token;
+      const txt=`Te invito a registrarte en la plataforma de Leadership Las Américas como *${r.rol_nombre}*${r.mesa?' ('+r.mesa+(r.comite?' · '+r.comite:'')+')':''}. Abre este link y llena tus datos:\n${url}`;
+      document.getElementById('ires').insertAdjacentHTML('afterbegin',`<div class="box"><h2>${E(r.rol_nombre)}</h2><p class="m">${E([r.mesa,r.comite].filter(Boolean).join(' · ')||(r.rol==='royal'?'Todas las mesas':'Arma su zona al registrarse'))}${r.un_uso?' · sirve para una sola persona':' · sirve para varios'}</p>
+        <div class="link"><input readonly value="${E(url)}" aria-label="Link de invitación"><button type="button" data-copia="${E(url)}">Copiar</button></div>
+        <a class="b wa xl" style="margin-top:10px" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(txt)}">Enviar por WhatsApp</a></div>`);
+      if(x.ciudad&&!mesa)setTimeout(()=>invitar(),0)}catch(e){err.textContent=e.message}};
+  document.getElementById('ires').onclick=async ev=>{const b=ev.target.closest('[data-copia]');if(!b)return;try{await navigator.clipboard.writeText(b.dataset.copia);b.textContent='Copiado'}catch{b.previousElementSibling.select()}};
+}
+if(ruta==='/invitar')invitar();else if(token)registro();
+else V.innerHTML=`<h1>Registro por invitación</h1><p>El registro en Leadership es solo por invitación. Pídele el link a tu capitán: ya trae tu mesa, tu rol y tu comité.</p><a class="b" href="/">Ya tengo cuenta: entrar</a>`;
+</script></body></html>
