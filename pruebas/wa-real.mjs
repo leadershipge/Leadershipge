@@ -255,5 +255,21 @@ step('16. Registro por invitación: «CONFIRMAR <código>» confirma el número 
   check(enviados.length === antes, 'Con el WhatsApp real apagado no sale nada', rr);
 }
 
+step('17. Asistente con IA: el texto libre que el motor no entiende lo responde Claude');
+{
+  const AC = almacenMemoria(); AC.ajustes = { envio_real: true, solo_numeros: [] };
+  const vistos = [];
+  const cx = { ...ctx, almacen: AC.api, ia: async (t, tel) => { vistos.push([t, tel]); return tel === CAP ? '¡Claro que sí! 🙌 Aquí tienes el link.' : null; } };
+  let rr = await procesarWebhook(wh([txt(CAP, 'oye, va a entrar alguien nuevo a mi equipo, cómo lo invito?')]), cx);
+  check(rr[0] === 'ia' && vistos.length === 1 && /Aquí tienes el link/.test(cuerpoDe(ultimo(CAP))), 'Texto libre del capitán: responde la IA', [rr, vistos]);
+  rr = await procesarWebhook(wh([txt(CAP, 'menú')]), cx);
+  check(rr[0] !== 'ia' && vistos.length === 1, '«menú» sigue con los botones del motor, no pasa por la IA', rr);
+  rr = await procesarWebhook(wh([txt('573009990000', 'hola, quién eres?')]), cx);
+  check(rr[0] !== 'ia' && vistos.length === 2, 'Número sin registro: la IA no responde y sigue el aviso normal', rr);
+  const cx2 = { ...cx, ia: async () => { throw new Error('sin créditos'); } };
+  rr = await procesarWebhook(wh([txt(CAP, 'cuéntame algo del súper meeting por favor')]), cx2);
+  check(rr[0] !== 'ia' && !/^error/.test(rr[0]), 'Si la IA falla, responde el asistente normal', rr);
+}
+
 const ok = R.filter(Boolean).length; console.log(`\n${ok} PASS · ${R.length - ok} FAIL`);
 process.exit(ok === R.length ? 0 : 1);

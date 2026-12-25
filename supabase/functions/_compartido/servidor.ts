@@ -25,7 +25,8 @@ export type Almacen = {
   ciudadZona?(tel: string, ciudad: string): Promise<any>;                            // registro_ciudad: el capitán de zona suma una ciudad                     // registro_confirmar: número confirmado + links de la cadena
 };
 type Motor = Awaited<ReturnType<typeof import('./motor.ts').crearMotor>>;
-export type Ctx = { almacen: Almacen; motor: () => Promise<Motor>; meta: { token: string; phoneId: string }; fetch: (u: string, i?: any) => Promise<Response>; app: string; ahora?: () => number };
+export type Ctx = { almacen: Almacen; motor: () => Promise<Motor>; meta: { token: string; phoneId: string }; fetch: (u: string, i?: any) => Promise<Response>; app: string; ahora?: () => number;
+  ia?: (texto: string, tel: string) => Promise<string | null> };   // asistente con IA (Claude) para el texto libre
 
 const H24 = 24 * 3600e3 - 5 * 60e3; // margen de 5 minutos antes de que cierre la ventana
 const DESCONOCIDO = 'Hola. Este número no está registrado en Leadership Las Américas. Pídele a tu capitán de mesa que te agregue con este celular.';
@@ -105,6 +106,16 @@ async function atender(e: Entrante, ctx: Ctx): Promise<string> {
   if (e.tipo === 'texto' && OLVIDO.test(e.inp?.txt || '')) return await recuperarClave(e, ctx, aj);
   const mo = await ctx.motor();
   const q = mo.quien(e.de);
+  // Texto libre que el motor no entiende (o de una persona registrada que el motor aún no ve): lo responde la IA
+  const libre = e.tipo === 'texto' && !e.media && !e.inp?.id ? String(e.inp?.txt || '').trim() : '';
+  if (ctx.ia && libre) {
+    const sesIA = q ? await ctx.almacen.sesion(q.conv) : null;
+    if (!q || (mo as any).paraIA?.(e.de, libre, sesIA)) {
+      let t: string | null = null;
+      try { t = await ctx.ia(libre, e164(e.de)); } catch (err) { console.error('asistente-ia', (err as any)?.message || err); }
+      if (t) { await mandar({ id: 'ia-' + e.wamid, telefono: e.de, codigo: 'LIBRE', texto: t }, ctx, mo, aj, true); return 'ia'; }
+    }
+  }
   if (!q) {
     const k = 'anon:' + e164(e.de); const s = await ctx.almacen.sesion(k) || {}; const ahora = (ctx.ahora || Date.now)();
     if (s.avisado && ahora - Date.parse(s.avisado) < 24 * 3600e3) return 'desconocido (ya avisado)';
