@@ -96,8 +96,19 @@ export function procesarWebhook(p: any, ctx: Ctx) {
   });
 }
 
+async function mandarAudio(e: Entrante, ctx: Ctx, aj: any): Promise<string> {
+  const a = aj?.audios?.[String(e.inp.id).slice(6)];
+  if (!a?.media) return 'audio: no configurado';
+  const r = await enviar({ messaging_product: 'whatsapp', to: e.de, type: 'audio', audio: { id: a.media } }, ctx.meta, ctx.fetch);
+  if (a.texto) await enviar({ messaging_product: 'whatsapp', to: e.de, type: 'text', text: { body: a.texto } }, ctx.meta, ctx.fetch);
+  return r.error ? 'audio: error ' + r.error : 'audio: enviado';
+}
+
 async function atender(e: Entrante, ctx: Ctx): Promise<string> {
   let aj = await ctx.almacen.ajustes();
+  // Botón de una plantilla de convocatoria (payload «audio:clave»): al tocarlo se abre la ventana de 24 h y le llega el audio
+  // guardado en ajustes.whatsapp.audios[clave] = { media, texto? }. Lo pidió la persona, así que no depende de la lista del piloto.
+  if (e.tipo === 'plantilla' && /^audio:/.test(e.inp?.id || '')) return await mandarAudio(e, ctx, aj);
   // Interruptor general y lista de números del piloto: quien no está, no usa el asistente (ni se procesa nada suyo)
   if (e.tipo === 'texto' && ctx.almacen.confirmarRegistro && CONFIRMA.test(e.inp?.txt || '')) return await confirmarRegistro(e, ctx, aj);
   if (e.tipo === 'texto' && ctx.almacen.ciudadZona && CIUDAD.test(e.inp?.txt || '')) { const n = await sumarCiudad(e, ctx, aj); if (n) return n; }
