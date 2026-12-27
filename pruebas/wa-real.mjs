@@ -290,5 +290,13 @@ step('18. Ayuda fuera de la lista del piloto: compradores y personas registradas
   check(/^ignorado/.test(rr[0]) && enviados.length === n1, 'Con el interruptor general apagado no responde a nadie', rr);
 }
 
+console.log('\n### Botón de una convocatoria: le llega el audio');
+{ const antes = A.ajustes; A.ajustes = { envio_real: true, solo_numeros: [], audios: { conv: { media: 'MEDIA123', texto: '¡Te esperamos!' } } };
+  const n = enviados.length; const r = await procesarWebhook(wh([btnPlantilla('573001112233', 'audio:conv', 'Quiero escucharlo')]), ctx);
+  const van = enviados.slice(n);
+  check(r[0] === 'audio: enviado' && van[0]?.type === 'audio' && van[0].audio.id === 'MEDIA123' && van[1]?.text?.body === '¡Te esperamos!' && van.every(m => m.to === '573001112233'), 'Toca el botón y le llega el audio y el texto, aunque no esté en el piloto', { r, van });
+  const m = enviados.length; const r2 = await procesarWebhook(wh([btnPlantilla('573001112233', 'audio:otro', 'X')]), ctx);
+  check(r2[0] === 'audio: no configurado' && enviados.length === m, 'Un audio que no existe no envía nada', r2);
+  A.ajustes = antes; }
 const ok = R.filter(Boolean).length; console.log(`\n${ok} PASS · ${R.length - ok} FAIL`);
 process.exit(ok === R.length ? 0 : 1);
