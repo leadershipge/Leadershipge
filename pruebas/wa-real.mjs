@@ -284,6 +284,19 @@ step('17. Asistente con IA: el texto libre que el motor no entiende lo responde 
   check(rr[0] === 'ia' && vistos.length === n0 + 2, 'Con el formulario abierto, una frase larga que no es la respuesta va a la IA', rr);
   const sesCap = [...AC.sesiones?.values?.() || []].find(x => x && 'flow' in x) || null;
   check(!sesCap || !sesCap.flow, 'Y el formulario que estaba abierto se cierra (no queda trabado)', sesCap);
+  // Si el asistente acaba de preguntar (¿lo confirmo?), la respuesta corta es para él, no para el menú
+  const ahoraT = (cx.ahora || Date.now)();
+  const kIA = 'ia:' + CAP.replace(/\D/g, '');
+  await AC.api.guardarSesion(kIA, { t: new Date(ahoraT).toISOString(), historia: [{ r: 'user', c: 'programa la academia' }, { r: 'assistant', c: 'Queda los martes a las 8:00 p. m. ¿Lo confirmo?\n\n[Acciones hechas en la plataforma: ninguna]' }] });
+  const n2 = vistos.length;
+  rr = await procesarWebhook(wh([txt(CAP, 'Sí, confirmado')]), cx);
+  check(rr[0] === 'ia' && vistos.length === n2 + 1, '«Sí, confirmado» después de una pregunta del asistente: lo recibe la IA', rr);
+  await AC.api.guardarSesion(kIA, { t: new Date(ahoraT - 2 * 3600e3).toISOString(), historia: [{ r: 'assistant', c: '¿Lo confirmo?' }] });
+  rr = await procesarWebhook(wh([txt(CAP, 'menú')]), cx);
+  check(rr[0] !== 'ia', 'Pregunta vieja (2 horas): «menú» vuelve a los botones', rr);
+  await AC.api.guardarSesion(kIA, { t: new Date(ahoraT).toISOString(), historia: [{ r: 'assistant', c: 'Listo, quedó programado ✅' }] });
+  rr = await procesarWebhook(wh([txt(CAP, 'menú')]), cx);
+  check(rr[0] !== 'ia', 'Si el asistente no preguntó nada, «menú» sigue en los botones', rr);
 }
 
 step('18. Ayuda fuera de la lista del piloto: compradores y personas registradas');
