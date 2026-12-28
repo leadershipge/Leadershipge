@@ -3,7 +3,7 @@
 // Si ajustes.whatsapp.envio_real está apagado no hace nada.
 // Desplegar: supabase functions deploy wa-cron --no-verify-jwt   (la protege el secreto del encabezado)
 import { procesarCron } from '../_compartido/servidor.ts';
-import { contexto, env } from '../_compartido/deno.ts';
+import { contexto, env, probarFlyer } from '../_compartido/deno.ts';
 
 Deno.serve(async req => {
   const sec = env('WA_CRON_SECRETO');
@@ -11,6 +11,7 @@ Deno.serve(async req => {
   try {
     // {"salud":true}: arranca el motor con los datos reales y cuenta, sin enviar nada (para revisar un despliegue)
     const b = await req.json().catch(() => ({}));
+    if (b?.flyerPrueba) return new Response(JSON.stringify({ ok: true, bytes: await probarFlyer() }), { status: 200, headers: { 'Content-Type': 'application/json' } });
     if (b?.salud) {
       const t0 = Date.now(); const mo = await contexto().motor();
       return new Response(JSON.stringify({ ok: true, ms: Date.now() - t0, mesas: mo.S.mesas.length, personas: mo.S.personas.length, eventos: mo.S.eventos.length, plantillas: mo.M.WA27.CAT27.length, app: mo.M.APP_URL }), { status: 200, headers: { 'Content-Type': 'application/json' } });

@@ -3,6 +3,7 @@
 import { avisoApagado, aGraph, bajarMedia, e164, enviar, leerWebhook, puedeEnviar, type Entrante, type Plantilla } from './meta.ts';
 import type { Escritura } from './motor.ts';
 import { textoConfirmado, textoCiudad } from './registro.ts';
+import { flyersPendientes, recibirImagen, type DepsFlyer } from './flyer-servicio.ts';
 
 type Fila = { col: string; id: string; mesa_id: string | null; data: any; actualizado?: string };
 export type Almacen = {
@@ -27,7 +28,8 @@ export type Almacen = {
 type Motor = Awaited<ReturnType<typeof import('./motor.ts').crearMotor>>;
 export type Ctx = { almacen: Almacen; motor: () => Promise<Motor>; meta: { token: string; phoneId: string }; fetch: (u: string, i?: any) => Promise<Response>; app: string; ahora?: () => number;
   ia?: (texto: string, tel: string) => Promise<string | null>;     // asistente con IA (Claude) para el texto libre
-  fotoPerfil?: (tel: string, bajar: () => Promise<{ bytes: Uint8Array; mime: string } | null>) => Promise<string | null> }; // foto para flyers que la persona manda por WhatsApp
+  fotoPerfil?: (tel: string, bajar: () => Promise<{ bytes: Uint8Array; mime: string } | null>) => Promise<string | null>; // foto para flyers que la persona manda por WhatsApp
+  flyer?: DepsFlyer };                                       // flyers automáticos de los eventos semanales // foto para flyers que la persona manda por WhatsApp
 
 const H24 = 24 * 3600e3 - 5 * 60e3; // margen de 5 minutos antes de que cierre la ventana
 const DESCONOCIDO = 'Hola. Este número no está registrado en Leadership Las Américas. Pídele a tu capitán de mesa que te agregue con este celular.';
@@ -123,6 +125,11 @@ async function atender(e: Entrante, ctx: Ctx): Promise<string> {
   if (e.tipo === 'texto' && OLVIDO.test(e.inp?.txt || '')) return await recuperarClave(e, ctx, abierto);
   const mo = await ctx.motor();
   const q = mo.quien(e.de);
+  // Imagen para los flyers automáticos: diseño de fondo de Creativos, flyer propio o foto del orador que faltaba
+  if (e.media?.tipo === 'foto' && e.media.id && ctx.flyer) {
+    const t = await recibirImagen(e.de, () => bajarMedia(e.media!.id!, ctx.meta, ctx.fetch), mo as any, ctx.flyer, (ctx.ahora || Date.now)());
+    if (t) { await mandar({ id: 'flyer-' + e.wamid, telefono: e.de, codigo: 'LIBRE', texto: t }, ctx, mo, abierto, true); return 'flyer'; }
+  }
   // Foto para los flyers: si a la persona le falta (o pidió cambiarla), la foto que manda queda en su perfil
   if (e.media?.tipo === 'foto' && e.media.id && ctx.fotoPerfil) {
     const t = await ctx.fotoPerfil(e164(e.de), () => bajarMedia(e.media!.id!, ctx.meta, ctx.fetch));
@@ -210,6 +217,8 @@ export function procesarCron(ctx: Ctx) {
     const aj = await ctx.almacen.ajustes();
     if (!aj || aj.envio_real !== true) return { omitido: 'envio_real apagado' };
     const mo = await ctx.motor();
+    // Flyers de los eventos semanales que ya tienen orador con foto (el motor los manda a aprobar en esta misma vuelta)
+    if (ctx.flyer) { try { await flyersPendientes(mo as any, ctx.flyer, (ctx.ahora || Date.now)()); } catch (err) { console.error('flyers', err); } }
     const r = await mo.sync();
     // Respaldo: plantillas que el servidor marcó como enviadas pero no alcanzó a enviar (caída entre pasos)
     const ahora = (ctx.ahora || Date.now)();

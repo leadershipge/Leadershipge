@@ -15,7 +15,7 @@ type Opciones = {
 };
 
 // Lo que se saca del portal para usarlo desde afuera (todo vive dentro de su bloque { ... })
-const EXPORTA = ['S', 'D', 'COLS', 'mix', 'entrada27', 'ctx27', 'q27', 'waEntrada', 'waAccion', 'waResponder', 'waPatch', 'waSync', 'log27', 'isDemo', 'APP_URL', 'waNow', 'int27', 'FL27', 'seriesGen'];
+const EXPORTA = ['S', 'D', 'COLS', 'mix', 'entrada27', 'ctx27', 'q27', 'waEntrada', 'waAccion', 'waResponder', 'waPatch', 'waSync', 'log27', 'isDemo', 'APP_URL', 'waNow', 'int27', 'FL27', 'seriesGen', 'upd', 'faAprobado', 'waNuevo'];
 
 export async function crearMotor(o: Opciones) {
   const t0 = Date.now();
