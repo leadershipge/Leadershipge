@@ -1,0 +1,93 @@
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>Estadísticas · Leadership Las Américas</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#060504">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#060504;--l:#2f2819;--ink:#faf6ec;--m:#b7ad99;--g:#e3b04b;--gt:#efc56c;--ok:#7fd69a;--r:#ff9c86;--c:#5d5138;--wa:#25d366;--oro:linear-gradient(135deg,#f9e2a2,#dba540 48%,#b07c25)}
+*{box-sizing:border-box;min-width:0}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Montserrat,system-ui,sans-serif;overflow-x:clip}
+.cab{display:flex;align-items:center;gap:10px;max-width:620px;margin:auto;padding:12px 18px;min-height:68px}.cab img{width:52px;height:44px;object-fit:contain;mix-blend-mode:lighten}.cab b{font-size:14px;letter-spacing:.2em;line-height:1.3;font-weight:600}.cab b i{display:block;font-style:normal;color:var(--gt)}.cab a{margin-left:auto;font-size:14px}
+main{max-width:620px;margin:auto;padding:6px 18px 90px}
+h1{font-size:clamp(26px,6vw,36px);line-height:1.1;margin:0 0 8px;font-weight:700;text-wrap:balance}h2{font-size:20px;line-height:1.25;margin:0 0 6px}
+p{margin:0 0 12px}.m{color:var(--m);font-size:14px}a{color:var(--gt)}
+button,.b{display:inline-flex;align-items:center;justify-content:center;gap:8px;font:600 15px/1.2 Montserrat,system-ui,sans-serif;min-height:46px;border-radius:12px;border:1px solid var(--c);background:transparent;color:var(--ink);padding:10px 16px;cursor:pointer;text-decoration:none;text-align:center}
+button:hover,.b:hover{border-color:var(--g)}.pr,.pr:hover{background:var(--oro);color:#1c1302;border:0;font-weight:700}.xl{width:100%;min-height:56px;font-size:17px;border-radius:14px}
+.wa,.wa:hover{background:var(--wa);color:#04210f;border:0;font-weight:700}
+button:disabled{opacity:.5;cursor:default}:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.box{background:linear-gradient(#17140f,#110f0b);border:1px solid var(--l);border-radius:20px;padding:20px;margin-bottom:16px}
+label{display:block;font-size:14px;font-weight:600;margin:14px 0 6px}label .req{color:var(--gt)}
+input,select,textarea{color-scheme:dark;width:100%;min-height:52px;font:16px Montserrat,system-ui,sans-serif;background:#0a0907;color:var(--ink);border:1px solid var(--c);border-radius:12px;padding:10px 14px}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--g);border-color:transparent}textarea{min-height:90px}
+.fila{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}@media(max-width:480px){.fila{grid-template-columns:1fr}}
+.rol{display:inline-block;background:#e3b04b1f;color:var(--gt);border:1px solid #e3b04b55;border-radius:99px;padding:4px 12px;font-size:14px;font-weight:600;margin-bottom:10px}
+.err{color:var(--r);font-weight:600;margin-top:12px}.ok{color:var(--ok)}
+.paso{display:grid;grid-template-columns:34px 1fr;gap:12px;margin:14px 0}.paso b.n{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:#e3b04b22;color:var(--gt);border:1px solid var(--g)}
+.link{display:flex;gap:8px;margin-top:10px}.link input{font-size:13px}
+.lista{display:grid;gap:12px;margin-top:12px}.it{border:1px solid var(--l);border-radius:14px;padding:14px}
+.nota{font-size:13px;color:var(--m);margin-top:6px}
+.fotoR{display:flex;align-items:center;gap:14px;padding:12px;border:1px dashed var(--l);border-radius:14px;cursor:pointer}
+.fotoR img{width:72px;height:72px;border-radius:12px;object-fit:cover;flex:none}
+.fotoR input{position:absolute;opacity:0;width:1px;height:1px}
+.roy{display:flex;gap:14px;align-items:flex-start}.roy img{width:96px;height:96px;border-radius:14px;object-fit:cover;flex:none}.roy p{white-space:pre-line}
+
+.k{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:10px 0 22px}
+.t{border:1px solid var(--l);border-radius:14px;padding:12px 14px}.t b{display:block;font-size:26px;line-height:1.1;color:var(--gt)}.t span{font-size:13px;color:var(--m)}
+.sec{margin:26px 0 8px}.fila{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid var(--l);padding:8px 0;font-size:15px}.fila em{font-style:normal;color:var(--m);white-space:nowrap}
+.dias{display:flex;gap:8px;margin:6px 0 4px}.dias button{min-height:38px;padding:6px 14px}.dias .on{border-color:var(--g);color:var(--gt)}
+.barras{display:grid;gap:4px;margin-top:8px}.bar{display:grid;grid-template-columns:52px 1fr 34px;align-items:center;gap:8px;font-size:12px;color:var(--m)}
+.bar i{display:block;height:12px;border-radius:6px;background:var(--g);min-width:2px}.bar s{text-decoration:none;text-align:right;color:var(--ink)}
+</style></head><body>
+<header class="cab"><img src="/boletas-emblema.jpg" alt=""><b>LEADERSHIP<i>LAS AMÉRICAS</i></b><a href="/">Plataforma</a></header>
+<main id="V" aria-live="polite"><p class="m">Cargando…</p></main>
+<script type="module">
+const SB={url:'https://rgcuaaxsmdiuuwjcfwjo.supabase.co',key:'sb_publishable_3QBrvhY7J1zMp1XUhWqzjQ_PPINElA7',lib:'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.99.3/+esm'};
+const V=document.getElementById('V');
+const E=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const N=n=>Number(n||0).toLocaleString('es-CO');const P=(a,b)=>b?Math.round(100*a/b)+'%':'—';
+const tile=(v,t)=>`<div class="t"><b>${v}</b><span>${E(t)}</span></div>`;
+const fila=(t,v)=>`<div class="fila"><span>${E(t)}</span><em>${v}</em></div>`;
+const HERR={crear_link_invitacion:'Links de registro creados',agregar_ciudad:'Ciudades agregadas',crear_evento:'Eventos creados',cambiar_evento:'Eventos cambiados',
+ programar_evento_semanal:'Eventos semanales programados',quitar_evento_semanal:'Eventos semanales quitados',asignar_orador:'Oradores asignados',recordar_orador:'Recordatorios al orador pedidos',
+ crear_comite:'Comités creados',crear_mesa:'Mesas creadas',guardar_edificacion:'Edificaciones guardadas',esperar_foto:'Fotos pedidas',avisar_equipo:'Casos pasados a una persona (correo)'};
+const COD={'ORA-01':'Invitación al orador','ORA-02':'Orador: recordatorio','ORA-03':'Orador: material','ORA-04':'Orador: encargado','ORA-05':'Orador: víspera','ORA-06':'Orador: día del evento','ORA-07':'Orador en camino','ORA-08':'Itinerario de visita','ORA-09':'Orador sin confirmar (al capitán)',
+ 'SER-01':'Pedir el orador','SER-02':'Pedir el orador (al capitán)','SER-03':'Flyer para aprobar','SER-04':'Flyer a Redes sociales','SER-05':'Pedir el diseño de fondo',
+ 'TAR-01':'Tarea vence mañana','TAR-02':'Tarea atrasada','TAR-03':'Reemplazo de delegado','DEL-01':'Delegado asignado','CAP-01':'Semáforo del capitán','FIN-01':'Presupuesto por aprobar','LAN-01':'Lanzamiento','VIS-01':'Visita','SAL-01':'Salida','CIE-01':'Cierre','CIE-02':'Cierre'};
+let sb,dias=30;
+async function ver(){V.innerHTML='<p class="m">Cargando…</p>';
+ const {data:e,error}=await sb.rpc('estadisticas',{p_dias:dias});
+ if(error){V.innerHTML=`<h1>Estadísticas</h1><p>${/administración/.test(error.message)?'Solo la administración ve las estadísticas.':'No pudimos cargarlas: '+E(error.message)}</p>`;return}
+ const b=e.bot,s=e.envios,a=e.asistente,pl=e.plataforma;
+ const max=Math.max(1,...e.por_dia.map(d=>d.recibidos+d.enviados));
+ const sel=`<div class="dias" role="group" aria-label="Periodo">${[7,30,90].map(n=>`<button data-d="${n}" class="${n===dias?'on':''}" aria-pressed="${n===dias}">${n} días</button>`).join('')}</div>`;
+ const rec=Object.entries(e.recordatorios).sort((x,y)=>y[1].enviados-x[1].enviados);
+ const acc=Object.entries(a.acciones).sort((x,y)=>y[1].veces-x[1].veces);
+ const reg=Object.entries(pl.registros);const NOMROL={royal:'Diamantes Royal',capitan_zona:'Capitanes de zona',capitan_apoyo:'Capitanes de apoyo',capitan_mesa:'Capitanes de mesa',capitan_comite:'Capitanes de comité',delegado:'Delegados'};
+ const FL={por_aprobar:'Por aprobar',aprobado:'Aprobados',otro_estilo:'Esperando otro estilo',propio:'Los hace Creativos',rehacer:'Por rehacer'};
+ V.innerHTML=`<h1>Estadísticas</h1><p class="m">Solo conteos: no se muestran nombres, números ni correos.</p>${sel}
+ <h2 class="sec">WhatsApp: el bot</h2>
+ <div class="k">${tile(N(b.recibidos),'mensajes recibidos')}${tile(N(b.personas),'personas escribieron')}${tile(N(b.ia),'respondidos por la IA')}${tile(N(b.menu),'respondidos por el menú')}</div>
+ ${fila('Personas que usaron la IA',N(b.personas_ia))}${fila('Confirmaciones de registro',N(b.registro))}${fila('Recuperar contraseña',N(b.clave))}${fila('Fotos y diseños recibidos',N(b.imagenes))}${fila('Sin atender (fuera del piloto o desconocidos)',N(b.sin_atender))}${fila('Errores',N(b.errores))}
+ <h2 class="sec">Mensajes que salieron</h2>
+ <div class="k">${tile(N(s.total),'enviados')}${tile(P(s.entregados,s.total),'entregados')}${tile(P(s.leidos,s.total),'leídos')}${tile(N(s.fallidos),'fallaron')}</div>
+ ${fila('Personas que recibieron mensajes',N(s.personas))}${fila('Con plantilla (Meta los cobra)',N(s.plantillas))}
+ <h2 class="sec">Uso por día</h2><p class="m">Recibidos + enviados. El número es el total del día.</p>
+ <div class="barras">${e.por_dia.map(d=>{const t=d.recibidos+d.enviados;return `<div class="bar" title="${E(d.dia)}: ${d.recibidos} recibidos, ${d.enviados} enviados, ${d.ia} con IA"><span>${E(d.dia.slice(5).split('-').reverse().join('/'))}</span><i style="width:${Math.round(100*t/max)}%"></i><s>${t}</s></div>`}).join('')}</div>
+ <h2 class="sec">Lo que hizo el asistente</h2>
+ ${acc.length?acc.map(([k,v])=>fila(HERR[k]||k,N(v.veces)+(v.bien<v.veces?' · '+N(v.veces-v.bien)+' sin poder':''))).join(''):'<p class="m">Todavía no ha hecho nada con sus herramientas en este periodo.</p>'}
+ ${fila('Casos que pasó a una persona',N(a.a_una_persona))}
+ <h2 class="sec">Recordatorios y avisos</h2>
+ ${rec.length?rec.map(([k,v])=>fila(COD[k]||k,N(v.enviados)+' enviados · '+N(v.respondidos)+' respondidos')).join(''):'<p class="m">Ninguno en este periodo.</p>'}
+ <h2 class="sec">Plataforma</h2>
+ <div class="k">${tile(N(reg.reduce((x,[,n])=>x+n,0)),'registrados')}${tile(N(pl.mesas),'mesas')}${tile(N(pl.eventos),'eventos')}${tile(N(pl.eventos_semanales),'eventos semanales')}</div>
+ ${reg.map(([k,n])=>fila(NOMROL[k]||k,N(n))).join('')}${fila('Registros sin confirmar por WhatsApp',N(pl.sin_confirmar))}
+ ${fila('Links creados en el periodo',N(pl.links_creados)+' · '+N(pl.links_usados)+' usados')}${fila('Oradores en el banco',N(pl.oradores)+' · '+N(pl.oradores_con_foto)+' con foto')}
+ ${Object.entries(pl.flyers).map(([k,n])=>fila('Flyers automáticos: '+(FL[k]||k),N(n))).join('')}
+ <h2 class="sec">Boletería</h2>
+ ${e.boleteria.map(x=>`<p><b>${E(x.evento)}</b></p><div class="k">${tile(N(x.entradas),'entradas pagadas')}${tile(P(x.con_nombre,x.entradas),'con nombre')}${tile(P(x.con_qr,x.entradas),'con QR')}${tile('$'+N(x.ingresos),'recaudado')}</div>
+ ${fila('Comprobantes leídos por la IA',N(x.comprobantes_ia))}${fila('Pagos que se unieron solos',N(x.unidos_solos))}${fila('Pedidos por revisar',N(x.por_revisar))}${fila('Reclamos abiertos',N(x.reclamos_abiertos))}`).join('')||'<p class="m">Sin eventos.</p>'}`;
+ V.querySelectorAll('.dias button').forEach(x=>x.onclick=()=>{dias=+x.dataset.d;ver()});
+}
+(async()=>{const {createClient}=await import(SB.lib);sb=createClient(SB.url,SB.key);
+ const ses=(await sb.auth.getSession()).data.session;
+ if(!ses){V.innerHTML=`<h1>Estadísticas</h1><p>Primero entra a la plataforma con tu correo y tu contraseña de la administración.</p><a class="b pr" href="/">Entrar</a>`;return}
+ ver()})();
+</script></body></html>

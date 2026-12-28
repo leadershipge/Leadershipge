@@ -193,4 +193,20 @@ check((await rpc(nu(6),'registro_confirmar',{p_codigo:rc.codigo,p_tel:'1'})).fal
   check(/ya tiene capitán/.test(textoCiudad({ok:true,ya_tiene:true,ciudad:'Pereira'},'x')),'si la mesa ya tiene capitán, lo dice');
 }
 
+// ---- Estadísticas (0034): solo conteos, solo la administración ----
+{
+  await srv('bot_accion',{p_tel:'+57 300 000 0001',p_herramienta:'crear_link_invitacion',p_ok:true});
+  await srv('bot_accion',{p_tel:'+57 300 000 0001',p_herramienta:'avisar_equipo',p_ok:true});
+  await db.exec(`insert into wa_entrantes(wamid,de,tipo,contenido,recibido,procesado,nota) values ('wamid.R1','573000000001','texto','{}',now(),now(),'ia'),('wamid.R2','573000000002','texto','{}',now(),now(),'ok · 1 salientes'),('wamid.PRUEBA1','573000000003','texto','{}',now(),now(),'ia')`);
+  const e=await rpc(ADM,'estadisticas',{p_dias:30});
+  check(e&&e.bot.recibidos===2&&e.bot.ia===1&&e.bot.menu===1&&e.bot.personas===2,'la administración ve cuántos escribieron y quién respondió (sin contar las pruebas)',e&&e.bot);
+  check(e.asistente.acciones.crear_link_invitacion.veces===1&&e.asistente.a_una_persona===1,'y lo que hizo el asistente, con los casos pasados a una persona',e.asistente);
+  check(Array.isArray(e.por_dia)&&e.por_dia.length===30&&e.plataforma.registros&&Array.isArray(e.boleteria),'trae el uso por día, la plataforma y la boletería',Object.keys(e));
+  check(!JSON.stringify(e).includes('573000000001'),'no trae números de teléfono');
+  const r=await rpc(nu(1),'estadisticas',{p_dias:30});
+  check(/administración/.test(r?.fallo||''),'alguien que no es de la administración no las ve',r);
+  const t=(await q(`select quien from bot_acciones limit 1`))[0].quien;
+  check(/^[0-9a-f]{64}$/.test(t),'del número solo queda una huella (no el número)',t);
+}
+
 console.log(`\nRESUMEN registro: ${ok} PASS · ${mal} FAIL`);process.exit(mal?1:0);

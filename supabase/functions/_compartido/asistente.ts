@@ -23,6 +23,7 @@ export type DepsIA = {
   ayuda?: (tel: string, nombre: string, correo: string, resumen: string) => Promise<any>; // bol_alerta_ayuda: avisa al equipo
   leer: (k: string) => Promise<any>;                                    // memoria corta (wa_sesiones)
   guardar: (k: string, v: any) => Promise<void>;
+  registrarAccion?: (tel: string, herramienta: string, ok: boolean) => Promise<void>;   // estadísticas (solo conteos)
   app: string;
   ahora?: () => number;
 };
@@ -379,6 +380,7 @@ export async function responderIA(texto: string, tel: string, d: DepsIA): Promis
     for (const b of r.content.filter((x: any) => x.type === 'tool_use')) {
       const res = await usarHerramienta(b, p, tel, d);
       hechas.push(`${b.name} (${res && (res as any).error ? 'no se pudo: ' + String((res as any).error).slice(0, 80) : 'hecho'})`);
+      try { await d.registrarAccion?.(tel, b.name, !(res && (res as any).error)); } catch { /* las estadísticas nunca frenan la respuesta */ }
       resultados.push({ type: 'tool_result', tool_use_id: b.id, content: JSON.stringify(res) });
     }
     mensajes.push({ role: 'user', content: resultados });
