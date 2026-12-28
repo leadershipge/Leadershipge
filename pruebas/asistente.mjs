@@ -53,7 +53,7 @@ const texto = t => ({ stop_reason: 'end_turn', content: [{ type: 'text', text: t
 
 // 4. Herramienta: crear el link de invitación
 {
-  const { d, pedidos, invitaciones } = deps([
+  const { d, mem, pedidos, invitaciones } = deps([
     { stop_reason: 'tool_use', content: [{ type: 'text', text: 'Ya te lo creo.' }, { type: 'tool_use', id: 'tu1', name: 'crear_link_invitacion', input: { para: 'capitan_comite', mesa_id: 'pereira' } }] },
     texto('¡Listo, Laura! 🚀 Reenvía este link a tus capitanes de comité:\nhttps://app.leadershipamericas.com/r/TOK9'),
   ]);
@@ -63,6 +63,14 @@ const texto = t => ({ stop_reason: 'end_turn', content: [{ type: 'text', text: t
   check(res.type === 'tool_result' && res.tool_use_id === 'tu1' && JSON.parse(res.content).link === APP + 'r/TOK9', 'Le pasa a Claude el link completo', res);
   check(pedidos[1].messages.at(-2).content[1].type === 'tool_use', 'Devuelve el turno de Claude sin cambiarlo');
   check(r.includes('/r/TOK9'), 'La respuesta trae el link', r);
+  const h = mem['ia:573001112233'].historia.at(-1).c;
+  check(h.startsWith(r) && h.includes('[Acciones hechas en la plataforma: crear_link_invitacion (hecho)]') && !r.includes('[Acciones'), 'La memoria guarda lo que hizo (no se manda por WhatsApp)', h);
+  // el turno siguiente le llega a Claude con esa marca, para que no diga que el link no sirvió
+  const d2 = deps([texto('Sí, ese link sirve.')]); Object.assign(d2.mem, mem);
+  await responderIA('¿el link que me mandaste sí sirve?', '573001112233', d2.d);
+  const prev = d2.pedidos[0].messages.at(-2).content;
+  check(prev.includes('[Acciones hechas en la plataforma: crear_link_invitacion (hecho)]'), 'En la siguiente pregunta Claude ve que el link sí lo creó', prev);
+  check(/Acciones hechas en la plataforma/.test(d2.pedidos[0].system[0].text), 'Las instrucciones le dicen que crea esa marca y nunca la escriba');
 }
 
 // 5. Sin permiso: la herramienta devuelve el motivo y Claude lo explica
