@@ -144,7 +144,10 @@ async function atender(e: Entrante, ctx: Ctx): Promise<string> {
     if (!q || (mo as any).paraIA?.(e.de, libre, sesIA)) {
       let t: string | null = null;
       try { t = await ctx.ia(libre, e164(e.de)); } catch (err) { console.error('asistente-ia', (err as any)?.message || err); }
-      if (t) { await mandar({ id: 'ia-' + e.wamid, telefono: e.de, codigo: 'LIBRE', texto: t }, ctx, mo, aj, true); return 'ia'; }
+      if (t) {
+        if (q && sesIA?.flow) await ctx.almacen.guardarSesion(q.conv, { ...sesIA, flow: null, paso: null, d: null });   // el paso que estaba abierto ya no aplica
+        await mandar({ id: 'ia-' + e.wamid, telefono: e.de, codigo: 'LIBRE', texto: t }, ctx, mo, aj, true); return 'ia';
+      }
     }
   }
   if (!q) {

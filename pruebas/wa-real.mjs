@@ -274,6 +274,16 @@ step('17. Asistente con IA: el texto libre que el motor no entiende lo responde 
   const cx2 = { ...cx, ia: async () => { throw new Error('sin créditos'); } };
   rr = await procesarWebhook(wh([txt(CAP, 'cuéntame algo del súper meeting por favor')]), cx2);
   check(rr[0] !== 'ia' && !/^error/.test(rr[0]), 'Si la IA falla, responde el asistente normal', rr);
+  // Órdenes largas (no solo preguntas) van a la IA, y una frase larga no se queda trabada en un paso del menú
+  const n0 = vistos.length;
+  rr = await procesarWebhook(wh([txt(CAP, 'Programa el evento semanal Academia Global todos los martes a las 8 de la noche')]), cx);
+  check(rr[0] === 'ia' && vistos.length === n0 + 1, 'Una orden larga («Programa el evento semanal…») la responde la IA, no el formulario del menú', rr);
+  rr = await procesarWebhook(wh([txt(CAP, 'crear evento')]), cx);
+  check(rr[0] !== 'ia', '«crear evento» corto sigue abriendo el formulario del menú', rr);
+  rr = await procesarWebhook(wh([txt(CAP, 'El orador de esta semana es Pedro Pérez y su WhatsApp es 3001234567')]), cx);
+  check(rr[0] === 'ia' && vistos.length === n0 + 2, 'Con el formulario abierto, una frase larga que no es la respuesta va a la IA', rr);
+  const sesCap = [...AC.sesiones?.values?.() || []].find(x => x && 'flow' in x) || null;
+  check(!sesCap || !sesCap.flow, 'Y el formulario que estaba abierto se cierra (no queda trabado)', sesCap);
 }
 
 step('18. Ayuda fuera de la lista del piloto: compradores y personas registradas');
