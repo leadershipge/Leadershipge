@@ -203,9 +203,11 @@ step('14. Cada texto que arma el portal cuadra con una plantilla del catálogo (
   const sin = {}, usadas = new Set(); let n = 0;
   for (const m of vistos.values()) { n++; const h = plantillaDe(m, CAT); if (h) usadas.add(h.p[0]); else (sin[m.codigo] = sin[m.codigo] || []).push(m.texto.slice(0, 120)); }
   check(n > 500, 'El motor de fechas genera mensajes de todo tipo', n);
-  // ORA-06 por comité es texto libre (cambio de orador): sale con la plantilla de respaldo
-  check(Object.keys(sin).every(k => k === 'ORA-06'), 'Todo lo que sale a un celular cuadra con su plantilla (salvo los avisos libres de cambio de orador)', sin);
-  check(usadas.size >= 20, 'Se usan ' + usadas.size + ' plantillas distintas', [...usadas].join(', '));
+  // ORA-06 por comité (cambio de orador) y ORA-09 (¿le recuerdo al orador?) son texto libre: salen con la plantilla de respaldo
+  check(Object.keys(sin).every(k => k === 'ORA-06' || k === 'ORA-09'), 'Todo lo que sale a un celular cuadra con su plantilla (salvo los avisos libres de cambio de orador y la pregunta de recordarle)', sin);
+  // 18: a las 48 h ya no salen solos el recordatorio al orador (la_orador_confirmar) ni el aviso al de Oradores (HUM-01);
+  // ahora se le pregunta (ORA-09) y el recordatorio sale solo si dice que sí (lo prueba pruebas/orador-recordar.mjs)
+  check(usadas.size >= 18, 'Se usan ' + usadas.size + ' plantillas distintas', [...usadas].join(', '));
 }
 
 step('15. «Olvidé mi contraseña» por WhatsApp: link de un solo uso');

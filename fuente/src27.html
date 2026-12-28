@@ -5112,8 +5112,15 @@ function waGenerar(now){const out=[];const tNow=+now;const desde=tNow-WA.ventana
   if(or&&!ok&&e.oradorEstado!=='rechazo'){
    if(e.cambioOrador?.nuevo&&!e.cambioOrador.resuelto&&e.cambioOrador.nuevo===e.orador){add(Object.assign({},base,or,{clave:'ora06|'+e.id+'|'+e.orador,codigo:'ORA-06',cuando:clamp(e.cambioOrador.cuando),urgente:false,texto:`Hola, ${waFirst(or.paraNombre)}. ${e.cambioOrador.anterior||'El orador titular'} no puede estar en «${ev}» (${fch}, ${waHoraEv(e)}). ¿Puedes tomar el evento? Tienes ${VENTANA_CAMBIO_H} horas para responder.`}))}
    else{const inv=Object.assign({},base,or,{clave:'ora01|'+e.id+'|'+e.orador,codigo:'ORA-01',cuando:clamp(e.aprobado?.cuando),texto:`Hola, ${waFirst(or.paraNombre)}. La mesa de ${ms.ciudad||ms.nombre} te invita como orador en «${ev}», el ${fch} a las ${waHoraEv(e)}${e.lugar?' en '+e.lugar:''}. ¿Nos acompañas?`});add(inv);
-    const m0=S.mensajes.find(m=>m.id===waMsg(inv).id);if(m0&&m0.enviado&&m0.estado!=='respondido'){const t2=+new Date(m0.enviado)+48*36e5;if(enVentana(t2)){add(Object.assign({},base,or,{clave:'ora01b|'+e.id+'|'+e.orador,codigo:'ORA-01',cuando:new Date(t2),texto:`Hola, ${waFirst(or.paraNombre)}, te escribimos de nuevo por «${ev}» (${fch}). ¿Puedes confirmarnos con un toque?`}));const co=waCoord(e,'Oradores');if(co)add(Object.assign({},base,co,{clave:'hum|ora48|'+e.id+'|'+e.orador,codigo:'HUM-01',cuando:new Date(t2),texto:`Hola, ${waFirst(co.paraNombre)}. ${or.paraNombre} lleva 48 horas sin responder la invitación a «${ev}». Le escribí otra vez; si no contesta, conviene llamarlo o pasar al suplente.`}))}}}}
+    const m0=S.mensajes.find(m=>m.id===waMsg(inv).id);if(m0&&m0.enviado&&m0.estado!=='respondido'){const q=serieQuienOrador(e);
+     for(const [h,n] of [[48,1],[120,2]]){const t2=+new Date(m0.enviado)+h*36e5;if(q&&enVentana(t2))add(Object.assign({},base,q,{clave:'ora09|'+e.id+'|'+e.orador+'|'+n,codigo:'ORA-09',cuando:new Date(t2),
+      texto:`Hola, ${waFirst(q.paraNombre)}. ${or.paraNombre} todavía no confirma su participación en «${ev}» (${fch}, ${waHoraEv(e)}). ¿Quieres que le recuerde?`,botones:[{t:'Sí, recuérdale',k:'oraRecordar'},{t:'Lo llamo yo',k:'ok'}]}))}}
+    // recordatorio que alguien pidió (botón «Sí, recuérdale» o por chat con el asistente)
+    const rq=e.oraRecordar;if(rq?.cuando&&waNorm(rq.orador)===waNorm(e.orador))add(Object.assign({},base,or,{clave:'ora01r|'+e.id+'|'+e.orador+'|'+rq.cuando,codigo:'ORA-01',cuando:clamp(rq.cuando),
+     texto:`Hola, ${waFirst(or.paraNombre)}, te escribimos de nuevo por «${ev}» (${fch}). ¿Puedes confirmarnos con un toque?`}))}}
   if(or&&ok){const tc=clamp(e.oradorConfirmadoPor?.cuando);const enc=waDelegados(e,'Atención al orador')[0];const lim=fdate(addDays(e.fecha,-10));
+   const rq=e.oraRecordar;if(rq?.telefono&&rq.para&&waNorm(rq.orador)===waNorm(e.orador))add(Object.assign({},base,{para:rq.para,paraNombre:rq.paraNombre||'',telefono:rq.telefono,rol:'oradores',comite:'Oradores',clave:'ora09ok|'+e.id+'|'+e.orador,codigo:'ORA-09',cuando:tc,
+    texto:`✅ ${or.paraNombre} confirmó para «${ev}» (${fch}). ¡Gracias por la gestión, ${waFirst(rq.paraNombre||'')}!`}));
    add(Object.assign({},base,or,{clave:'ora02|'+e.id+'|'+e.orador,codigo:'ORA-02',cuando:tc,texto:`¡Gracias por confirmar, ${waFirst(or.paraNombre)}! Para el flyer y la tarima necesitamos tu foto en buena calidad, el título de tu charla y tus diapositivas, a más tardar el ${lim}. Puedes responder aquí mismo.`}));
    if(enc){add(Object.assign({},base,or,{clave:'ora03|'+e.id+'|'+e.orador,codigo:'ORA-03',cuando:tc,texto:`Hola, ${waFirst(or.paraNombre)}. Tu encargado de Atención al orador es ${enc.paraNombre}${enc.telefono?' (WhatsApp '+enc.telefono+')':''}. Coordina tu llegada, transporte y hospedaje. Lo que pidan los demás comités te llega por este chat, en un solo mensaje al día.`}));
     add(Object.assign({},base,enc,{clave:'ora03e|'+e.id+'|'+e.orador,codigo:'ORA-03',cuando:tc,texto:`Hola, ${waFirst(enc.paraNombre)}. ${or.paraNombre} confirmó para «${ev}». Eres su encargado: escríbele para coordinar llegada y hospedaje. Su WhatsApp: ${or.telefono||'está en la plataforma'}. Los demás comités le piden cosas solo por el asistente (ventanilla única).`}))}
@@ -8456,6 +8463,11 @@ async function faAprobado(e,fa,quien){const now=new Date().toISOString();
  const r=waDelegados(e,'Redes sociales')[0];
  if(r)waNuevo({eventoId:e.id,mesaId:e.mesaId,...r,clave:'ser04|'+e.id+'|'+(fa.version||1)+(fa.propio?'p':''),codigo:'SER-04',comite:'Redes sociales',texto:`Hola, ${waFirst(r.paraNombre)}. El flyer de «${e.nombre}» (${faCuando(e)}) ya está aprobado:\n${fa.url}\nPublícalo en las redes de Leadership. ¡Gracias!`});
  return r}
+{const prevAcc=waAccion;waAccion=async function(m,b){if(b?.k!=='oraRecordar')return prevAcc(m,b);
+ const e=waEv(m);if(!e)return{r:'No encontré ese evento.'};if(!e.orador)return{r:`«${e.nombre}» ya no tiene orador asignado.`};
+ if(oradorOK(e))return{r:`${e.orador} ya confirmó ✅. No hace falta recordarle.`};
+ await upd('eventos',e.id,{oraRecordar:{orador:e.orador,cuando:new Date().toISOString(),para:m.para,paraNombre:m.paraNombre,telefono:m.telefono}});mix();
+ return{r:`Listo, le recordé a ${waFirst(e.orador)}. Te aviso apenas confirme.`}}}
 {const prevAcc=waAccion;waAccion=async function(m,b){if(!['faOk','faEstilo','faPropio'].includes(b?.k))return prevAcc(m,b);
  const e=waEv(m);if(!e)return{r:'No encontré ese evento.'};const fa=e.flyerAuto||{};const now=new Date().toISOString();
  if(b.k==='faOk'){if(fa.estado==='aprobado')return{r:'Ese flyer ya estaba aprobado.'};if(!fa.url)return{r:'Todavía no hay flyer para aprobar.'};const red=await faAprobado(e,fa,m.paraNombre);mix();
