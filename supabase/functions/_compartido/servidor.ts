@@ -145,7 +145,7 @@ async function atender(e: Entrante, ctx: Ctx): Promise<string> {
     const memIA = q && !sesIA?.flow ? await ctx.almacen.sesion('ia:' + String(e.de).replace(/\D/g, '')) : null;
     const ult = memIA?.historia?.[memIA.historia.length - 1];
     const preguntoIA = !!(ult && ult.r === 'assistant' && memIA.t && (ctx.ahora || Date.now)() - Date.parse(memIA.t) < 30 * 60e3
-      && /\?\s*(\n\n\[Acciones hechas[^\]]*\])?\s*$/.test(String(ult.c)));
+      && /\?/.test(String(ult.c).replace(/\n\n\[Acciones hechas[^\]]*\]\s*$/, '').trim().split('\n').pop() || ''));   // la última línea pregunta (aunque termine en emoji: «¿Lo programo así? ✅»)
     if (!q || preguntoIA || (mo as any).paraIA?.(e.de, libre, sesIA)) {
       let t: string | null = null;
       try { t = await ctx.ia(libre, e164(e.de)); } catch (err) { console.error('asistente-ia', (err as any)?.message || err); }
