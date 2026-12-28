@@ -8,13 +8,21 @@ import { crearMotor } from './motor.ts';
 import { almacenSupabase, motorCompartido, type Ctx } from './servidor.ts';
 import Anthropic from 'npm:@anthropic-ai/sdk@1.25.0';
 import { responderIA, fotoPerfil } from './asistente.ts';
-import { Image, TextLayout } from 'npm:imagescript@1.3.0';
 import { armarFlyer } from './flyer.ts';
-import { FUERTE, MEDIA } from './fuentes-flyer.ts';
 import type { DepsFlyer } from './flyer-servicio.ts';
 
 const env = (k: string) => Deno.env.get(k) || '';
 let ctx: Ctx | null = null;
+// La librería de imágenes y las fuentes se cargan solo cuando se arma un flyer, nunca al arrancar:
+// si algo de eso falla, falla ese flyer y el bot sigue funcionando.
+let kit: Promise<{ lib: any; fuentes: { fuerte: Uint8Array; media: Uint8Array } }> | null = null;
+function kitFlyer() {
+  return kit ||= (async () => {
+    const [lib, f] = await Promise.all([import('https://deno.land/x/imagescript@1.3.0/mod.ts'), import('./fuentes-flyer.ts')]);
+    const b64 = (t: string) => Uint8Array.from(atob(t), c => c.charCodeAt(0));
+    return { lib: { Image: lib.Image, TextLayout: lib.TextLayout }, fuentes: { fuerte: b64(f.FUERTE), media: b64(f.MEDIA) } };
+  })().catch(e => { kit = null; throw e; });
+}
 export function contexto(): Ctx {
   if (ctx) return ctx;
   const sb = createClient(env('SUPABASE_URL'), env('SUPABASE_SERVICE_ROLE_KEY'), { auth: { persistSession: false, autoRefreshToken: false } });
@@ -53,10 +61,8 @@ export function contexto(): Ctx {
     },
     guardarFoto: (user, url) => rpcS('perfil_guardar', { p_user: user, p_foto: url, p_edificacion: null }),
   });
-  const b64 = (t: string) => Uint8Array.from(atob(t), c => c.charCodeAt(0));
-  let fuentes: { fuerte: Uint8Array; media: Uint8Array } | null = null;
   const flyer: DepsFlyer = {
-    armar: (fondo, foto, d) => armarFlyer({ Image, TextLayout }, fuentes ||= { fuerte: b64(FUERTE), media: b64(MEDIA) }, fondo, foto, d),
+    armar: async (fondo, foto, d) => { const k = await kitFlyer(); return armarFlyer(k.lib, k.fuentes, fondo, foto, d); },
     subir: async (ruta, bytes, mime) => {
       const up = await sb.storage.from('flyers').upload(ruta, bytes, { contentType: mime, upsert: true });
       if (up.error) throw up.error;
@@ -69,6 +75,7 @@ export function contexto(): Ctx {
 }
 // Revisión de un despliegue: arma un flyer de prueba en memoria (sin subir nada) y devuelve su tamaño
 export async function probarFlyer(): Promise<number> {
+  const { Image } = (await kitFlyer()).lib;
   const bg = new Image(1080, 1350).fill(0x1c3f8cff); const ft = new Image(600, 600).fill(0xe07a3fff);
   const png = await contexto().flyer!.armar(await bg.encode(), await ft.encode(), { evento: 'Prueba', orador: 'Orador de prueba', fecha: 'Martes 6 de enero', hora: '8:00 p. m.' });
   return png.length;
