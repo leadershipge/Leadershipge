@@ -45,7 +45,7 @@ const texto = t => ({ stop_reason: 'end_turn', content: [{ type: 'text', text: t
   check(r === '¡Hola Laura! 🙌 ¿En qué te ayudo?', 'Devuelve el texto de Claude', r);
   const q = pedidos[0];
   check(q.model === MODELO && q.model === 'claude-opus-5-5' && q.fallbacks === 'default' && q.betas.includes('server-side-fallback-2026-07-01') && q.output_config.effort === 'low', 'Usa Claude Opus 5.5, con respaldo y esfuerzo bajo', q);
-  check(q.tools.map(t => t.name).join() === 'crear_link_invitacion,agregar_ciudad,crear_evento,cambiar_evento,programar_evento_semanal,quitar_evento_semanal,asignar_orador,crear_comite,crear_mesa,guardar_edificacion,esperar_foto,avisar_equipo' && q.messages.length === 1, 'Le da las herramientas y el mensaje', q.messages);
+  check(q.tools.map(t => t.name).join() === 'crear_link_invitacion,agregar_ciudad,crear_evento,cambiar_evento,programar_evento_semanal,quitar_evento_semanal,asignar_orador,recordar_orador,crear_comite,crear_mesa,guardar_edificacion,esperar_foto,avisar_equipo' && q.messages.length === 1, 'Le da las herramientas y el mensaje', q.messages);
   await responderIA('gracias', '573001112233', d);
   check(pedidos[1].messages.length === 3 && pedidos[1].messages[0].content === 'Hola, ¿qué puedo hacer aquí?', 'Recuerda la conversación anterior', pedidos[1].messages);
   check(mem['ia:573001112233'].usados === 2, 'Cuenta las respuestas del día', mem);
@@ -173,9 +173,16 @@ const EVENTOS = [{ nombre: 'Élite Immersion 2027', lugar: 'Bogotá', dias: 2, i
   await responderIA('sí', '573001112233', d6);
   const ul = acciones.at(-1);
   check(ul[1] === 'evento_orador' && ul[2].nombre === 'Ana Pérez' && ul[2].telefono === '+57 300 111 2233' && ul[2].confirmado === undefined, 'Con el sí, asigna el orador del evento', ul);
+  const { d: d8 } = deps([
+    { stop_reason: 'tool_use', content: [{ type: 'tool_use', id: 'r1', name: 'recordar_orador', input: { evento_id: 'serie-s1-2027-01-12' } }] }, texto('Listo, le recordé.'),
+  ], { accion: async (u, a, args) => { acciones.push([u, a, args]); return { ok: true }; } });
+  const n8 = acciones.length;
+  await responderIA('recuérdale al orador del martes', '573001112233', d8);
+  const ur = acciones.at(-1);
+  check(acciones.length === n8 + 1 && ur[1] === 'orador_recordar' && ur[2].evento_id === 'serie-s1-2027-01-12' && ur[2]._tel === '573001112233', 'Recordarle al orador no pide el sí y va a nombre de quien escribe', ur);
   const { d: d7, pedidos: p7 } = deps([texto('hola')]);
   await responderIA('hola', '573001112233', d7);
-  check(txt(p7[0].system).includes('programar_evento_semanal') && txt(p7[0].system).includes('Eventos semanales de las mesas'), 'Sabe que puede programar eventos semanales y ve los de su mesa');
+  check(txt(p7[0].system).includes('ofrécele recordarle') && txt(p7[0].system).includes('programar_evento_semanal') && txt(p7[0].system).includes('Eventos semanales de las mesas'), 'Sabe que puede programar eventos semanales y ve los de su mesa');
   const { d: d4 } = deps([
     { stop_reason: 'tool_use', content: [{ type: 'tool_use', id: 'g1', name: 'guardar_edificacion', input: { edificacion: 'Diamante desde 2019 y líder de la zona centro.' } }] }, texto('¡Guardada!'),
   ], { accion: async (u, a, args) => { acciones.push([u, a, args]); return { ok: true }; } });

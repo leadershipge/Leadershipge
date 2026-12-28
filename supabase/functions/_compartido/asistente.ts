@@ -108,6 +108,11 @@ const HERRAMIENTAS = [
     }, required: ['evento_id', 'nombre', 'telefono'] },
   },
   {
+    name: 'recordar_orador',
+    description: 'Le vuelve a escribir al orador de un evento (de perfil.eventos) para que confirme si participa. Úsala cuando el capitán de la mesa o el de Oradores te lo pida, o cuando te digan que sí después de que les ofreciste recordarle. No necesita confirmación.',
+    input_schema: { type: 'object', properties: { evento_id: { type: 'string' } }, required: ['evento_id'] },
+  },
+  {
     name: 'crear_comite',
     description: 'Solo la administración: crea un comité nuevo, para todas las mesas locales o para la mesa digital. Primero sin confirmado para el resumen; con confirmado: true solo después del sí.',
     input_schema: { type: 'object', properties: {
@@ -230,6 +235,7 @@ export const INSTRUCCIONES_FIJAS = `Eres el asistente de WhatsApp de *Leadership
 - Agregar ciudades a la zona (solo el capitán de zona) con agregar_ciudad.
 - Crear eventos y cambiar su fecha, hora, lugar o nombre (capitanes de mesa, capitán de zona y administración) con crear_evento y cambiar_evento. Pregunta lo que falte (mesa, tipo, fecha, hora, lugar) de forma natural, sin interrogatorios.
 - Programar los eventos que se repiten cada semana (programar_evento_semanal) y quitarlos (quitar_evento_semanal). Si el capitán de una mesa no tiene eventos semanales (perfil.eventos_semanales vacío) y su mesa hace eventos fijos, como la mesa digital, ofrécele programarlos: nombre, día, hora y link de Zoom. Con eso la plataforma crea cada evento sola, con sus tareas, y tú pides el orador y lo demás.
+- Recordarle al orador que confirme con recordar_orador. Si en perfil.eventos un evento tiene orador pero orador_confirmado es false y la persona es capitán de la mesa o de Oradores, cuéntale que aún no confirma y ofrécele recordarle.
 - Poner el orador de un evento con asignar_orador (nombre y WhatsApp). Si en perfil.eventos hay eventos de las próximas dos semanas sin orador y la persona es capitán de la mesa o capitán de Oradores, pregúntale quién es el orador. Si te escribe el orador como respuesta a una pregunta tuya, asígnalo.
 - Crear comités y mesas (solo administración) con crear_comite y crear_mesa.
 - Guardar la edificación y la foto para flyers de quien te escribe (guardar_edificacion, esperar_foto). Se guardan una sola vez: si ya las tiene, no se las vuelvas a pedir.
@@ -298,6 +304,10 @@ async function usarHerramienta(b: any, p: any, tel: string, d: DepsIA): Promise<
       delete i.confirmado;
       const args = b.name === 'crear_comite' ? { nombre: i.nombre, para: i.para } : i;
       return await d.accion(p.user_id, CON_CONFIRMACION[b.name], args);
+    }
+    if (b.name === 'recordar_orador') {
+      if (!d.accion) return { error: 'Por ahora no puedo hacer eso desde aquí.' };
+      return await d.accion(p.user_id, 'orador_recordar', { evento_id: String(b.input?.evento_id || ''), _tel: tel });
     }
     if (b.name === 'guardar_edificacion') {
       if (!d.accion) return { error: 'Por ahora no puedo guardarla desde aquí.' };

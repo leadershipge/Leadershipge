@@ -118,6 +118,18 @@ check((await accion(nu(2),'evento_orador',{evento_id:evD.evento_id,nombre:'Pedro
 const comO=await rpc(nu(1),'invitacion_crear',{p_rol:'capitan_comite',p_mesa:'leadership-digital'});await aplicar(comO.token,nu(6),{p_comite:'Oradores'});
 const ora3=await accion(nu(6),'evento_orador',{evento_id:evD.evento_id,nombre:'Pedro Nuevo',telefono:'3001112233'});
 check(ora3.ok&&!ora3.tiene_foto,'el capitán de Oradores sí asigna; un orador nuevo queda sin foto (se la pide después)',ora3);
+// recordarle al orador: lo pide el capitán de la mesa o el de Oradores, y queda a nombre de quien lo pidió
+await db.exec(`update registros set confirmado=now() where user_id='${nu(6)}'`);
+const rr=await accion(nu(6),'orador_recordar',{evento_id:evD.evento_id,_tel:'+57 300 000 0299'});
+const evR=(await q(`select data from docs where col='eventos' and id='${evD.evento_id}'`))[0].data;
+const pid6=(await q(`select persona_id from registros where user_id='${nu(6)}'`))[0]?.persona_id;
+check(rr.ok&&rr.orador==='Pedro Nuevo'&&evR.oraRecordar?.orador==='Pedro Nuevo'&&evR.oraRecordar.para===pid6&&evR.oraRecordar.telefono==='+573000000299'&&/^\d{4}-\d{2}-\d{2}T/.test(evR.oraRecordar.cuando||''),'el capitán de Oradores pide recordarle al orador y queda a su nombre',{rr,r:evR.oraRecordar,pid6});
+check((await accion(nu(2),'orador_recordar',{evento_id:evD.evento_id})).fallo,'el capitán de Creativos no le recuerda al orador');
+check((await accion(nu(1),'orador_recordar',{evento_id:'no-existe'})).fallo,'un evento que no existe da error');
+await db.exec(`update docs set data=data||'{"oradorConfirmado":true}' where col='eventos' and id='${evD.evento_id}'`);
+const rr2=await accion(nu(1),'orador_recordar',{evento_id:evD.evento_id});
+check(rr2.ok&&rr2.ya_confirmo===true,'si el orador ya confirmó, lo dice y no pide nada',rr2);
+await db.exec(`update docs set data=data||'{"oradorConfirmado":false}' where col='eventos' and id='${evD.evento_id}'`);
 // el asistente ve las series y el orador de cada evento
 await db.exec(`update registros set confirmado=now() where user_id='${nu(1)}'`);
 const pse=await srv('asistente_perfil',{p_tel:'573000000201'});
