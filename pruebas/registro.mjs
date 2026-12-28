@@ -165,6 +165,22 @@ check((await rpc(nu(6),'registro_confirmar',{p_codigo:rc.codigo,p_tel:'1'})).fal
   await registrar({...base,token:inv2.token,correo:'x1@ejemplo.co'},deps());
   borrados=[];const r4=await registrar({...base,token:inv2.token,correo:'x2@ejemplo.co'},deps({ver:async()=>({ok:true})}));
   check(r4.status===400&&borrados.length===1,'si la invitación falla al aplicar, se borra la cuenta recién creada',r4);
+  // Diamante Royal: foto para flyers y edificación
+  const PNG='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+  const baseR={token:royal.token,nombre:'Rosa',apellido:'Díaz',telefono:'300 555 3434',correo:'rosa@ejemplo.co',clave:'una-clave-8'};
+  const EDI='Diamante Royal desde 2019, más de 10 años en Gano Excel.';
+  check((await registrar({...baseR,edificacion:EDI},deps())).body.error?.includes('foto'),'Royal sin foto: pide la foto');
+  check((await registrar({...baseR,foto:'data:text/html;base64,PGI+',edificacion:EDI},deps())).body.error?.includes('foto'),'Royal con un archivo que no es imagen: lo rechaza');
+  check((await registrar({...baseR,foto:PNG,edificacion:'corta'},deps())).body.error?.includes('edificación'),'Royal sin edificación: la pide');
+  let perfil=null;
+  const rR=await registrar({...baseR,foto:PNG,edificacion:EDI},deps({guardarPerfil:async(c,p)=>{perfil={c,...p};await db.exec(`update registros set foto='https://x/royales/${c}.png', edificacion='${p.edificacion}' where codigo='${c}'`)}}));
+  check(rR.status===200&&rR.body.foto_ok===true&&perfil?.mime==='image/png'&&perfil.bytes.length>0&&perfil.edificacion===EDI,'Royal con foto y edificación: se registra y guarda las dos',rR);
+  const rl=await rpc(ADM,'royales_lista',{});
+  check(Array.isArray(rl)&&rl.some(r=>r.nombre==='Rosa Díaz'&&r.foto&&r.edificacion===EDI),'la administración ve la lista de Royal con foto y edificación',rl);
+  check((await rpc(nu(3),'royales_lista',{})).fallo,'un capitán no ve la lista de Royal');
+  const rF=await registrar({...baseR,correo:'rosa2@ejemplo.co',foto:PNG,edificacion:EDI},deps({guardarPerfil:async()=>{throw new Error('storage caído')}}));
+  check(rF.status===200&&rF.body.foto_ok===false,'si la foto no se guarda, el registro sigue y lo avisa',rF);
+  check((await registrar({...base,correo:'sinfoto@ejemplo.co'},deps())).status===200,'los demás cargos no piden foto ni edificación');
   check(ciudadesDe('Pereira, pereira; Manizales\nArmenia').join()==='Pereira,Manizales,Armenia','las ciudades se separan y no se repiten');
   const t=textoConfirmado({nombre:'Juan Pérez',rol:'capitan_zona',rol_nombre:'Capitán de zona',mesa:'Platinos y Diamantes · Eje Cafetero',links:[{para:'capitan_apoyo',token:'A1'},{para:'capitan_mesa',ciudad:'Pereira',token:'B2'}]},'https://app.leadershipamericas.com/');
   check(t.includes('https://app.leadershipamericas.com/r/A1')&&t.includes('• Pereira: https://app.leadershipamericas.com/r/B2')&&/Juan/.test(t),'el mensaje del capitán de zona trae el link de apoyo y el de cada ciudad',t);
