@@ -5187,8 +5187,11 @@ function waPedir(e,item,comite,por,nota){const r=waRecibido(e.id,item);if(r)retu
  const p={id:(isDemo(e.mesaId)?'demo-':'')+'pd'+uid(),eventoId:e.id,mesaId:e.mesaId,comite,item,nota:nota||'',porId:por?.id||'',porNombre:por?.nombre||comite,estado:'en cola',creado:waNow().toISOString()};waSet('pedidosOrador',p);mix();return{k:'nuevo',p}}
 
 // ---------- despachador: aplica reglas a lo programado ----------
+// Prioridad ante el tope diario: primero lo que tiene hora (flyer, orador, presupuesto), al final recordatorios de tareas y lanzamientos.
+// Así, si un evento se crea encima de la fecha, los recordatorios de tareas no dejan para mañana el pedido del flyer.
+const waPrio=m=>/^(SER|ORA|FIN|VIS|SAL)-/.test(m.codigo||'')?0:/^(TAR|LAN|CAP)-/.test(m.codigo||'')?2:1;
 // whatsapp-real: con Supabase conectado, los mensajes reales los despacha solo el servidor (wa-cron / wa-webhook); el navegador sigue simulando las mesas de ejemplo
-function waDespachar(now){const pend=S.mensajes.filter(m=>m.dir==='out'&&m.estado==='programado'&&+new Date(m.cuando)<=+now&&!(S.despachoServidor&&!isDemo(m.id))).sort((a,b)=>a.cuando<b.cuando?-1:a.cuando>b.cuando?1:a.id<b.id?-1:1);const extra={};let n=0;
+function waDespachar(now){const pend=S.mensajes.filter(m=>m.dir==='out'&&m.estado==='programado'&&+new Date(m.cuando)<=+now&&!(S.despachoServidor&&!isDemo(m.id))).sort((a,b)=>waPrio(a)-waPrio(b)||(a.cuando<b.cuando?-1:a.cuando>b.cuando?1:a.id<b.id?-1:1));const extra={};let n=0;
  for(const m of pend){const r=waReglas(m,now,extra);
   if(r.ok){waPatch('mensajes',m,{estado:'enviado',enviado:now.toISOString(),costoEstimado:r.costo,ventana:r.ventana,retenido:m.retenido||null});n++;waAlEnviar(m)}
   else{const ch={cuando:r.hasta.toISOString(),retenido:r.motivo};if(m.cuando!==ch.cuando||m.retenido!==ch.retenido){waPatch('mensajes',m,ch);n++}}}
