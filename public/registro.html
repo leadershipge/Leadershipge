@@ -73,7 +73,7 @@ async function registro(){
     if(inv.pide_comite&&!d.comite){err.textContent='Escoge tu comité.';return}
     if(inv.pide_zona&&(!d.zona||!d.ciudades)){err.textContent='Escribe tu zona y sus ciudades.';return}
     if(royal&&!d.foto){err.textContent='Sube tu foto para los flyers.';return}
-    if(royal&&(d.edificacion||'').length<20){err.textContent='Escribe tu edificación.';return}
+    if(royal&&(d.edificacion||'').length<20){err.textContent='Cuéntanos un poco más de tu edificación (mínimo 20 letras).';return}
     bt.disabled=true;bt.textContent='Registrando…';
     try{const r=await fetch(SB.url+'/functions/v1/registro',{method:'POST',headers:{apikey:SB.key,'Content-Type':'application/json'},body:JSON.stringify(d)});const j=await r.json().catch(()=>({}));
       if(!r.ok||!j.ok){err.textContent=j.error||'No pudimos completar el registro. Intenta de nuevo.';bt.disabled=false;bt.textContent='Registrarme';return}
@@ -100,7 +100,7 @@ function listo(j){
 }
 
 // ---------- Invitar (con sesión de la plataforma) ----------
-const ROLES={royal:'Diamante Royal',capitan_zona:'Capitán de zona (Platinos y Diamantes)',capitan_apoyo:'Capitanes de apoyo de la zona',capitan_mesa:'Capitán de mesa local',capitan_comite:'Capitanes de comité de la mesa',delegado:'Delegados de un comité'};
+const ROLES={royal:'Diamante Royal',capitan_zona:'Capitán de zona (Platinos y Diamantes)',capitan_apoyo:'Capitanes de apoyo de la zona',capitan_mesa:'Capitán de mesa',capitan_comite:'Capitanes de comité de la mesa',delegado:'Delegados de un comité'};
 const QUIEN={royal:'Para el grupo de Diamantes Royal. Sirve para varios.',capitan_zona:'Para una sola persona: el capitán de la zona. Al registrarse escribe su zona y sus ciudades.',capitan_apoyo:'Para el grupo de la mesa de Platinos y Diamantes. Cada uno escoge su comité.',capitan_mesa:'Para una sola persona: el capitán de esa mesa local.',capitan_comite:'Para el grupo de capitanes de la mesa. Cada uno escoge su comité.',delegado:'Para el grupo del comité. Sirve para varios.'};
 async function invitar(){
   const {createClient}=await import(SB.lib);const sb=createClient(SB.url,SB.key);

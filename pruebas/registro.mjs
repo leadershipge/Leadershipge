@@ -26,7 +26,7 @@ check((await rpc(null,'invitacion_crear',{p_rol:'royal'})).fallo,'sin sesión no
 
 // ---- Lo que ve quien abre el link ----
 const v=await rpc(null,'invitacion_ver',{p_token:capMed.token});
-check(v.ok&&v.rol_nombre==='Capitán de mesa local'&&v.ciudad==='Medellín'&&!v.pide_comite,'el link muestra rol y ciudad sin sesión',v);
+check(v.ok&&v.rol_nombre==='Capitán de mesa'&&v.ciudad==='Medellín'&&!v.pide_comite,'el link muestra rol y ciudad sin sesión',v);
 check((await rpc(null,'invitacion_ver',{p_token:'no-existe'})).ok===false,'un link inventado no sirve');
 check((await rpc(null,'invitacion_ver',{p_token:zona.token})).pide_zona===true,'el link de zona pide la zona');
 

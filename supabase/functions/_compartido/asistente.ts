@@ -211,6 +211,7 @@ const TONO_DIGITAL: Record<string, string> = {
 };
 
 // Parte fija de las instrucciones (igual para todas las personas registradas): va primero y queda en caché
+export const MARCA_ACCIONES = '[Acciones hechas en la plataforma:';
 export const INSTRUCCIONES_FIJAS = `Eres el asistente de WhatsApp de *Leadership Las Américas*, la comunidad de líderes de Gano Excel. Hablas con una persona registrada en la plataforma de las mesas (sus datos van al final).
 
 ## Tu estilo
@@ -245,6 +246,7 @@ export const INSTRUCCIONES_FIJAS = `Eres el asistente de WhatsApp de *Leadership
 - Si tiene un problema que necesita una persona del equipo, usa avisar_equipo.
 
 ## Reglas
+- Tus mensajes anteriores pueden terminar con «[Acciones hechas en la plataforma: …]». Eso lo agrega la plataforma y confirma lo que hiciste con tus herramientas (por ejemplo, un link creado). Créelo: nunca digas que un link o un cambio anterior no sirve o no quedó si aparece ahí. Tú nunca escribas esa marca.
 - No inventes fechas, eventos, tareas ni datos que no tengas. Si no lo sabes, dilo y ofrece *menú* o la plataforma.
 - Nunca compartas teléfonos, correos ni datos personales de otras personas.
 - Solo hablas de Leadership Las Américas y del trabajo de las mesas. Si te preguntan otra cosa, redirige con cariño.
@@ -357,6 +359,7 @@ export async function responderIA(texto: string, tel: string, d: DepsIA): Promis
     : [{ type: 'text', text: instruccionesSoporte(boletas || [], d.app), cache_control: { type: 'ephemeral' } }];
   const tools = registrado ? HERRAMIENTAS : (d.ayuda ? [AVISAR] : []);
   let respuesta = '';
+  const hechas: string[] = [];   // lo que hizo con herramientas en este turno: queda en la memoria (no se manda por WhatsApp)
   for (let i = 0; i < VUELTAS; i++) {
     const r = await d.claude({
       model: MODELO,
@@ -374,12 +377,15 @@ export async function responderIA(texto: string, tel: string, d: DepsIA): Promis
     if (r.stop_reason !== 'tool_use') { respuesta = textoDe(r); break; }
     const resultados = [];
     for (const b of r.content.filter((x: any) => x.type === 'tool_use')) {
-      resultados.push({ type: 'tool_result', tool_use_id: b.id, content: JSON.stringify(await usarHerramienta(b, p, tel, d)) });
+      const res = await usarHerramienta(b, p, tel, d);
+      hechas.push(`${b.name} (${res && (res as any).error ? 'no se pudo: ' + String((res as any).error).slice(0, 80) : 'hecho'})`);
+      resultados.push({ type: 'tool_result', tool_use_id: b.id, content: JSON.stringify(res) });
     }
     mensajes.push({ role: 'user', content: resultados });
   }
   if (!respuesta) return null;
-  const nueva = [...historia, { r: 'user', c: String(texto).slice(0, 2000) }, { r: 'assistant', c: respuesta }].slice(-MEMORIA_MENSAJES);
+  const memoria = hechas.length ? `${respuesta}\n\n${MARCA_ACCIONES} ${hechas.join('; ')}]` : respuesta;
+  const nueva = [...historia, { r: 'user', c: String(texto).slice(0, 2000) }, { r: 'assistant', c: memoria }].slice(-MEMORIA_MENSAJES);
   await d.guardar(k, { t: new Date(ahora).toISOString(), dia, usados: usados + 1, historia: nueva });
   await d.guardar('ia-total', { dia, n: totales + 1 });
   return respuesta;
