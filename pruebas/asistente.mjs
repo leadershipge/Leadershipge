@@ -45,7 +45,7 @@ const texto = t => ({ stop_reason: 'end_turn', content: [{ type: 'text', text: t
   check(r === '¡Hola Laura! 🙌 ¿En qué te ayudo?', 'Devuelve el texto de Claude', r);
   const q = pedidos[0];
   check(q.model === MODELO && q.model === 'claude-opus-5-5' && q.fallbacks === 'default' && q.betas.includes('server-side-fallback-2026-07-01') && q.output_config.effort === 'low', 'Usa Claude Opus 5.5, con respaldo y esfuerzo bajo', q);
-  check(q.tools.map(t => t.name).join() === 'crear_link_invitacion,agregar_ciudad,crear_evento,cambiar_evento,crear_comite,crear_mesa,guardar_edificacion,esperar_foto,avisar_equipo' && q.messages.length === 1, 'Le da las herramientas y el mensaje', q.messages);
+  check(q.tools.map(t => t.name).join() === 'crear_link_invitacion,agregar_ciudad,crear_evento,cambiar_evento,programar_evento_semanal,quitar_evento_semanal,asignar_orador,crear_comite,crear_mesa,guardar_edificacion,esperar_foto,avisar_equipo' && q.messages.length === 1, 'Le da las herramientas y el mensaje', q.messages);
   await responderIA('gracias', '573001112233', d);
   check(pedidos[1].messages.length === 3 && pedidos[1].messages[0].content === 'Hola, ¿qué puedo hacer aquí?', 'Recuerda la conversación anterior', pedidos[1].messages);
   check(mem['ia:573001112233'].usados === 2, 'Cuenta las respuestas del día', mem);
@@ -159,6 +159,23 @@ const EVENTOS = [{ nombre: 'Élite Immersion 2027', lugar: 'Bogotá', dias: 2, i
   ], { accion: async () => { throw new Error('P0001: Solo la administración crea comités'); } });
   await responderIA('crea el comité podcast', '573001112233', d3);
   check(/Solo la administración/.test(JSON.parse(p3[1].messages.at(-1).content[0].content).error || ''), 'Si no tiene permiso, Claude recibe el motivo para explicarlo');
+  // eventos semanales y orador: mismo patrón (resumen primero, acción con el sí)
+  const { d: d5, pedidos: p5 } = deps([
+    { stop_reason: 'tool_use', content: [{ type: 'tool_use', id: 's1', name: 'programar_evento_semanal', input: { mesa_id: 'leadership-digital', nombre: 'Academia Global', dia: 'martes', hora: '20:00', lugar: 'https://zoom.us/j/1' } }] }, texto('¿Lo programo?'),
+  ], { accion: async (u, a, args) => { acciones.push([u, a, args]); return { ok: true }; } });
+  const n5 = acciones.length;
+  await responderIA('programa la academia global todos los martes 8 pm', '573001112233', d5);
+  const r5 = JSON.parse(p5[1].messages.at(-1).content[0].content);
+  check(acciones.length === n5 && r5.necesita_confirmacion && /cada martes a las 20:00/.test(r5.resumen), 'Programar un evento semanal también pide el sí con el resumen', r5);
+  const { d: d6 } = deps([
+    { stop_reason: 'tool_use', content: [{ type: 'tool_use', id: 'o1', name: 'asignar_orador', input: { evento_id: 'serie-s1-2027-01-12', nombre: 'Ana Pérez', telefono: '+57 300 111 2233', confirmado: true } }] }, texto('¡Listo! Ya la invité.'),
+  ], { accion: async (u, a, args) => { acciones.push([u, a, args]); return { ok: true }; } });
+  await responderIA('sí', '573001112233', d6);
+  const ul = acciones.at(-1);
+  check(ul[1] === 'evento_orador' && ul[2].nombre === 'Ana Pérez' && ul[2].telefono === '+57 300 111 2233' && ul[2].confirmado === undefined, 'Con el sí, asigna el orador del evento', ul);
+  const { d: d7, pedidos: p7 } = deps([texto('hola')]);
+  await responderIA('hola', '573001112233', d7);
+  check(txt(p7[0].system).includes('programar_evento_semanal') && txt(p7[0].system).includes('Eventos semanales de las mesas'), 'Sabe que puede programar eventos semanales y ve los de su mesa');
   const { d: d4 } = deps([
     { stop_reason: 'tool_use', content: [{ type: 'tool_use', id: 'g1', name: 'guardar_edificacion', input: { edificacion: 'Diamante desde 2019 y líder de la zona centro.' } }] }, texto('¡Guardada!'),
   ], { accion: async (u, a, args) => { acciones.push([u, a, args]); return { ok: true }; } });

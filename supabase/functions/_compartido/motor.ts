@@ -15,7 +15,7 @@ type Opciones = {
 };
 
 // Lo que se saca del portal para usarlo desde afuera (todo vive dentro de su bloque { ... })
-const EXPORTA = ['S', 'D', 'COLS', 'mix', 'entrada27', 'ctx27', 'q27', 'waEntrada', 'waAccion', 'waResponder', 'waPatch', 'waSync', 'log27', 'isDemo', 'APP_URL', 'waNow', 'int27', 'FL27'];
+const EXPORTA = ['S', 'D', 'COLS', 'mix', 'entrada27', 'ctx27', 'q27', 'waEntrada', 'waAccion', 'waResponder', 'waPatch', 'waSync', 'log27', 'isDemo', 'APP_URL', 'waNow', 'int27', 'FL27', 'seriesGen'];
 
 export async function crearMotor(o: Opciones) {
   const t0 = Date.now();
@@ -111,7 +111,8 @@ export async function crearMotor(o: Opciones) {
       });
     },
     // Motor de fechas (recordatorios, semáforo, ventanilla del orador): genera y «despacha» con silencio y tope
-    async sync() { return con(null, null, async () => M.waSync()); },
+    // Antes: los eventos semanales de la próxima semana (con sus tareas), para que el motor ya los vea
+    async sync() { return con(null, null, async () => { if (typeof M.seriesGen === 'function') { try { await M.seriesGen(M.waNow()); } catch (e) { console.error('series', e); } } return M.waSync(); }); },
     // Cambios hechos por otros (portal, otro servidor) desde la última carga
     aplicar(filas: (Fila & { col: string; borrado?: boolean })[]) { db.aplicar(filas); },
     esperar,

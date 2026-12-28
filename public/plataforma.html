@@ -8397,6 +8397,39 @@ const arranqueListo=()=>{const h=document.documentElement;if(h.classList.contain
    if($('#dlg').open)return;render()},err=>{S.err='No se pudieron leer los datos.';render();arranqueListo()});
  }
 })();
+
+// ===== Eventos semanales (series) · la mesa programa sus eventos fijos y la plataforma los crea cada semana =====
+// mesa.series = [{id, nombre, dia (0 = domingo), hora 'HH:MM', tipo, lugar, activa, desde}] (las escribe el asistente: asistente_accion serie_crear).
+// seriesGen(now) corre en el motor del servidor antes de waSync: crea los eventos de los próximos SER_ANT días, aprobados,
+// con sus comités y tareas (aprobarEv). Ids fijos ('serie-<id>-<fecha>'): nunca se duplican aunque corra cada minuto.
+// waGenerar pide el orador (SER-01) al capitán de Oradores o, si no hay, al capitán de la mesa; si en 2 días sigue sin orador, al capitán (SER-02).
+CATALOGO.virtual=CATALOGO.virtual||{n:'Evento virtual',tipos:['A','B','C'],d:'Evento por Zoom o transmisión, como los de la mesa digital.'};
+const SER_ANT=8,SER_PIDE=7,SER_ESCALA=4;
+const serieId=(ms,s,f)=>(isDemo(ms.id)?'demo-':'')+'serie-'+s.id+'-'+f;
+function serieFechas(s,hoy,dias){const out=[];for(let i=0;i<=dias;i++){const f=addDays(hoy,i);const [y,m,d]=f.split('-').map(Number);if(new Date(y,m-1,d).getDay()===+s.dia)out.push(f)}return out}
+async function seriesGen(now){if(!S.loaded)return 0;let n=0;
+ for(const ms of S.mesas){if(!Array.isArray(ms.series)||!ms.series.length)continue;if(!isDemo(ms.id)&&!S.db)continue;const hoy=waYmd(now||waNow(),waTz(ms));
+  for(const s of ms.series){if(!s||s.activa===false||s.dia==null||!/^\d{1,2}:\d{2}$/.test(s.hora||''))continue;
+   for(const f of serieFechas(s,hoy,SER_ANT)){if(s.desde&&f<s.desde)continue;const id=serieId(ms,s,f);
+    if(S.eventos.some(e=>e.id===id||(e.serieId===s.id&&e.fecha===f)))continue;
+    const cap=S.personas.find(p=>p.mesaId===ms.id&&p.rol==='Capitán');const tipo=s.tipo||'virtual';
+    const e={mesaId:ms.id,tipo,organizador:'La mesa',organizadorTocado:true,formato:'Virtual',nombre:s.nombre,nombreAuto:false,fecha:f,horaInicio:s.hora,hora:h12(s.hora),
+     lugar:s.lugar||'',estado:'BORRADOR',creado:hoy,tareasCreadas:false,delegados:{},capitanEv:cap?.id||'',moneda:mon26(ms),modo:'gratis',oradorConfirmado:false,
+     comites:comitesDef(tipo,ms.id),comitesTocados:true,serieId:s.id,fichaPaso:0,actualizado:new Date().toISOString()};
+    try{await put('eventos',id,e);const ev=S.eventos.find(x=>x.id===id)||Object.assign({id},e);
+     await aprobarEv(ev,{por:'Evento semanal',porId:'',rol:'Plataforma',cuando:new Date().toISOString()});n++}catch(err){console.warn('serie',s.id,f,err)}}}}
+ if(n)mix();return n}
+function serieQuienOrador(e){const co=delegado(e.mesaId,'Oradores');if(co&&co.telefono)return waP(co,'coordinador','Oradores');
+ const cap=S.personas.find(p=>p.mesaId===e.mesaId&&p.rol==='Capitán'&&p.telefono);return cap?waP(cap,'capitán',''):null}
+{const prevGen=waGenerar;waGenerar=function(now){const out=prevGen(now);try{const tNow=+now;const ya=new Set(S.mensajes.map(m=>m.id).concat(out.map(m=>m.id)));
+ const add=o=>{if(!o||!o.para||!o.telefono)return;const m=waMsg(o);if(ya.has(m.id))return;ya.add(m.id);out.push(m)};
+ for(const e of S.eventos){if(!e.serieId||e.estado==='CANCELADO'||e.orador)continue;const ms=S.mesas.find(m=>m.id===e.mesaId);if(!ms)continue;
+  if(!isDemo(e.mesaId)&&!S.db)continue;const hoy=waYmd(now,waTz(ms));const d=diff(e.fecha,hoy);if(d<0||d>SER_PIDE)continue;
+  const base={eventoId:e.id,mesaId:e.mesaId,cuando:new Date(tNow).toISOString()};const q=serieQuienOrador(e);const cuando=`${waDiaTxt(e.fecha)} a las ${waHoraEv(e)}`;
+  if(q)add(Object.assign({},base,q,{clave:'ser01|'+e.id,codigo:'SER-01',texto:`Hola, ${waFirst(q.paraNombre)}. «${e.nombre}» es el ${cuando} y todavía no tiene orador. ¿Quién nos acompaña? Respóndeme con su nombre y su WhatsApp, y yo lo invito. Si ya lo tienes, igual escríbemelo para dejarlo en la plataforma.`}));
+  const cap=S.personas.find(p=>p.mesaId===e.mesaId&&p.rol==='Capitán'&&p.telefono);
+  if(d<=SER_ESCALA&&cap&&(!q||q.para!==cap.id))add(Object.assign({},base,waP(cap,'capitán',''),{clave:'ser02|'+e.id,codigo:'SER-02',texto:`Hola, ${waFirst(cap.nombre)}. «${e.nombre}» es el ${cuando} y sigue sin orador${q?'; ya se lo pregunté a '+waFirst(q.paraNombre)+' de Oradores':''}. ¿Me ayudas? Respóndeme con el nombre y el WhatsApp del orador y yo lo invito.`}));
+ }}catch(err){console.warn('serie orador',err)}return out}}
 }
 </script>
 </body>

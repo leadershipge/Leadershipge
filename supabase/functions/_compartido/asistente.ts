@@ -83,6 +83,31 @@ const HERRAMIENTAS = [
     }, required: ['evento_id'] },
   },
   {
+    name: 'programar_evento_semanal',
+    description: 'Programa un evento fijo que se repite cada semana en una mesa (por ejemplo «Academia Global, martes 20:00»). La plataforma crea cada evento con 8 días de anticipación, con sus comités y tareas, y después pide el orador. Mismos permisos que crear_evento. Primero sin confirmado para el resumen; con confirmado: true solo después del sí.',
+    input_schema: { type: 'object', properties: {
+      mesa_id: { type: 'string', description: 'mesa_id (de sus cargos, o de perfil.mesas si es de la administración).' },
+      nombre: { type: 'string', description: 'Nombre del evento tal como lo dice la persona.' },
+      dia: { type: 'string', enum: ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'] },
+      hora: { type: 'string', description: 'Hora de inicio en 24 h, HH:MM.' },
+      lugar: { type: 'string', description: 'Link de Zoom o transmisión, si lo dio (casi siempre el mismo cada semana).' },
+      confirmado: { type: 'boolean' },
+    }, required: ['mesa_id', 'nombre', 'dia', 'hora'] },
+  },
+  {
+    name: 'quitar_evento_semanal',
+    description: 'Deja de crear un evento semanal (de perfil.eventos_semanales). Los que ya estaban creados siguen. Primero sin confirmado; con confirmado: true solo después del sí.',
+    input_schema: { type: 'object', properties: { mesa_id: { type: 'string' }, serie_id: { type: 'string' }, confirmado: { type: 'boolean' } }, required: ['mesa_id', 'serie_id'] },
+  },
+  {
+    name: 'asignar_orador',
+    description: 'Pone el orador de un evento (de perfil.eventos): su nombre y su WhatsApp con indicativo. La plataforma lo invita por WhatsApp y, cuando confirme, le pide la foto y el material. Pueden hacerlo el capitán de la mesa, el capitán de Oradores, el capitán de zona y la administración. Primero sin confirmado; con confirmado: true solo después del sí.',
+    input_schema: { type: 'object', properties: {
+      evento_id: { type: 'string' }, nombre: { type: 'string', description: 'Nombre del orador como va en el flyer.' },
+      telefono: { type: 'string', description: 'WhatsApp del orador con indicativo, por ejemplo +57 300 123 4567.' }, confirmado: { type: 'boolean' },
+    }, required: ['evento_id', 'nombre', 'telefono'] },
+  },
+  {
     name: 'crear_comite',
     description: 'Solo la administración: crea un comité nuevo, para todas las mesas locales o para la mesa digital. Primero sin confirmado para el resumen; con confirmado: true solo después del sí.',
     input_schema: { type: 'object', properties: {
@@ -108,12 +133,16 @@ const HERRAMIENTAS = [
 ];
 
 // Acciones que crean o cambian algo: antes de hacerlas, la persona tiene que ver el resumen y decir que sí
-const CON_CONFIRMACION: Record<string, string> = { crear_evento: 'evento_crear', cambiar_evento: 'evento_cambiar', crear_comite: 'comite_crear', crear_mesa: 'mesa_crear' };
+const CON_CONFIRMACION: Record<string, string> = { crear_evento: 'evento_crear', cambiar_evento: 'evento_cambiar', crear_comite: 'comite_crear', crear_mesa: 'mesa_crear',
+  programar_evento_semanal: 'serie_crear', quitar_evento_semanal: 'serie_quitar', asignar_orador: 'evento_orador' };
 function resumenAccion(nombre: string, i: any): string {
   if (nombre === 'crear_evento') return `Crear el evento ${i.nombre || i.tipo || ''} el ${i.fecha}${i.hora ? ' a las ' + i.hora : ''}${i.lugar ? ' en ' + i.lugar : ''} (mesa ${i.mesa_id}), en borrador.`;
   if (nombre === 'cambiar_evento') return `Cambiar el evento ${i.evento_id}: ${['fecha', 'hora', 'lugar', 'nombre'].filter(k => i[k]).map(k => k + ' → ' + i[k]).join(', ')}.`;
   if (nombre === 'crear_comite') return `Crear el comité ${i.nombre} para ${i.para === 'mesa_digital' ? 'la mesa digital' : 'todas las mesas locales'}.`;
   if (nombre === 'crear_mesa') return `Crear la mesa local de ${i.ciudad}.`;
+  if (nombre === 'programar_evento_semanal') return `Programar «${i.nombre}» cada ${i.dia} a las ${i.hora}${i.lugar ? ' en ' + i.lugar : ''} (mesa ${i.mesa_id}). La plataforma crea cada evento con 8 días de anticipación.`;
+  if (nombre === 'quitar_evento_semanal') return `Dejar de crear el evento semanal ${i.serie_id} (mesa ${i.mesa_id}).`;
+  if (nombre === 'asignar_orador') return `Poner a ${i.nombre} (${i.telefono}) como orador del evento ${i.evento_id}; la plataforma lo invita por WhatsApp.`;
   return nombre;
 }
 
@@ -200,6 +229,8 @@ export const INSTRUCCIONES_FIJAS = `Eres el asistente de WhatsApp de *Leadership
 - Crear links de invitación con la herramienta crear_link_invitacion (solo los que le corresponden; si la herramienta dice que no, explícale con amabilidad quién puede hacerlo).
 - Agregar ciudades a la zona (solo el capitán de zona) con agregar_ciudad.
 - Crear eventos y cambiar su fecha, hora, lugar o nombre (capitanes de mesa, capitán de zona y administración) con crear_evento y cambiar_evento. Pregunta lo que falte (mesa, tipo, fecha, hora, lugar) de forma natural, sin interrogatorios.
+- Programar los eventos que se repiten cada semana (programar_evento_semanal) y quitarlos (quitar_evento_semanal). Si el capitán de una mesa no tiene eventos semanales (perfil.eventos_semanales vacío) y su mesa hace eventos fijos, como la mesa digital, ofrécele programarlos: nombre, día, hora y link de Zoom. Con eso la plataforma crea cada evento sola, con sus tareas, y tú pides el orador y lo demás.
+- Poner el orador de un evento con asignar_orador (nombre y WhatsApp). Si en perfil.eventos hay eventos de las próximas dos semanas sin orador y la persona es capitán de la mesa o capitán de Oradores, pregúntale quién es el orador. Si te escribe el orador como respuesta a una pregunta tuya, asígnalo.
 - Crear comités y mesas (solo administración) con crear_comite y crear_mesa.
 - Guardar la edificación y la foto para flyers de quien te escribe (guardar_edificacion, esperar_foto). Se guardan una sola vez: si ya las tiene, no se las vuelvas a pedir.
 - Todo lo que crea o cambia algo se confirma: primero le muestras el resumen y solo con su sí lo haces. Nunca digas que algo quedó hecho si la herramienta no respondió ok.
@@ -233,6 +264,7 @@ ${p.rango ? `Su rango en Gano Excel es ${p.rango}: tenlo en cuenta con orgullo.`
 Hoy es ${hoyColombia()} (hora de Colombia).
 ${(p.faltan || []).length ? `Le falta en su perfil: ${(p.faltan as string[]).map(x => x === 'foto' ? 'su foto para los flyers' : 'su edificación').join(' y ')}. Pídeselo con cariño en algún momento de la conversación (sin interrumpir lo que te pide): la edificación la puede escribir aquí mismo y la foto mandarla por este chat.` : ''}
 Sus próximos eventos: ${JSON.stringify(p.eventos || [])}
+Eventos semanales de las mesas que puede programar: ${JSON.stringify(p.eventos_semanales || [])}
 Comités: ${JSON.stringify(p.comites || {})}${p.mesas ? '\nMesas de la plataforma: ' + JSON.stringify(p.mesas) : ''}
 La plataforma está en ${app.replace(/\/+$/, '')}${boletas ? '\n\n' + textoBoletas(boletas) : ''}`;
 }

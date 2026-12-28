@@ -90,6 +90,42 @@ check(Array.isArray(banco)&&banco[0]?.cargos?.some(c=>/Royal/.test(c))&&banco.so
 check(!banco.some(b=>b.cargos.some(c=>/Delegado/.test(c))),'los delegados no salen en el banco',banco);
 check((await rpc(nu(3),'perfiles_lista',{})).fallo,'un capitán no ve el banco de oradores');
 
+// ---- Eventos semanales y orador por WhatsApp ----
+const se=await accion(nu(1),'serie_crear',{mesa_id:'leadership-digital',nombre:'Academia Global',dia:'martes',hora:'20:00',lugar:'https://zoom.us/j/1'});
+check(se.ok&&se.serie_id&&/martes a las 20:00/.test(se.cuando),'el capitán de la mesa digital programa un evento semanal',se);
+const serDoc=(await q(`select data->'series' s from docs where col='mesas' and id='leadership-digital'`))[0].s;
+check(serDoc.length===1&&serDoc[0].dia===2&&serDoc[0].hora==='20:00'&&serDoc[0].tipo==='virtual'&&serDoc[0].activa===true,'la serie queda en la mesa: martes (2), 20:00, virtual',serDoc);
+check((await accion(nu(1),'serie_crear',{mesa_id:'leadership-digital',nombre:'academia global',dia:'2',hora:'21:00'})).fallo,'no se programa dos veces el mismo evento el mismo día');
+check((await accion(nu(1),'serie_crear',{mesa_id:'leadership-digital',nombre:'Mentoría VIP',dia:'juevs',hora:'20:00'})).fallo,'un día mal escrito da error claro');
+check((await accion(nu(1),'serie_crear',{mesa_id:'leadership-digital',nombre:'Mentoría VIP',dia:'jueves',hora:'8pm'})).fallo,'la hora va en 24 h');
+const se2=await accion(nu(1),'serie_crear',{mesa_id:'leadership-digital',nombre:'Mentoría VIP',dia:'miércoles',hora:'7:30'});
+check(se2.ok&&(await q(`select data->'series'->1->>'hora' h from docs where col='mesas' and id='leadership-digital'`))[0].h==='07:30','acepta «miércoles» con tilde y guarda la hora con dos dígitos');
+check((await accion(nu(2),'serie_crear',{mesa_id:'leadership-digital',nombre:'Otra',dia:'lunes',hora:'20:00'})).fallo,'un capitán de comité no programa eventos');
+check((await accion(nu(3),'serie_crear',{mesa_id:'leadership-digital',nombre:'Otra',dia:'lunes',hora:'20:00'})).fallo,'el capitán de otra mesa tampoco');
+const qs=await accion(nu(1),'serie_quitar',{mesa_id:'leadership-digital',serie_id:se2.serie_id});
+check(qs.ok&&(await q(`select data->'series'->1->>'activa' a from docs where col='mesas' and id='leadership-digital'`))[0].a==='false','quitar un evento semanal lo deja inactivo (no lo borra)');
+check((await accion(nu(1),'serie_quitar',{mesa_id:'leadership-digital',serie_id:'s-no-existe'})).fallo,'quitar uno que no existe da error');
+// orador: lo asigna el capitán de la mesa o el de Oradores; si es una persona registrada, se copian su foto y su edificación
+const ora=await accion(nu(1),'evento_orador',{evento_id:evD.evento_id,nombre:'Ana Royal',telefono:'300 000 0204'});
+check(ora.ok&&ora.tiene_foto&&ora.tiene_edificacion,'el orador registrado llega con su foto y su edificación',ora);
+const evO=(await q(`select data from docs where col='eventos' and id='${evD.evento_id}'`))[0].data;
+const oDoc=(await q(`select data from docs where col='oradores' and id='${evO.oradorId}'`))[0]?.data;
+check(evO.orador==='Ana Royal'&&evO.oradorConfirmado===false&&oDoc?.whatsapp==='+573000000204'&&oDoc.foto==='https://x/perfiles/r.jpg','el evento queda con su orador y el banco de oradores con su WhatsApp y foto',{evO,oDoc});
+const ora2=await accion(nu(1),'evento_orador',{evento_id:evD.evento_id,nombre:'Ana R.',telefono:'+57 300 000 0204'});
+check(ora2.ok&&(await q(`select count(*)::int n from docs where col='oradores' and data->>'whatsapp'='+573000000204'`))[0].n===1,'el mismo WhatsApp no crea otro orador en el banco');
+check((await accion(nu(1),'evento_orador',{evento_id:evD.evento_id,nombre:'Sin número',telefono:'123'})).fallo,'sin un WhatsApp válido no se asigna');
+check((await accion(nu(2),'evento_orador',{evento_id:evD.evento_id,nombre:'Pedro',telefono:'3001112233'})).fallo,'el capitán de Creativos no asigna oradores');
+const comO=await rpc(nu(1),'invitacion_crear',{p_rol:'capitan_comite',p_mesa:'leadership-digital'});await aplicar(comO.token,nu(6),{p_comite:'Oradores'});
+const ora3=await accion(nu(6),'evento_orador',{evento_id:evD.evento_id,nombre:'Pedro Nuevo',telefono:'3001112233'});
+check(ora3.ok&&!ora3.tiene_foto,'el capitán de Oradores sí asigna; un orador nuevo queda sin foto (se la pide después)',ora3);
+// el asistente ve las series y el orador de cada evento
+await db.exec(`update registros set confirmado=now() where user_id='${nu(1)}'`);
+const pse=await srv('asistente_perfil',{p_tel:'573000000201'});
+check(pse.eventos_semanales?.length===1&&pse.eventos_semanales[0].nombre==='Academia Global'&&pse.eventos_semanales[0].dia==='martes','el asistente ve los eventos semanales que el capitán puede programar',pse.eventos_semanales);
+check(pse.eventos?.some(e=>e.evento_id===evD.evento_id&&e.orador==='Pedro Nuevo'),'y el orador de cada próximo evento',pse.eventos);
+check(pse.roles?.length>=1&&pse.faltan,'el perfil sigue trayendo lo de antes (cargos y lo que le falta)');
+check((await srv('asistente_perfil',{p_tel:'573000000203'})).eventos_semanales.length===0,'el capitán de Pereira no ve las series de la mesa digital');
+
 // ---- Seguridad ----
 check((await rpc(nu(3),'asistente_accion',{p_user:ADM,p_accion:'comite_crear',p_args:{nombre:'X'}})).fallo,'desde el navegador nadie usa las acciones del asistente');
 check((await rpc(nu(3),'perfil_guardar',{p_user:nu(3),p_foto:'x'})).fallo,'ni guarda perfiles directo');
