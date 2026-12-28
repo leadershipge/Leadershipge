@@ -141,7 +141,12 @@ async function atender(e: Entrante, ctx: Ctx): Promise<string> {
   // Texto libre que el motor no entiende (o de una persona registrada que el motor aún no ve): lo responde la IA
   if (ctx.ia && libre) {
     const sesIA = q ? await ctx.almacen.sesion(q.conv) : null;
-    if (!q || (mo as any).paraIA?.(e.de, libre, sesIA)) {
+    // Si el asistente acaba de preguntar algo (¿lo confirmo?, ¿qué día?), la respuesta corta («sí», «el martes») es para él, no para el menú
+    const memIA = q && !sesIA?.flow ? await ctx.almacen.sesion('ia:' + String(e.de).replace(/\D/g, '')) : null;
+    const ult = memIA?.historia?.[memIA.historia.length - 1];
+    const preguntoIA = !!(ult && ult.r === 'assistant' && memIA.t && (ctx.ahora || Date.now)() - Date.parse(memIA.t) < 30 * 60e3
+      && /\?\s*(\n\n\[Acciones hechas[^\]]*\])?\s*$/.test(String(ult.c)));
+    if (!q || preguntoIA || (mo as any).paraIA?.(e.de, libre, sesIA)) {
       let t: string | null = null;
       try { t = await ctx.ia(libre, e164(e.de)); } catch (err) { console.error('asistente-ia', (err as any)?.message || err); }
       if (t) {
