@@ -71,16 +71,17 @@ export async function crearMotor(o: Opciones) {
     quien(num: string) { const Q = W.q27(num); return Q ? { conv: Q.conv, nombre: Q.nombre, rol: Q.rol, comite: Q.com || '', mesaId: Q.ms?.id || Q.e?.mesaId || '' } : null; },
     // ¿Este texto libre lo responde la IA? Sí cuando no hay un paso en curso y el motor no reconoce lo que pide
     paraIA(num: string, txt: string, ses?: any) {
-      if (ses?.flow) return false;
+      const n = String(txt).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9ñ\s]/g, ' ').split(/\s+/).filter(Boolean);
+      // Con un paso en curso (fecha, lugar…) las respuestas cortas son del paso; una frase larga es otra cosa: la IA
+      // (el servidor cierra ese paso para que no quede trabado)
+      if (ses?.flow) return n.length >= 8;
       const Q = M.ctx27(num); if (!Q || typeof M.int27 !== 'function') return false;
       const it = M.int27(txt, Q) || {}; const k = it.k;
       if (k === 'fuera') return true;
-      // Preguntas y pedidos largos («¿cómo invito a…?», «necesito…», «me ayudas…»): el motor reconoce palabras sueltas
-      // y se confunde; si lo que reconoce es una parte pequeña de la frase, mejor la IA
-      const n = String(txt).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9ñ\s]/g, ' ').split(/\s+/).filter(Boolean);
-      const pide = /\?/.test(txt) || /^(como|que|cual|cuando|donde|quien|por que|puedo|podria|me ayudas|ayudame|necesito|quiero|quisiera|oye|hola|buenas)\b/.test(n.join(' '));
+      // Frases largas («¿cómo invito a…?», «programa el evento semanal…», «el orador es…»): el motor reconoce palabras
+      // sueltas y se confunde; si lo que reconoce es una parte pequeña de la frase, mejor la IA (pregunta u orden)
       const letras = n.join('').length || 1;
-      if (pide && n.length >= 6 && (it.s || 0) / letras < 0.5) return true;
+      if (n.length >= 6 && (it.s || 0) / letras < 0.5) return true;
       return !(M.FL27 && M.FL27[k]) && !['menu', 'gracias', 'datos', 'cancelar', 'listo', 'noPuedo'].includes(k);
     },
     // Texto, botón o fila de lista del asistente, o adjunto: lo mismo que hace el simulador
