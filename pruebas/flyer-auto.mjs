@@ -55,6 +55,16 @@ check(A && B, 'el motor creó los dos eventos semanales');
 const p5 = msgs('SER-05');
 check(p5.length === 1 && p5[0].telefono === CRE && /diseño de fondo/.test(p5[0].texto) && /1080 × 1350/.test(p5[0].texto), 'sin diseño de fondo, le pide el diseño al capitán de Creativos (una vez por mesa)', p5.map(m => m.paraNombre + ': ' + m.texto));
 check((await flyersPendientes(mo, deps)).length === 0, 'sin fondo y sin orador no arma nada');
+// 1b) si Creativos no manda el diseño: recordatorio a las 48 h y al capitán a las 72 h (una sola vez cada uno)
+const atras = h => new Date(Date.now() - h * 3600e3).toISOString();
+const sinVer = cod => mo.S.mensajes.filter(m => m.codigo === cod);
+p5[0].cuando = atras(49); p5[0].enviado = atras(49); await mo.sync();
+let r5 = sinVer('SER-05');
+check(r5.length === 2 && r5[1].telefono === CRE && /Te recuerdo el diseño de fondo/.test(r5[1].texto), 'a las 48 h sin diseño, se lo recuerda a Creativos', r5.map(m => m.paraNombre + ': ' + m.texto.slice(0, 60)));
+await mo.sync(); check(sinVer('SER-05').length === 2, 'el recordatorio del diseño sale una sola vez');
+{ const m0 = sinVer('SER-05')[0]; m0.cuando = atras(73); m0.enviado = atras(73); } await mo.sync();
+r5 = sinVer('SER-05');
+check(r5.length === 3 && r5[2].telefono === CAP && /todavía no llega/.test(r5[2].texto), 'a las 72 h sin diseño, le avisa a la capitana de la mesa', r5.map(m => m.paraNombre));
 // 2) una imagen de alguien a quien no se le pidió nada no es para los flyers
 check((await recibirImagen('+573009999999', media(await png(10, 10, 0xff)), mo, deps)) === null, 'una foto de otra persona no se toma como diseño');
 // 3) Creativos manda el diseño
@@ -94,6 +104,16 @@ check(p4.length === 1 && p4[0].telefono === RED && p4[0].texto.includes(fa2.url)
 await ponerOrador(B, { nombre: 'Ana Pérez', id: 'o-ana' });
 await flyersPendientes(mo, deps); await mo.sync();
 const pB = msgs('SER-03', B.id);
+// 7a) si Creativos no aprueba: recordatorio a las 24 h y a la capitana a las 48 h, con los mismos botones
+const ponerFa = (e, cambios) => { const x = ev(e); mo.aplicar([{ col: 'eventos', id: x.id, mesa_id: x.mesaId, data: (({ id: _x, ...d }) => ({ ...d, flyerAuto: { ...d.flyerAuto, ...cambios } }))(x) }]); };
+await mo.sync(); check(msgs('SER-03', B.id).length === 1, 'recién enviado no recuerda nada');
+ponerFa('sB', { cuando: atras(25) }); await mo.sync();
+let r3 = msgs('SER-03', B.id);
+check(r3.length === 2 && r3[1].telefono === CRE && /Te recuerdo el flyer/.test(r3[1].texto) && r3[1].botones.length === 3, 'a las 24 h sin aprobar, se lo recuerda a Creativos con los botones', r3.map(m => m.paraNombre + ': ' + m.texto.slice(0, 50)));
+ponerFa('sB', { cuando: atras(49) }); await mo.sync();
+r3 = msgs('SER-03', B.id);
+check(r3.length === 3 && r3[2].telefono === CAP && /sigue sin aprobar/.test(r3[2].texto) && r3[2].botones[0].k === 'faOk', 'a las 48 h se lo pasa a la capitana, que también puede aprobarlo', r3.map(m => m.paraNombre));
+await mo.sync(); check(msgs('SER-03', B.id).length === 3, 'cada aviso sale una sola vez');
 await mo.boton(CRE, pB[0].id, 2);
 check(ev('sB').flyerAuto.estado === 'propio', '«Lo hago yo» espera el flyer de Creativos');
 const t3 = await recibirImagen(CRE, media(await png(1080, 1350, 0x222222ff), 'image/jpeg'), mo, deps);

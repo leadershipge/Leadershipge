@@ -8445,6 +8445,11 @@ function serieQuienOrador(e){const co=delegado(e.mesaId,'Oradores');if(co&&co.te
 const FA_DIAS=6;
 const faPara=e=>waDelegados(e,'Creativos')[0]||(()=>{const cap=S.personas.find(p=>p.mesaId===e.mesaId&&p.rol==='Capitán'&&p.telefono);return cap?waP(cap,'capitán',''):null})();
 const faCuando=e=>`${waDiaTxt(e.fecha)} a las ${waHoraEv(e)}`;
+// Si nadie responde: el flyer por aprobar se le recuerda a Creativos a las 24 h y pasa al capitán a las 48 h (o la víspera);
+// el diseño de fondo se recuerda a las 48 h y pasa al capitán a las 72 h.
+const FA_RECORDAR_H=24,FA_ESCALA_H=48,FA_FONDO_H=48,FA_FONDO_CAP_H=72;
+const faCap=e=>{const cap=S.personas.find(p=>p.mesaId===e.mesaId&&p.rol==='Capitán'&&p.telefono);return cap?waP(cap,'capitán',''):null};
+const FA_BOT=[{t:'Aprobar',k:'faOk'},{t:'Otro estilo',k:'faEstilo'},{t:'Lo hago yo',k:'faPropio'}];
 {const prevGen=waGenerar;waGenerar=function(now){const out=prevGen(now);try{const tNow=+now;const ya=new Set(S.mensajes.map(m=>m.id).concat(out.map(m=>m.id)));
  const add=o=>{if(!o||!o.para||!o.telefono)return;const m=waMsg(o);if(ya.has(m.id))return;ya.add(m.id);out.push(m)};
  const pedido=new Set();
@@ -8452,10 +8457,17 @@ const faCuando=e=>`${waDiaTxt(e.fecha)} a las ${waHoraEv(e)}`;
   const hoy=waYmd(now,waTz(ms));const d=diff(e.fecha,hoy);if(d<0||d>FA_DIAS)continue;const base={eventoId:e.id,mesaId:e.mesaId,cuando:new Date(tNow).toISOString()};const q=faPara(e);if(!q)continue;
   const fa=e.flyerAuto||{};
   if(!ms.flyer?.fondo&&!pedido.has(ms.id)&&!fa.estado){pedido.add(ms.id);
-   add(Object.assign({},base,q,{clave:'ser05|'+ms.id+'|'+e.id,codigo:'SER-05',comite:'Creativos',texto:`Hola, ${waFirst(q.paraNombre)}. Para que la plataforma haga sola los flyers de ${ms.nombre||'la mesa'} (empezando por «${e.nombre}», ${faCuando(e)}), mándame por aquí el diseño de fondo: vertical (1080 × 1350), sin la foto del orador ni los textos del evento. Yo pongo la foto, el nombre del evento, el orador y la fecha, y te lo mando para que lo apruebes.`}))}
+   add(Object.assign({},base,q,{clave:'ser05|'+ms.id+'|'+e.id,codigo:'SER-05',comite:'Creativos',texto:`Hola, ${waFirst(q.paraNombre)}. Para que la plataforma haga sola los flyers de ${ms.nombre||'la mesa'} (empezando por «${e.nombre}», ${faCuando(e)}), mándame por aquí el diseño de fondo: vertical (1080 × 1350), sin la foto del orador ni los textos del evento. Yo pongo la foto, el nombre del evento, el orador y la fecha, y te lo mando para que lo apruebes.`}))
+   {const p5=S.mensajes.filter(m=>m.codigo==='SER-05'&&m.mesaId===ms.id&&m.dir!=='in').map(m=>Date.parse(m.enviado||m.cuando)).filter(x=>x>0).sort((x,y)=>x-y)[0];
+    const h5=p5?(tNow-p5)/36e5:0;
+    if(h5>=FA_FONDO_H)add(Object.assign({},base,q,{clave:'ser05r|'+ms.id,codigo:'SER-05',comite:'Creativos',texto:`Hola, ${waFirst(q.paraNombre)}. Te recuerdo el diseño de fondo para los flyers de ${ms.nombre||'la mesa'}: vertical (1080 × 1350), sin la foto del orador ni los textos. Mándamelo por aquí y yo armo el flyer de «${e.nombre}» (${faCuando(e)}).`}));
+    const cp=faCap(e);if(h5>=FA_FONDO_CAP_H&&cp&&cp.para!==q.para)add(Object.assign({},base,cp,{clave:'ser05c|'+ms.id,codigo:'SER-05',comite:'Creativos',texto:`Hola, ${waFirst(cp.paraNombre)}. Hace ${Math.floor(h5/24)} días le pedí a ${waFirst(q.paraNombre)} de Creativos el diseño de fondo para los flyers de ${ms.nombre||'la mesa'} y todavía no llega. Si lo tienes tú, mándamelo por aquí (vertical, 1080 × 1350, sin la foto ni los textos) y yo armo el de «${e.nombre}».`}));}}
   if(fa.estado==='por_aprobar'&&fa.url)
    add(Object.assign({},base,q,{clave:'ser03|'+e.id+'|'+(fa.version||1),codigo:'SER-03',comite:'Creativos',texto:`Hola, ${waFirst(q.paraNombre)}. Te armé el flyer de «${e.nombre}» (${faCuando(e)}) con ${e.orador||'el orador'}, con el estilo de la mesa:\n${fa.url}\n¿Lo apruebas? Si este evento va con otro estilo, toca «Otro estilo» y me mandas el diseño de fondo nuevo.`,
     botones:[{t:'Aprobar',k:'faOk'},{t:'Otro estilo',k:'faEstilo'},{t:'Lo hago yo',k:'faPropio'}]}));
+  if(fa.estado==='por_aprobar'&&fa.url&&fa.cuando){const h=(tNow-Date.parse(fa.cuando))/36e5,v=fa.version||1;
+   if(h>=FA_RECORDAR_H)add(Object.assign({},base,q,{clave:'ser03r|'+e.id+'|'+v,codigo:'SER-03',comite:'Creativos',texto:`Hola, ${waFirst(q.paraNombre)}. Te recuerdo el flyer de «${e.nombre}» (${faCuando(e)}): sigue esperando tu aprobación.\n${fa.url}\n¿Lo apruebas?`,botones:FA_BOT}));
+   const cp=faCap(e);if(cp&&cp.para!==q.para&&(h>=FA_ESCALA_H||(d<=1&&h>=2)))add(Object.assign({},base,cp,{clave:'ser03c|'+e.id+'|'+v,codigo:'SER-03',comite:'Creativos',texto:`Hola, ${waFirst(cp.paraNombre)}. El flyer de «${e.nombre}» (${faCuando(e)}) sigue sin aprobar; se lo mandé a ${waFirst(q.paraNombre)} de Creativos.\n${fa.url}\n¿Lo apruebas tú?`,botones:FA_BOT}));}
  }}catch(err){console.warn('flyer auto',err)}return out}}
 async function faAprobado(e,fa,quien){const now=new Date().toISOString();
  await upd('eventos',e.id,{flyerAuto:Object.assign({},fa,{estado:'aprobado',aprobadoPor:quien,aprobado:now,esperaFondo:null,esperaPropio:null})});
