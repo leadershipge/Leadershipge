@@ -84,6 +84,11 @@ check((await srv('asistente_perfil',{p_tel:'573999999999'}))===null,'un número 
 const ai=await srv('asistente_invitar',{p_user:nu(3),p_rol:'capitan_apoyo',p_mesa:'zona-eje-cafetero',p_comite:null,p_ciudad:null});
 check(ai?.token&&ai.rol==='capitan_apoyo','el asistente crea el link de apoyo a nombre del capitán de zona',ai);
 check((await srv('asistente_invitar',{p_user:nu(3),p_rol:'royal',p_mesa:null,p_comite:null,p_ciudad:null})).fallo,'pero no un link de Royal (mismos permisos que en la plataforma)');
+await db.exec(`update admins set telefono='573000000099' where user_id='${ADM}'`);
+const pa=await srv('asistente_perfil',{p_tel:'+57 300 000 0099'});
+check(pa?.user_id===ADM&&pa.admin===true,'el asistente reconoce a la administración por su WhatsApp',pa);
+const ar=await srv('asistente_invitar',{p_user:ADM,p_rol:'royal',p_mesa:null,p_comite:null,p_ciudad:null});
+check(ar?.token&&ar.rol==='royal','y la administración crea por WhatsApp el link de Royal',ar);
 
 // ---- Capitán de apoyo (escoge comité) ----
 const apoyo=cz.links[0].token;
