@@ -24,6 +24,10 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--g);border-color:
 .link{display:flex;gap:8px;margin-top:10px}.link input{font-size:13px}
 .lista{display:grid;gap:12px;margin-top:12px}.it{border:1px solid var(--l);border-radius:14px;padding:14px}
 .nota{font-size:13px;color:var(--m);margin-top:6px}
+.fotoR{display:flex;align-items:center;gap:14px;padding:12px;border:1px dashed var(--l);border-radius:14px;cursor:pointer}
+.fotoR img{width:72px;height:72px;border-radius:12px;object-fit:cover;flex:none}
+.fotoR input{position:absolute;opacity:0;width:1px;height:1px}
+.roy{display:flex;gap:14px;align-items:flex-start}.roy img{width:96px;height:96px;border-radius:14px;object-fit:cover;flex:none}.roy p{white-space:pre-line}
 </style></head><body>
 <header class="cab"><img src="/boletas-emblema.jpg" alt=""><b>LEADERSHIP<i>LAS AMÉRICAS</i></b><a href="/">Entrar</a></header>
 <main id="V" aria-live="polite"><p class="m">Cargando…</p></main>
@@ -44,6 +48,8 @@ async function registro(){
   const comites=inv.pide_comite?`<label for="fcom">Tu comité${REQ}</label><select id="fcom" required><option value="">Escoge…</option>${inv.comites.map(c=>`<option>${E(c)}</option>`).join('')}</select>`:'';
   const zona=inv.pide_zona?`<label for="fzona">Nombre de tu zona${REQ}</label><input id="fzona" required placeholder="Ej.: Eje Cafetero" maxlength="40">
     <label for="fciu">Ciudades de tu zona donde hay o habrá mesa local${REQ}</label><textarea id="fciu" required placeholder="Ej.: Pereira, Manizales, Armenia"></textarea><p class="nota">Sepáralas con comas. Cada ciudad queda como una mesa local de tu zona.</p>`:'';
+  const royal=inv.rol==='royal'?`<label>Tu foto para los flyers${REQ}</label><label class="fotoR" for="ffoto"><img id="fprev" alt="" hidden><span id="ftxt">Toca para escoger una foto tuya</span><input id="ffoto" type="file" accept="image/jpeg,image/png,image/webp"></label><p class="nota">De buena calidad, de frente y con buena luz. La usamos para los flyers de los eventos.</p>
+    <label for="fedi">Tu edificación${REQ}</label><textarea id="fedi" required maxlength="2000" rows="6" placeholder="Ej.: Diamante Royal desde 2019. Más de 10 años en Gano Excel…"></textarea><p class="nota">Así te presentamos en los eventos: tu rango, tus logros, tus años en Gano Excel y lo que quieras que la gente sepa de ti.</p>`:'';
   V.innerHTML=`<span class="rol">${E(inv.rol_nombre)}</span><h1>Te invitaron a Leadership Las Américas</h1><p class="m">${E(donde)}</p>
   <form id="F" class="box" novalidate><p class="m">${REQ.replace(' *','*')} Obligatorio</p>
    <div class="fila"><div><label for="fnom">Nombre${REQ}</label><input id="fnom" required autocomplete="given-name" maxlength="40"></div>
@@ -51,21 +57,37 @@ async function registro(){
    <label for="ftel">Tu WhatsApp${REQ}</label><input id="ftel" required type="tel" inputmode="tel" autocomplete="tel" placeholder="300 123 4567">
    <label for="fcor">Correo${REQ}</label><input id="fcor" required type="email" autocomplete="email">
    <label for="fcla">Contraseña${REQ}</label><input id="fcla" required type="password" minlength="8" autocomplete="new-password"><p class="nota">Mínimo 8 caracteres. Si ya tienes cuenta en Leadership, usa tu correo y tu contraseña de siempre: el link le suma este rol.</p>
-   ${comites}${zona}
+   ${comites}${zona}${royal}
    <div id="ferr" class="err" role="alert"></div>
    <button class="pr xl" id="fbt" style="margin-top:16px">Registrarme</button></form>`;
   const F=document.getElementById('F'),err=document.getElementById('ferr'),bt=document.getElementById('fbt');
+  let foto='';const ff=document.getElementById('ffoto');
+  if(ff)ff.onchange=async()=>{const f=ff.files[0];foto='';if(!f)return;document.getElementById('ftxt').textContent='Preparando la foto…';
+    try{foto=await fotoLista(f);const p=document.getElementById('fprev');p.src=foto;p.hidden=false;document.getElementById('ftxt').textContent='Lista. Toca para cambiarla.'}
+    catch(e){document.getElementById('ftxt').textContent=e.message||'No pudimos leer esa foto. Prueba con otra.'}};
   F.onsubmit=async ev=>{ev.preventDefault();err.textContent='';
     const v=id=>document.getElementById(id)?.value.trim()||'';
-    const d={token,nombre:v('fnom'),apellido:v('fape'),telefono:v('ftel'),correo:v('fcor'),clave:document.getElementById('fcla').value,comite:v('fcom')||undefined,zona:v('fzona')||undefined,ciudades:v('fciu')||undefined};
+    const d={token,nombre:v('fnom'),apellido:v('fape'),telefono:v('ftel'),correo:v('fcor'),clave:document.getElementById('fcla').value,comite:v('fcom')||undefined,zona:v('fzona')||undefined,ciudades:v('fciu')||undefined,foto:foto||undefined,edificacion:v('fedi')||undefined};
     if(!d.nombre||!d.apellido||!d.telefono||!d.correo||!d.clave){err.textContent='Llena todos los campos marcados con *.';return}
     if(d.clave.length<8){err.textContent='La contraseña debe tener al menos 8 caracteres.';return}
     if(inv.pide_comite&&!d.comite){err.textContent='Escoge tu comité.';return}
     if(inv.pide_zona&&(!d.zona||!d.ciudades)){err.textContent='Escribe tu zona y sus ciudades.';return}
+    if(royal&&!d.foto){err.textContent='Sube tu foto para los flyers.';return}
+    if(royal&&(d.edificacion||'').length<20){err.textContent='Escribe tu edificación.';return}
     bt.disabled=true;bt.textContent='Registrando…';
     try{const r=await fetch(SB.url+'/functions/v1/registro',{method:'POST',headers:{apikey:SB.key,'Content-Type':'application/json'},body:JSON.stringify(d)});const j=await r.json().catch(()=>({}));
       if(!r.ok||!j.ok){err.textContent=j.error||'No pudimos completar el registro. Intenta de nuevo.';bt.disabled=false;bt.textContent='Registrarme';return}
       listo(j)}catch{err.textContent='Sin conexión. Intenta de nuevo.';bt.disabled=false;bt.textContent='Registrarme'}};
+}
+// Foto para flyers: si pesa más de 3 MB o mide más de 2400 px, se reduce en el teléfono (JPEG de buena calidad)
+async function fotoLista(f){
+  if(!/^image\/(jpeg|png|webp)$/.test(f.type))throw new Error('Usa una foto JPG, PNG o WebP.');
+  const leer=b=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsDataURL(b)});
+  const img=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>no(new Error('No pudimos leer esa foto. Prueba con otra.'));i.src=URL.createObjectURL(f)});
+  const lado=Math.max(img.naturalWidth,img.naturalHeight);
+  if(f.size<=3e6&&lado<=2400)return leer(f);
+  const k=Math.min(1,2400/lado),c=document.createElement('canvas');c.width=Math.round(img.naturalWidth*k);c.height=Math.round(img.naturalHeight*k);
+  c.getContext('2d').drawImage(img,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.9);
 }
 function listo(j){
   V.innerHTML=`<span class="rol">${E(j.rol_nombre)}</span><h1>¡Ya casi! Falta un paso</h1>
@@ -112,6 +134,11 @@ async function invitar(){
     const coms=()=>{const c=document.getElementById('icom');if(c){c.innerHTML=misComites(ms.value).map(k=>`<option>${E(k)}</option>`).join('')}};
     if(ms){ms.onchange=()=>{const w=document.getElementById('iciuW');if(w)w.hidden=ms.value!=='';coms()};coms()}};
   sel.onchange=pinta;pinta();
+  if(o.admin){V.insertAdjacentHTML('beforeend',`<div class="box"><h2>Diamantes Royal registrados</h2><p class="m">Su foto para los flyers y su edificación.</p><button type="button" class="b" id="rver">Ver la lista</button><div id="rlista"></div></div>`);
+    document.getElementById('rver').onclick=async ev=>{const L=document.getElementById('rlista');L.innerHTML='<p class="m">Cargando…</p>';
+      try{const l=await rpc('royales_lista',{},tok);ev.target.hidden=true;
+        L.innerHTML=l.length?l.map(r=>`<div class="roy" style="margin-top:16px">${r.foto?`<a href="${E(r.foto)}" target="_blank" rel="noopener"><img alt="Foto de ${E(r.nombre)}" src="${E(r.foto)}"></a>`:''}<div><b>${E(r.nombre)}</b>${r.confirmado?'':' <span class="nota">(falta confirmar su WhatsApp)</span>'}<p class="m">${E(r.edificacion||'Sin edificación')}</p>${r.foto?`<a class="nota" href="${E(r.foto)}" target="_blank" rel="noopener" download>Descargar foto</a>`:''}</div></div>`).join(''):'<p class="m">Todavía no se ha registrado ningún Diamante Royal.</p>'}
+      catch(e){L.innerHTML=`<p class="err">${E(e.message)}</p>`}}}
   I.onsubmit=async ev=>{ev.preventDefault();const x=opciones[+sel.value];const err=document.getElementById('ierr');err.textContent='';
     const mesa=document.getElementById('imes')?.value||null,ciudad=document.getElementById('iciu')?.value.trim()||null,comite=document.getElementById('icom')?.value||null;
     try{const r=await rpc('invitacion_crear',{p_rol:x.rol,p_mesa:mesa,p_comite:comite,p_ciudad:mesa?null:ciudad},tok);

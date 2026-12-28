@@ -31,6 +31,15 @@ Deno.serve(async req => {
       },
       borrarUsuario: async id => { await sb.auth.admin.deleteUser(id); },
       aplicar: a => rpc('registro_aplicar', a),
+      guardarPerfil: async (codigo, p) => {
+        const ext = p.mime === 'image/png' ? 'png' : p.mime === 'image/webp' ? 'webp' : 'jpg';
+        const ruta = `royales/${codigo}-${crypto.randomUUID().slice(0, 8)}.${ext}`;
+        const up = await sb.storage.from('oradores').upload(ruta, p.bytes, { contentType: p.mime, upsert: false });
+        if (up.error) throw up.error;
+        const url = sb.storage.from('oradores').getPublicUrl(ruta).data.publicUrl;
+        const u = await sb.from('registros').update({ foto: url, edificacion: p.edificacion }).eq('codigo', codigo);
+        if (u.error) throw u.error;
+      },
       numeroAsistente: async () => { const d = await sb.from('ajustes').select('valor').eq('clave', 'entrada').maybeSingle(); return d.data?.valor?.wa_numero || ''; },
     });
     return J(r.body, r.status);
