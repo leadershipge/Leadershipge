@@ -127,4 +127,18 @@ check(/Gracias, Beto/.test(t4 || '') && /^https:\/\/pub\/flyers\/oradores\//.tes
 check((await recibirImagen(ORA, media(await png(10, 10, 0xff)), mo, deps)) === null, 'cuando ya tiene foto, otra imagen suya no se toma');
 check((await recibirImagen(CRE, media(new Uint8Array([1, 2, 3]), 'application/pdf'), mo, deps)) === null, 'sin nada pendiente, una imagen de Creativos sigue su camino normal');
 
+// Tope diario: si a Creativos ya le tocan 3 recordatorios de tareas, el pedido del flyer sale primero y lo que espera es un recordatorio
+{
+  const M = mo.M, S = mo.S, conv = 'p-cre', t0 = new Date('2027-01-04T20:00:00Z');   // 3:00 p. m. en Bogotá
+  const base = { dir: 'out', estado: 'programado', conv, para: conv, telefono: CRE, mesaId: 'leadership-digital', cat: 'utility', cuando: '2027-01-04T19:00:00.000Z', texto: 'x' };
+  mo.aplicar(S.mensajes.filter(m => m.conv === conv && m.dir === 'out').map(({ id, ...d }) => ({ col: 'mensajes', id, mesa_id: 'leadership-digital', data: { ...d, estado: 'viejo', enviado: null } })));
+  const nuevos = [1, 2, 3].map(i => ({ ...base, id: 'tp-tar' + i, codigo: 'TAR-01', clave: 'tp-tar' + i })).concat([{ ...base, id: 'tp-ser', codigo: 'SER-05', clave: 'tp-ser', cuando: '2027-01-04T19:30:00.000Z' }]);
+  mo.aplicar(nuevos.map(({ id, ...d }) => ({ col: 'mensajes', id, mesa_id: 'leadership-digital', data: d })));
+  M.waDespachar(t0); await mo.esperar();
+  const est = id => mo.S.mensajes.find(m => m.id === id)?.estado;
+  check(M.waPrio({ codigo: 'SER-05' }) < M.waPrio({ codigo: 'TAR-01' }), 'el pedido del flyer tiene más prioridad que un recordatorio de tarea');
+  check(est('tp-ser') === 'enviado' && nuevos.filter(m => est(m.id) === 'enviado').length === 3 && nuevos.filter(m => est(m.id) === 'programado').length === 1,
+    'con el tope de 3 al día, sale el pedido del flyer y el recordatorio que sobra queda para mañana', nuevos.map(m => [m.id, est(m.id)]));
+}
+
 const ko = R.filter(x => !x).length; console.log(`RESUMEN flyer automático: ${R.length - ko} PASS · ${ko} FAIL`); process.exit(ko ? 1 : 0);
