@@ -120,7 +120,7 @@ async function invitar(){
   const locDel=o.admin?locales:locales.filter(m=>o.roles.some(x=>x.mesa_id===m.id&&(x.rol==='capitan_mesa'||x.rol==='capitan_comite')));
   if(locDel.length)opciones.push({rol:'delegado',mesas:locDel});
   if(!opciones.length){V.innerHTML=`<h1>Invitar a tu equipo</h1><p>Con tu rol no tienes a quién invitar. Si crees que es un error, escríbele a tu capitán.</p><a class="b" href="/">Volver a la plataforma</a>`;return}
-  const misComites=m=>o.admin||o.roles.some(x=>x.mesa_id===m&&x.rol==='capitan_mesa')||misZonas.some(z=>locales.find(l=>l.id===m)?.zona===z.id)?o.comites:o.roles.filter(x=>x.mesa_id===m&&x.rol==='capitan_comite').map(x=>x.comite);
+  const misComites=m=>o.admin||o.roles.some(x=>x.mesa_id===m&&x.rol==='capitan_mesa')||misZonas.some(z=>locales.find(l=>l.id===m)?.zona===z.id)?(locales.find(l=>l.id===m)?.clase==='digital'?(o.comites_digital||o.comites):o.comites):o.roles.filter(x=>x.mesa_id===m&&x.rol==='capitan_comite').map(x=>x.comite);
   V.innerHTML=`<h1>Invitar a tu equipo</h1><p class="m">Crea el link, cópialo o mándalo por WhatsApp. Los links vencen en 30 días.</p>
   <form id="I" class="box"><label for="irol">¿A quién vas a invitar?</label><select id="irol">${opciones.map((x,i)=>`<option value="${i}">${E(ROLES[x.rol])}</option>`).join('')}</select>
   <div id="imesa"></div><p class="nota" id="iquien"></p><div id="ierr" class="err" role="alert"></div>

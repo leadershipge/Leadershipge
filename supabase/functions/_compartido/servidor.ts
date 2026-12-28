@@ -26,7 +26,8 @@ export type Almacen = {
 };
 type Motor = Awaited<ReturnType<typeof import('./motor.ts').crearMotor>>;
 export type Ctx = { almacen: Almacen; motor: () => Promise<Motor>; meta: { token: string; phoneId: string }; fetch: (u: string, i?: any) => Promise<Response>; app: string; ahora?: () => number;
-  ia?: (texto: string, tel: string) => Promise<string | null> };   // asistente con IA (Claude) para el texto libre
+  ia?: (texto: string, tel: string) => Promise<string | null>;     // asistente con IA (Claude) para el texto libre
+  fotoPerfil?: (tel: string, bajar: () => Promise<{ bytes: Uint8Array; mime: string } | null>) => Promise<string | null> }; // foto para flyers que la persona manda por WhatsApp
 
 const H24 = 24 * 3600e3 - 5 * 60e3; // margen de 5 minutos antes de que cierre la ventana
 const DESCONOCIDO = 'Hola. Este número no está registrado en Leadership Las Américas. Pídele a tu capitán de mesa que te agregue con este celular.';
@@ -122,6 +123,11 @@ async function atender(e: Entrante, ctx: Ctx): Promise<string> {
   if (e.tipo === 'texto' && OLVIDO.test(e.inp?.txt || '')) return await recuperarClave(e, ctx, abierto);
   const mo = await ctx.motor();
   const q = mo.quien(e.de);
+  // Foto para los flyers: si a la persona le falta (o pidió cambiarla), la foto que manda queda en su perfil
+  if (e.media?.tipo === 'foto' && e.media.id && ctx.fotoPerfil) {
+    const t = await ctx.fotoPerfil(e164(e.de), () => bajarMedia(e.media!.id!, ctx.meta, ctx.fetch));
+    if (t) { await mandar({ id: 'foto-' + e.wamid, telefono: e.de, codigo: 'LIBRE', texto: t }, ctx, mo, abierto, true); return 'foto de perfil'; }
+  }
   if (!pase.ok && !q && !(ctx.ia && libre)) return 'ignorado: ' + pase.motivo;
   const ajPiloto = aj;
   aj = abierto;

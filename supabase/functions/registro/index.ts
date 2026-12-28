@@ -39,6 +39,8 @@ Deno.serve(async req => {
         const url = sb.storage.from('oradores').getPublicUrl(ruta).data.publicUrl;
         const u = await sb.from('registros').update({ foto: url, edificacion: p.edificacion }).eq('codigo', codigo);
         if (u.error) throw u.error;
+        const pf = await sb.rpc('perfil_guardar', { p_user: p.user, p_foto: url, p_edificacion: p.edificacion });
+        if (pf.error) throw pf.error;
       },
       numeroAsistente: async () => { const d = await sb.from('ajustes').select('valor').eq('clave', 'entrada').maybeSingle(); return d.data?.valor?.wa_numero || ''; },
     });

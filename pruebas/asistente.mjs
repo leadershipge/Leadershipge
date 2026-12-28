@@ -1,6 +1,6 @@
 // Asistente de WhatsApp con IA: lógica de responderIA con un Claude simulado (sin red, sin créditos).
 const txt = s => Array.isArray(s) ? s.map(b => b.text).join('\n') : String(s);
-import { responderIA, instrucciones, instruccionesSoporte, MODELO } from '../supabase/functions/_compartido/asistente.ts';
+import { responderIA, instrucciones, instruccionesSoporte, MODELO, fotoPerfil, hoyColombia } from '../supabase/functions/_compartido/asistente.ts';
 
 let ok = 0, mal = 0;
 const check = (c, m, x) => { if (c) ok++; else { mal++; console.log('FAIL', m, x === undefined ? '' : JSON.stringify(x).slice(0, 400)); } if (c) console.log('PASS', m); };
@@ -45,7 +45,7 @@ const texto = t => ({ stop_reason: 'end_turn', content: [{ type: 'text', text: t
   check(r === '¡Hola Laura! 🙌 ¿En qué te ayudo?', 'Devuelve el texto de Claude', r);
   const q = pedidos[0];
   check(q.model === MODELO && q.model === 'claude-opus-5-5' && q.fallbacks === 'default' && q.betas.includes('server-side-fallback-2026-07-01') && q.output_config.effort === 'low', 'Usa Claude Opus 5.5, con respaldo y esfuerzo bajo', q);
-  check(q.tools.map(t => t.name).join() === 'crear_link_invitacion,agregar_ciudad,avisar_equipo' && q.messages.length === 1, 'Le da las herramientas y el mensaje', q.messages);
+  check(q.tools.map(t => t.name).join() === 'crear_link_invitacion,agregar_ciudad,crear_evento,cambiar_evento,crear_comite,crear_mesa,guardar_edificacion,esperar_foto,avisar_equipo' && q.messages.length === 1, 'Le da las herramientas y el mensaje', q.messages);
   await responderIA('gracias', '573001112233', d);
   check(pedidos[1].messages.length === 3 && pedidos[1].messages[0].content === 'Hola, ¿qué puedo hacer aquí?', 'Recuerda la conversación anterior', pedidos[1].messages);
   check(mem['ia:573001112233'].usados === 2, 'Cuenta las respuestas del día', mem);
@@ -134,6 +134,58 @@ const EVENTOS = [{ nombre: 'Élite Immersion 2027', lugar: 'Bogotá', dias: 2, i
   const { d, pedidos } = deps([texto('Hola Laura')], { boletas: async () => EVENTOS });
   await responderIA('cuánto vale la boleta?', '573001112233', d);
   check(txt(pedidos[0].system).includes('Élite Immersion 2027') && txt(pedidos[0].system).includes('Laura'), 'A una persona registrada también le sabe responder de la boletería');
+}
+
+// Acciones en la plataforma: siempre con confirmación
+{
+  const acciones = [];
+  const { d, pedidos } = deps([
+    { stop_reason: 'tool_use', content: [{ type: 'tool_use', id: 'e1', name: 'crear_evento', input: { mesa_id: 'pereira', tipo: 'open', fecha: '2027-01-15', hora: '19:30', lugar: 'Hotel Central' } }] },
+    texto('Te creo el Open el 15 de enero a las 7:30 p. m. en el Hotel Central. ¿Lo hago?'),
+  ], { accion: async (u, a, args) => { acciones.push([u, a, args]); return { ok: true, evento_id: 'wa-1' }; } });
+  const r = await responderIA('crea un open el 15 de enero 7:30 pm en el hotel central', '573001112233', d);
+  const res = JSON.parse(pedidos[1].messages.at(-1).content[0].content);
+  check(acciones.length === 0 && res.necesita_confirmacion && /Hotel Central/.test(res.resumen), 'Sin confirmación no crea el evento: devuelve el resumen para preguntar', res);
+  check(/¿Lo hago\?/.test(r), 'Le pregunta a la persona antes de hacerlo');
+  const { d: d2, pedidos: p2 } = deps([
+    { stop_reason: 'tool_use', content: [{ type: 'tool_use', id: 'e2', name: 'crear_evento', input: { mesa_id: 'pereira', tipo: 'open', fecha: '2027-01-15', hora: '19:30', confirmado: true } }] },
+    texto('¡Listo! Quedó creado en borrador.'),
+  ], { accion: async (u, a, args) => { acciones.push([u, a, args]); return { ok: true, evento_id: 'wa-1' }; } });
+  await responderIA('sí, hazlo', '573001112233', d2);
+  check(acciones.length === 1 && acciones[0][0] === 'u-1' && acciones[0][1] === 'evento_crear' && acciones[0][2].confirmado === undefined && acciones[0][2].hora === '19:30', 'Con el sí, crea el evento a nombre de quien escribe', acciones);
+  check(JSON.parse(p2[1].messages.at(-1).content[0].content).ok === true, 'Le devuelve a Claude el resultado');
+  const { d: d3, pedidos: p3 } = deps([
+    { stop_reason: 'tool_use', content: [{ type: 'tool_use', id: 'c1', name: 'crear_comite', input: { nombre: 'Podcast', para: 'mesa_digital', confirmado: true } }] }, texto('ok'),
+  ], { accion: async () => { throw new Error('P0001: Solo la administración crea comités'); } });
+  await responderIA('crea el comité podcast', '573001112233', d3);
+  check(/Solo la administración/.test(JSON.parse(p3[1].messages.at(-1).content[0].content).error || ''), 'Si no tiene permiso, Claude recibe el motivo para explicarlo');
+  const { d: d4 } = deps([
+    { stop_reason: 'tool_use', content: [{ type: 'tool_use', id: 'g1', name: 'guardar_edificacion', input: { edificacion: 'Diamante desde 2019 y líder de la zona centro.' } }] }, texto('¡Guardada!'),
+  ], { accion: async (u, a, args) => { acciones.push([u, a, args]); return { ok: true }; } });
+  await responderIA('mi edificación es: Diamante desde 2019...', '573001112233', d4);
+  check(acciones.at(-1)[1] === 'perfil_edificacion' && /2019/.test(acciones.at(-1)[2].edificacion), 'Guarda la edificación de quien escribe sin pedir confirmación');
+  const s = instrucciones({ ...PERFIL, faltan: ['foto', 'edificacion'], eventos: [{ evento_id: 'e9', nombre: 'Open · Enero' }], comites: { mesa_digital: ['Creativos'] } }, APP);
+  check(/Le falta en su perfil: su foto para los flyers y su edificación/.test(s), 'Sabe qué le falta del perfil para pedírselo');
+  check(s.includes('e9') && s.includes('Creativos') && s.includes(hoyColombia()), 'Conoce sus eventos, los comités y la fecha de hoy');
+  const dig = instrucciones({ user_id: 'x', nombre: 'Sara Digital', roles: [{ rol: 'capitan_mesa', clase: 'digital', mesa_id: 'leadership-digital' }] }, APP);
+  check(/mesa digital oficial/.test(dig) && /eventos virtuales/.test(dig), 'Con la mesa digital usa el tono de la comunidad digital');
+}
+
+// Foto para flyers por WhatsApp
+{
+  const mem = {}; const guardadas = [];
+  const base = (perfil) => ({ perfil: async () => perfil, leer: async k => mem[k] || null, guardar: async (k, v) => { mem[k] = v; },
+    subirFoto: async (u, b, m) => 'https://x/perfiles/' + u + '.jpg', guardarFoto: async (u, url) => { guardadas.push([u, url]); }, ahora: () => Date.parse('2026-12-28T15:00:00Z') });
+  const foto = async () => ({ bytes: new Uint8Array([1, 2, 3]), mime: 'image/jpeg' });
+  check((await fotoPerfil('573001', foto, base(null))) === null, 'Foto de alguien sin registro: no hace nada');
+  check((await fotoPerfil('573001', foto, base({ user_id: 'u1', faltan: [] }))) === null && guardadas.length === 0, 'Foto de alguien que no la debe ni la pidió: sigue el flujo normal');
+  const t = await fotoPerfil('573001', foto, base({ user_id: 'u1', nombre: 'Rosa Díaz', faltan: ['foto', 'edificacion'] }));
+  check(guardadas.length === 1 && /Rosa/.test(t) && /edificación/.test(t), 'Al Royal que le falta la foto: la guarda y le pide la edificación', t);
+  mem['foto:573002'] = { t: '2026-12-28T14:50:00Z' };
+  check(/Guardé/.test(await fotoPerfil('573002', foto, base({ user_id: 'u2', faltan: [] }))), 'Si pidió cambiar la foto (hace 10 minutos), la guarda');
+  mem['foto:573003'] = { t: '2026-12-28T13:00:00Z' };
+  check((await fotoPerfil('573003', foto, base({ user_id: 'u3', faltan: [] }))) === null, 'Si pidió hace más de 30 minutos, ya no la toma');
+  check(/JPG/.test(await fotoPerfil('573001', async () => ({ bytes: new Uint8Array([1]), mime: 'image/gif' }), base({ user_id: 'u1', faltan: ['foto'] }))), 'Un formato raro: pide JPG o PNG');
 }
 
 console.log(`\nRESUMEN asistente: ${ok} PASS · ${mal} FAIL`); process.exit(mal ? 1 : 0);

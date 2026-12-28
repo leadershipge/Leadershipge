@@ -5,7 +5,6 @@
 // La lógica no depende de Deno: se prueba en Node con un Claude simulado (pruebas/asistente.mjs).
 
 export const MODELO = 'claude-opus-5-5';
-const COMITES = ['Oradores', 'Comunicaciones', 'Audiovisuales', 'Logística', 'Protocolo', 'Finanzas', 'Atención al orador'];
 const MEMORIA_HORAS = 12;      // la conversación se olvida después de 12 horas sin escribir
 const MEMORIA_MENSAJES = 12;   // y guarda como máximo los últimos 12 mensajes
 const TOPE_DIA = 60;           // respuestas con IA por número y por día (cuida los créditos)
@@ -18,6 +17,8 @@ export type DepsIA = {
   perfil: (tel: string) => Promise<any | null>;                         // asistente_perfil
   invitar: (user: string, rol: string, mesa: string | null, comite: string | null, ciudad: string | null) => Promise<any>; // asistente_invitar
   ciudad: (tel: string, ciudad: string) => Promise<any>;                // registro_ciudad
+  accion?: (user: string, accion: string, args: any) => Promise<any>;  // asistente_accion: crea o cambia cosas en la plataforma
+  esperarFoto?: (tel: string) => Promise<void>;                        // la próxima foto que mande queda como su foto de perfil
   boletas?: () => Promise<any[]>;                                       // asistente_boletas: eventos con venta abierta
   ayuda?: (tel: string, nombre: string, correo: string, resumen: string) => Promise<any>; // bol_alerta_ayuda: avisa al equipo
   leer: (k: string) => Promise<any>;                                    // memoria corta (wa_sesiones)
@@ -50,7 +51,7 @@ const HERRAMIENTAS = [
         para: { type: 'string', enum: ['royal', 'capitan_zona', 'capitan_apoyo', 'capitan_mesa', 'capitan_comite', 'delegado'], description: 'Cargo de quien se va a registrar. royal: Diamante Royal y capitan_zona: capitán de zona (los dos solo los crea la administración, sin mesa_id). capitan_apoyo: capitanes de apoyo de la zona (lo crea el capitán de zona). capitan_mesa: capitán de una mesa local (lo crea el capitán de zona). capitan_comite: capitanes de comité de una mesa local (lo crea el capitán de mesa). delegado: integrantes de un comité (lo crea el capitán de comité o el capitán de mesa).' },
         mesa_id: { type: 'string', description: 'mesa_id del perfil donde va la persona invitada (la mesa local o la zona). Para una ciudad nueva no se envía y se usa ciudad.' },
         ciudad: { type: 'string', description: 'Solo para capitan_mesa de una ciudad que todavía no está en la zona.' },
-        comite: { type: 'string', enum: COMITES, description: 'Solo para delegado: el comité.' },
+        comite: { type: 'string', description: 'Solo para delegado: el comité, escrito igual que en la lista de comités de su mesa (perfil.comites).' },
       },
       required: ['para'],
     },
@@ -60,8 +61,61 @@ const HERRAMIENTAS = [
     description: 'Solo para el capitán de zona: agrega una ciudad (mesa local) a su zona y devuelve el link para el capitán de esa mesa.',
     input_schema: { type: 'object', properties: { ciudad: { type: 'string', description: 'Nombre de la ciudad' } }, required: ['ciudad'] },
   },
+  {
+    name: 'crear_evento',
+    description: 'Crea un evento en la plataforma (queda en borrador para que el capitán lo complete). Solo el capitán de la mesa, su capitán de zona o la administración. Primero llámala SIN confirmado para obtener el resumen; muéstraselo y solo si dice que sí, vuelve a llamarla con confirmado: true.',
+    input_schema: { type: 'object', properties: {
+      mesa_id: { type: 'string', description: 'mesa_id de la mesa del evento (de sus cargos, o de perfil.mesas si es de la administración).' },
+      tipo: { type: 'string', enum: ['open', 'super-sabado', 'super-meeting', 'seminario', 'master-class', 'academia', 'basicos', 'coffee', 'panel-salud', 'virtual'], description: 'Tipo de evento. En la mesa digital normalmente virtual.' },
+      nombre: { type: 'string', description: 'Nombre del evento, solo si la persona le dio uno.' },
+      fecha: { type: 'string', description: 'Fecha AAAA-MM-DD (calcúlala con la fecha de hoy que está en tus datos).' },
+      hora: { type: 'string', description: 'Hora de inicio en 24 h, HH:MM.' },
+      lugar: { type: 'string', description: 'Lugar o link, si lo dio.' },
+      confirmado: { type: 'boolean', description: 'true solo después de que la persona dijo que sí al resumen.' },
+    }, required: ['mesa_id', 'fecha'] },
+  },
+  {
+    name: 'cambiar_evento',
+    description: 'Cambia la fecha, la hora, el lugar o el nombre de un evento (de perfil.eventos). Mismos permisos que crear. Primero sin confirmado para el resumen del cambio; con confirmado: true solo después del sí.',
+    input_schema: { type: 'object', properties: {
+      evento_id: { type: 'string' }, fecha: { type: 'string', description: 'AAAA-MM-DD' }, hora: { type: 'string', description: 'HH:MM en 24 h' },
+      lugar: { type: 'string' }, nombre: { type: 'string' }, confirmado: { type: 'boolean' },
+    }, required: ['evento_id'] },
+  },
+  {
+    name: 'crear_comite',
+    description: 'Solo la administración: crea un comité nuevo, para todas las mesas locales o para la mesa digital. Primero sin confirmado para el resumen; con confirmado: true solo después del sí.',
+    input_schema: { type: 'object', properties: {
+      nombre: { type: 'string' }, para: { type: 'string', enum: ['mesas_locales', 'mesa_digital'] }, confirmado: { type: 'boolean' },
+    }, required: ['nombre', 'para'] },
+  },
+  {
+    name: 'crear_mesa',
+    description: 'Solo la administración: crea la mesa local de una ciudad (sin capitán todavía; después se crea su link con crear_link_invitacion). Primero sin confirmado; con confirmado: true solo después del sí.',
+    input_schema: { type: 'object', properties: { ciudad: { type: 'string' }, confirmado: { type: 'boolean' } }, required: ['ciudad'] },
+  },
+  {
+    name: 'guardar_edificacion',
+    description: 'Guarda la edificación de la persona que te escribe (cómo se le presenta en los eventos): su rango, logros y trayectoria, con sus palabras. Úsala cuando te la mande. Solo la suya.',
+    input_schema: { type: 'object', properties: { edificacion: { type: 'string' } }, required: ['edificacion'] },
+  },
+  {
+    name: 'esperar_foto',
+    description: 'Úsala cuando la persona quiera mandar o cambiar su foto para los flyers: la próxima foto que envíe por este chat (en los próximos 30 minutos) queda guardada como su foto.',
+    input_schema: { type: 'object', properties: {} },
+  },
   AVISAR,
 ];
+
+// Acciones que crean o cambian algo: antes de hacerlas, la persona tiene que ver el resumen y decir que sí
+const CON_CONFIRMACION: Record<string, string> = { crear_evento: 'evento_crear', cambiar_evento: 'evento_cambiar', crear_comite: 'comite_crear', crear_mesa: 'mesa_crear' };
+function resumenAccion(nombre: string, i: any): string {
+  if (nombre === 'crear_evento') return `Crear el evento ${i.nombre || i.tipo || ''} el ${i.fecha}${i.hora ? ' a las ' + i.hora : ''}${i.lugar ? ' en ' + i.lugar : ''} (mesa ${i.mesa_id}), en borrador.`;
+  if (nombre === 'cambiar_evento') return `Cambiar el evento ${i.evento_id}: ${['fecha', 'hora', 'lugar', 'nombre'].filter(k => i[k]).map(k => k + ' → ' + i[k]).join(', ')}.`;
+  if (nombre === 'crear_comite') return `Crear el comité ${i.nombre} para ${i.para === 'mesa_digital' ? 'la mesa digital' : 'todas las mesas locales'}.`;
+  if (nombre === 'crear_mesa') return `Crear la mesa local de ${i.ciudad}.`;
+  return nombre;
+}
 
 // Lo que el asistente sabe de la boletería, con los datos del evento tal como están en la base
 export function textoBoletas(eventos: any[]): string {
@@ -116,6 +170,12 @@ const TONO_POR_ROL: Record<string, string> = {
   orador: 'Es orador de los eventos: trátalo con mucho respeto y gratitud.',
 };
 
+const TONO_DIGITAL: Record<string, string> = {
+  capitan_mesa: 'Es capitán de la mesa digital oficial de Leadership: lidera los eventos virtuales de cada semana y a los capitanes de sus comités (Oradores, Creativos, Streaming, Redes sociales, Video…). Ayúdale a crear los eventos, invitar a su equipo y que nada se quede sin dueño.',
+  capitan_comite: 'Es capitán de un comité de la mesa digital: lidera a su equipo en los eventos virtuales (flyers, streaming, redes, video u oradores, según su comité). Ayúdale a invitarlos y a sacar adelante lo de cada semana.',
+  delegado: 'Hace parte de un comité de la mesa digital: acompáñalo de cerca y anímalo a cumplir lo de cada evento virtual.',
+};
+
 // Parte fija de las instrucciones (igual para todas las personas registradas): va primero y queda en caché
 export const INSTRUCCIONES_FIJAS = `Eres el asistente de WhatsApp de *Leadership Las Américas*, la comunidad de líderes de Gano Excel. Hablas con una persona registrada en la plataforma de las mesas (sus datos van al final).
 
@@ -128,16 +188,21 @@ export const INSTRUCCIONES_FIJAS = `Eres el asistente de WhatsApp de *Leadership
 - Si tiene varios cargos, ten en cuenta todos.
 
 ## Cómo funciona Leadership
-- Cada ciudad tiene una *mesa local de liderazgo* con un capitán de mesa y 7 comités: Oradores, Comunicaciones, Audiovisuales, Logística, Protocolo, Finanzas y Atención al orador. Cada comité tiene un capitán y sus delegados.
+- Cada ciudad tiene una *mesa local de liderazgo* con un capitán de mesa y sus comités (los mismos en todas las ciudades: Oradores, Comunicaciones, Audiovisuales, Logística, Protocolo, Finanzas, Atención al orador y los que la administración agregue). Cada comité tiene un capitán y sus delegados.
 - La *mesa de Platinos y Diamantes* es de zona (por ejemplo Eje Cafetero: Pereira, Manizales, Armenia). Su capitán de zona y sus capitanes de apoyo (uno por comité) apoyan a las mesas locales en los eventos grandes: súper sábados, regionales y súper meetings.
 - Las mesas locales hacen solas los eventos de su ciudad: Open, academias y básicos.
 - El súper meeting tiene el seminario de inducción y bienvenida (viernes) y el sábado la masterclass (2 p. m.) y el súper meeting (4 p. m.).
+- La *mesa digital oficial de Leadership* es la comunidad digital: hace eventos virtuales cada semana, crea flyers, transmite por streaming y confirma oradores. Tiene sus propios comités (por ejemplo Oradores, Creativos, Streaming, Redes sociales y Video); la lista exacta de comités de cada clase de mesa está en perfil.comites.
 - Los Diamantes Royal ven los resultados de todas las mesas.
 - Registro por invitación: la administración invita a los Royal y a los capitanes de zona; el capitán de zona invita a sus capitanes de apoyo y a los capitanes de mesa local; el capitán de mesa a sus capitanes de comité; y cada capitán de comité a sus delegados. Los links vencen en 30 días; los de capitán de zona y de mesa sirven una sola vez.
 
 ## Lo que puedes hacer
 - Crear links de invitación con la herramienta crear_link_invitacion (solo los que le corresponden; si la herramienta dice que no, explícale con amabilidad quién puede hacerlo).
 - Agregar ciudades a la zona (solo el capitán de zona) con agregar_ciudad.
+- Crear eventos y cambiar su fecha, hora, lugar o nombre (capitanes de mesa, capitán de zona y administración) con crear_evento y cambiar_evento. Pregunta lo que falte (mesa, tipo, fecha, hora, lugar) de forma natural, sin interrogatorios.
+- Crear comités y mesas (solo administración) con crear_comite y crear_mesa.
+- Guardar la edificación y la foto para flyers de quien te escribe (guardar_edificacion, esperar_foto). Se guardan una sola vez: si ya las tiene, no se las vuelvas a pedir.
+- Todo lo que crea o cambia algo se confirma: primero le muestras el resumen y solo con su sí lo haces. Nunca digas que algo quedó hecho si la herramienta no respondió ok.
 - Explicar cómo funciona la plataforma y su papel.
 - Para ver o marcar sus tareas, eventos, gastos, asistencia y demás, que escriba *menú*: ahí están los botones. Si olvidó la contraseña, que escriba *olvidé mi contraseña*.
 - Si tiene un problema que necesita una persona del equipo, usa avisar_equipo.
@@ -148,10 +213,16 @@ export const INSTRUCCIONES_FIJAS = `Eres el asistente de WhatsApp de *Leadership
 - Solo hablas de Leadership Las Américas y del trabajo de las mesas. Si te preguntan otra cosa, redirige con cariño.
 - No des consejos médicos ni de salud sobre productos.`;
 
+const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+export function hoyColombia(ahora = Date.now()): string {
+  const d = new Date(ahora - 5 * 3600e3);
+  return `${DIAS[d.getUTCDay()]} ${d.toISOString().slice(0, 10)}`;
+}
+
 // Parte de cada persona: quién es, su tono y la boletería del momento
 export function instruccionesPersona(p: any, app: string, boletas?: any[]): string {
   const roles = (p.roles || []) as any[];
-  const tonos = [...new Set(roles.map(r => TONO_POR_ROL[r.rol]).filter(Boolean))].join('\n');
+  const tonos = [...new Set(roles.map(r => (r.clase === 'digital' && TONO_DIGITAL[r.rol]) || TONO_POR_ROL[r.rol]).filter(Boolean))].join('\n');
   const nombre = String(p.nombre || '').split(/\s+/)[0];
   return `## Con quién hablas
 Hablas con ${p.nombre || 'una persona registrada'}. Llámalo ${nombre || 'por su nombre'}.
@@ -159,6 +230,10 @@ ${JSON.stringify({ nombre: p.nombre, rango: p.rango || undefined, administracion
 ${tonos}
 ${p.admin ? 'Es de la *administración* de la plataforma: puede crear links de invitación para cualquier cargo, incluidos Diamante Royal (royal) y capitán de zona (capitan_zona), que no llevan mesa. Si pide un link, créalo de una con crear_link_invitacion.' : ''}
 ${p.rango ? `Su rango en Gano Excel es ${p.rango}: tenlo en cuenta con orgullo.` : ''}
+Hoy es ${hoyColombia()} (hora de Colombia).
+${(p.faltan || []).length ? `Le falta en su perfil: ${(p.faltan as string[]).map(x => x === 'foto' ? 'su foto para los flyers' : 'su edificación').join(' y ')}. Pídeselo con cariño en algún momento de la conversación (sin interrumpir lo que te pide): la edificación la puede escribir aquí mismo y la foto mandarla por este chat.` : ''}
+Sus próximos eventos: ${JSON.stringify(p.eventos || [])}
+Comités: ${JSON.stringify(p.comites || {})}${p.mesas ? '\nMesas de la plataforma: ' + JSON.stringify(p.mesas) : ''}
 La plataforma está en ${app.replace(/\/+$/, '')}${boletas ? '\n\n' + textoBoletas(boletas) : ''}`;
 }
 
@@ -183,6 +258,23 @@ async function usarHerramienta(b: any, p: any, tel: string, d: DepsIA): Promise<
       const r = await d.ciudad(tel, String(b.input?.ciudad || ''));
       if (!r?.ok) return { error: r?.motivo === 'no_zona' ? 'Solo el capitán de zona agrega ciudades.' : r?.motivo === 'otra_zona' ? `${r.ciudad} ya está en otra zona.` : 'Falta el nombre de la ciudad.' };
       return r.ya_tiene ? { ciudad: r.ciudad, ya_tiene_capitan: true } : { ciudad: r.ciudad, link: base + r.token, nota: 'Link para el capitán de esa mesa local; sirve para una sola persona y vence en 30 días.' };
+    }
+    if (CON_CONFIRMACION[b.name]) {
+      const i = { ...(b.input || {}) };
+      if (i.confirmado !== true) return { necesita_confirmacion: true, resumen: resumenAccion(b.name, i), nota: 'Todavía no se hizo nada. Muéstrale este resumen con tus palabras y pregúntale si lo hago. Solo si responde que sí, vuelve a llamar con confirmado: true.' };
+      if (!d.accion) return { error: 'Por ahora no puedo hacer eso desde aquí.' };
+      delete i.confirmado;
+      const args = b.name === 'crear_comite' ? { nombre: i.nombre, para: i.para } : i;
+      return await d.accion(p.user_id, CON_CONFIRMACION[b.name], args);
+    }
+    if (b.name === 'guardar_edificacion') {
+      if (!d.accion) return { error: 'Por ahora no puedo guardarla desde aquí.' };
+      return await d.accion(p.user_id, 'perfil_edificacion', { edificacion: String(b.input?.edificacion || '') });
+    }
+    if (b.name === 'esperar_foto') {
+      if (!d.esperarFoto) return { error: 'Por ahora no puedo recibir fotos por aquí.' };
+      await d.esperarFoto(tel);
+      return { ok: true, nota: 'Dile que mande la foto por este chat en los próximos 30 minutos (como foto, no como documento).' };
     }
     if (b.name === 'crear_link_invitacion') {
       const i = b.input || {};
@@ -250,3 +342,34 @@ export async function responderIA(texto: string, tel: string, d: DepsIA): Promis
   await d.guardar('ia-total', { dia, n: totales + 1 });
   return respuesta;
 }
+
+// Foto para flyers que llega por WhatsApp: se guarda si al perfil le falta o si la persona pidió cambiarla (esperar_foto).
+export type DepsFoto = {
+  perfil: (tel: string) => Promise<any | null>;
+  leer: (k: string) => Promise<any>;
+  guardar: (k: string, v: any) => Promise<void>;
+  subirFoto: (user: string, bytes: Uint8Array, mime: string) => Promise<string>;   // link público de la foto
+  guardarFoto: (user: string, url: string) => Promise<any>;                       // perfil_guardar
+  ahora?: () => number;
+};
+export const FOTO_ESPERA_MIN = 30;
+export async function fotoPerfil(tel: string, bajar: () => Promise<{ bytes: Uint8Array; mime: string } | null>, d: DepsFoto): Promise<string | null> {
+  const p = await d.perfil(tel);
+  if (!p?.user_id) return null;
+  const k = 'foto:' + tel.replace(/\D/g, '');
+  const s = await d.leer(k);
+  const ahora = (d.ahora || Date.now)();
+  const pidio = !!s?.t && ahora - Date.parse(s.t) < FOTO_ESPERA_MIN * 60e3;
+  if (!pidio && !(p.faltan || []).includes('foto')) return null;
+  const b = await bajar();
+  if (!b) return 'No pude recibir la foto. ¿Me la mandas otra vez? 🙏';
+  if (!/^image\/(jpeg|png|webp)$/.test(b.mime)) return 'Mándamela como foto (JPG o PNG), por favor.';
+  if (b.bytes.length > 5 * 1024 * 1024) return 'Esa foto pesa mucho (máximo 5 MB). ¿Me mandas una más liviana?';
+  const url = await d.subirFoto(p.user_id, b.bytes, b.mime);
+  await d.guardarFoto(p.user_id, url);
+  await d.guardar(k, {});
+  const nombre = String(p.nombre || '').split(/\s+/)[0];
+  const falta = (p.faltan || []).includes('edificacion');
+  return `¡Gracias${nombre ? ', ' + nombre : ''}! 📸 Guardé tu foto para los flyers.` + (falta ? '\n\nSolo me falta tu *edificación*: cuéntame aquí cómo quieres que te presenten (tu rango, tus logros, tu trayectoria).' : '');
+}
+
