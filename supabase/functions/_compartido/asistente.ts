@@ -47,7 +47,7 @@ const HERRAMIENTAS = [
     input_schema: {
       type: 'object',
       properties: {
-        para: { type: 'string', enum: ['capitan_apoyo', 'capitan_mesa', 'capitan_comite', 'delegado'], description: 'Cargo de quien se va a registrar. capitan_apoyo: capitanes de apoyo de la zona (lo crea el capitán de zona). capitan_mesa: capitán de una mesa local (lo crea el capitán de zona). capitan_comite: capitanes de comité de una mesa local (lo crea el capitán de mesa). delegado: integrantes de un comité (lo crea el capitán de comité o el capitán de mesa).' },
+        para: { type: 'string', enum: ['royal', 'capitan_zona', 'capitan_apoyo', 'capitan_mesa', 'capitan_comite', 'delegado'], description: 'Cargo de quien se va a registrar. royal: Diamante Royal y capitan_zona: capitán de zona (los dos solo los crea la administración, sin mesa_id). capitan_apoyo: capitanes de apoyo de la zona (lo crea el capitán de zona). capitan_mesa: capitán de una mesa local (lo crea el capitán de zona). capitan_comite: capitanes de comité de una mesa local (lo crea el capitán de mesa). delegado: integrantes de un comité (lo crea el capitán de comité o el capitán de mesa).' },
         mesa_id: { type: 'string', description: 'mesa_id del perfil donde va la persona invitada (la mesa local o la zona). Para una ciudad nueva no se envía y se usa ciudad.' },
         ciudad: { type: 'string', description: 'Solo para capitan_mesa de una ciudad que todavía no está en la zona.' },
         comite: { type: 'string', enum: COMITES, description: 'Solo para delegado: el comité.' },
@@ -157,6 +157,7 @@ export function instruccionesPersona(p: any, app: string, boletas?: any[]): stri
 Hablas con ${p.nombre || 'una persona registrada'}. Llámalo ${nombre || 'por su nombre'}.
 ${JSON.stringify({ nombre: p.nombre, rango: p.rango || undefined, administracion: p.admin || undefined, cargos: roles }, null, 0)}
 ${tonos}
+${p.admin ? 'Es de la *administración* de la plataforma: puede crear links de invitación para cualquier cargo, incluidos Diamante Royal (royal) y capitán de zona (capitan_zona), que no llevan mesa. Si pide un link, créalo de una con crear_link_invitacion.' : ''}
 ${p.rango ? `Su rango en Gano Excel es ${p.rango}: tenlo en cuenta con orgullo.` : ''}
 La plataforma está en ${app.replace(/\/+$/, '')}${boletas ? '\n\n' + textoBoletas(boletas) : ''}`;
 }
