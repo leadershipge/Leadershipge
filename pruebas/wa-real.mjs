@@ -287,7 +287,7 @@ step('17. Asistente con IA: el texto libre que el motor no entiende lo responde 
   // Si el asistente acaba de preguntar (¿lo confirmo?), la respuesta corta es para él, no para el menú
   const ahoraT = (cx.ahora || Date.now)();
   const kIA = 'ia:' + CAP.replace(/\D/g, '');
-  await AC.api.guardarSesion(kIA, { t: new Date(ahoraT).toISOString(), historia: [{ r: 'user', c: 'programa la academia' }, { r: 'assistant', c: 'Queda los martes a las 8:00 p. m. ¿Lo confirmo?\n\n[Acciones hechas en la plataforma: ninguna]' }] });
+  await AC.api.guardarSesion(kIA, { t: new Date(ahoraT).toISOString(), historia: [{ r: 'user', c: 'programa la academia' }, { r: 'assistant', c: 'Queda los martes a las 8:00 p. m.\n\n¿Lo programo así? ✅\n\n[Acciones hechas en la plataforma: programar_evento_semanal (solo el resumen, falta su sí)]' }] });
   const n2 = vistos.length;
   rr = await procesarWebhook(wh([txt(CAP, 'Sí, confirmado')]), cx);
   check(rr[0] === 'ia' && vistos.length === n2 + 1, '«Sí, confirmado» después de una pregunta del asistente: lo recibe la IA', rr);
