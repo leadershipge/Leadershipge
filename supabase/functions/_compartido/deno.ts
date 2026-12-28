@@ -43,6 +43,7 @@ export function contexto(): Ctx {
       esperarFoto: t => almacen.guardarSesion('foto:' + t.replace(/\D/g, ''), { t: new Date().toISOString() }),
       boletas: () => rpc('asistente_boletas', {}),
       ayuda: (t, nombre, correo, resumen) => rpc('bol_alerta_ayuda', { p_tel: t, p_nombre: nombre, p_correo: correo, p_resumen: resumen }),
+      registrarAccion: async (t, h, ok) => { await rpc('bot_accion', { p_tel: t, p_herramienta: h, p_ok: ok }); },
       leer: k => almacen.sesion(k),
       guardar: (k, v) => almacen.guardarSesion(k, v),
       app,

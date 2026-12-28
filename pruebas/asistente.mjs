@@ -71,6 +71,11 @@ const texto = t => ({ stop_reason: 'end_turn', content: [{ type: 'text', text: t
   const prev = d2.pedidos[0].messages.at(-2).content;
   check(prev.includes('[Acciones hechas en la plataforma: crear_link_invitacion (hecho)]'), 'En la siguiente pregunta Claude ve que el link sí lo creó', prev);
   check(/Acciones hechas en la plataforma/.test(d2.pedidos[0].system[0].text), 'Las instrucciones le dicen que crea esa marca y nunca la escriba');
+  // estadísticas: cada herramienta queda contada (y si falla el registro, la respuesta sale igual)
+  const cont = []; const d3 = deps([{ stop_reason: 'tool_use', content: [{ type: 'tool_use', id: 'z1', name: 'crear_link_invitacion', input: { para: 'capitan_comite', mesa_id: 'pereira' } }] }, texto('Listo.')],
+    { registrarAccion: async (t, h, ok) => { cont.push([t, h, ok]); throw new Error('sin base'); } });
+  const r3 = await responderIA('link para mis capitanes', '573001112233', d3.d);
+  check(r3 === 'Listo.' && cont.length === 1 && cont[0][1] === 'crear_link_invitacion' && cont[0][2] === true, 'Cada acción del asistente queda contada para las estadísticas', cont);
 }
 
 // 5. Sin permiso: la herramienta devuelve el motivo y Claude lo explica
