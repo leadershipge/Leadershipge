@@ -79,6 +79,17 @@ await db.exec(`update registros set confirmado=now() where user_id='${nu(3)}'`);
 const pc=await srv('asistente_perfil',{p_tel:'573000000203'});
 check(pc?.eventos?.some(e=>e.evento_id===ev.evento_id&&e.hora==='18:00'),'el perfil del capitán trae sus próximos eventos',pc);
 
+// ---- Capitanes: también foto y edificación (oradores posibles); delegados no ----
+const pcap=await srv('asistente_perfil',{p_tel:'573000000203'});
+check(pcap?.faltan?.includes('foto')&&pcap.faltan.includes('edificacion'),'al capitán de mesa también se le piden foto y edificación',pcap?.faltan);
+const del=await rpc(nu(2),'invitacion_crear',{p_rol:'delegado',p_mesa:'leadership-digital',p_comite:'Creativos'});await aplicar(del.token,nu(5));
+await db.exec(`update registros set confirmado=now() where user_id='${nu(5)}'`);
+check((await srv('asistente_perfil',{p_tel:'573000000205'}))?.faltan?.length===0,'a un delegado no se le piden');
+const banco=await rpc(ADM,'perfiles_lista',{});
+check(Array.isArray(banco)&&banco[0]?.cargos?.some(c=>/Royal/.test(c))&&banco.some(b=>b.cargos.some(c=>/Capitán de mesa/.test(c))),'el banco de oradores trae a los Royal primero y a los capitanes',banco);
+check(!banco.some(b=>b.cargos.some(c=>/Delegado/.test(c))),'los delegados no salen en el banco',banco);
+check((await rpc(nu(3),'perfiles_lista',{})).fallo,'un capitán no ve el banco de oradores');
+
 // ---- Seguridad ----
 check((await rpc(nu(3),'asistente_accion',{p_user:ADM,p_accion:'comite_crear',p_args:{nombre:'X'}})).fallo,'desde el navegador nadie usa las acciones del asistente');
 check((await rpc(nu(3),'perfil_guardar',{p_user:nu(3),p_foto:'x'})).fallo,'ni guarda perfiles directo');

@@ -151,7 +151,9 @@ check((await rpc(nu(6),'registro_confirmar',{p_codigo:rc.codigo,p_tel:'1'})).fal
     claveValida:async(c,k)=>cuentas.get(c)?.clave===k,crearUsuario:async(c,k,m)=>{const id=nu(12);creados.push([c,m]);return id},
     borrarUsuario:async id=>{borrados.push(id)},aplicar:a=>srv('registro_aplicar',a).then(r=>{if(r.fallo)throw new Error(r.fallo);return r}),numeroAsistente:async()=>'573225878309',...x});
   const inv=await rpc(ADM,'invitacion_crear',{p_rol:'capitan_comite',p_mesa:'medellin'});
-  const base={token:inv.token,nombre:'Ana',apellido:'Ruiz',telefono:'300 555 1212',correo:'Nueva@Ejemplo.co',clave:'una-clave-8',comite:'Finanzas'};
+  const PNG='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+  const EDI='Diamante Royal desde 2019, más de 10 años en Gano Excel.';
+  const base={token:inv.token,nombre:'Ana',apellido:'Ruiz',telefono:'300 555 1212',correo:'Nueva@Ejemplo.co',clave:'una-clave-8',comite:'Finanzas',foto:PNG,edificacion:EDI};
   check((await registrar({...base,comite:''},deps())).status===400,'sin comité no registra');
   check((await registrar({...base,clave:'corta'},deps())).status===400,'contraseña corta: error claro');
   check((await registrar({...base,token:'xx'},deps())).body.error?.includes('no existe'),'link inventado: error claro');
@@ -166,9 +168,7 @@ check((await rpc(nu(6),'registro_confirmar',{p_codigo:rc.codigo,p_tel:'1'})).fal
   borrados=[];const r4=await registrar({...base,token:inv2.token,correo:'x2@ejemplo.co'},deps({ver:async()=>({ok:true})}));
   check(r4.status===400&&borrados.length===1,'si la invitación falla al aplicar, se borra la cuenta recién creada',r4);
   // Diamante Royal: foto para flyers y edificación
-  const PNG='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
   const baseR={token:royal.token,nombre:'Rosa',apellido:'Díaz',telefono:'300 555 3434',correo:'rosa@ejemplo.co',clave:'una-clave-8'};
-  const EDI='Diamante Royal desde 2019, más de 10 años en Gano Excel.';
   check((await registrar({...baseR,edificacion:EDI},deps())).body.error?.includes('foto'),'Royal sin foto: pide la foto');
   check((await registrar({...baseR,foto:'data:text/html;base64,PGI+',edificacion:EDI},deps())).body.error?.includes('foto'),'Royal con un archivo que no es imagen: lo rechaza');
   check((await registrar({...baseR,foto:PNG,edificacion:'corta'},deps())).body.error?.includes('edificación'),'Royal sin edificación: la pide');
@@ -180,7 +180,10 @@ check((await rpc(nu(6),'registro_confirmar',{p_codigo:rc.codigo,p_tel:'1'})).fal
   check((await rpc(nu(3),'royales_lista',{})).fallo,'un capitán no ve la lista de Royal');
   const rF=await registrar({...baseR,correo:'rosa2@ejemplo.co',foto:PNG,edificacion:EDI},deps({guardarPerfil:async()=>{throw new Error('storage caído')}}));
   check(rF.status===200&&rF.body.foto_ok===false,'si la foto no se guarda, el registro sigue y lo avisa',rF);
-  check((await registrar({...base,correo:'sinfoto@ejemplo.co'},deps())).status===200,'los demás cargos no piden foto ni edificación');
+  check((await registrar({...base,correo:'sinfoto@ejemplo.co',foto:undefined},deps())).body.error?.includes('foto'),'al capitán de comité también se le pide la foto');
+  check((await registrar({...base,correo:'confoto@ejemplo.co',foto:PNG,edificacion:EDI},deps())).status===200,'con foto y edificación el capitán de comité se registra');
+  const invDel=await rpc(ADM,'invitacion_crear',{p_rol:'delegado',p_mesa:'medellin',p_comite:'Finanzas'});
+  check((await registrar({...base,token:invDel.token,correo:'deleg@ejemplo.co',comite:undefined},deps())).status===200,'al delegado no se le piden foto ni edificación');
   check(ciudadesDe('Pereira, pereira; Manizales\nArmenia').join()==='Pereira,Manizales,Armenia','las ciudades se separan y no se repiten');
   const t=textoConfirmado({nombre:'Juan Pérez',rol:'capitan_zona',rol_nombre:'Capitán de zona',mesa:'Platinos y Diamantes · Eje Cafetero',links:[{para:'capitan_apoyo',token:'A1'},{para:'capitan_mesa',ciudad:'Pereira',token:'B2'}]},'https://app.leadershipamericas.com/');
   check(t.includes('https://app.leadershipamericas.com/r/A1')&&t.includes('• Pereira: https://app.leadershipamericas.com/r/B2')&&/Juan/.test(t),'el mensaje del capitán de zona trae el link de apoyo y el de cada ciudad',t);
