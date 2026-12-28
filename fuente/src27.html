@@ -8430,6 +8430,40 @@ function serieQuienOrador(e){const co=delegado(e.mesaId,'Oradores');if(co&&co.te
   const cap=S.personas.find(p=>p.mesaId===e.mesaId&&p.rol==='Capitán'&&p.telefono);
   if(d<=SER_ESCALA&&cap&&(!q||q.para!==cap.id))add(Object.assign({},base,waP(cap,'capitán',''),{clave:'ser02|'+e.id,codigo:'SER-02',texto:`Hola, ${waFirst(cap.nombre)}. «${e.nombre}» es el ${cuando} y sigue sin orador${q?'; ya se lo pregunté a '+waFirst(q.paraNombre)+' de Oradores':''}. ¿Me ayudas? Respóndeme con el nombre y el WhatsApp del orador y yo lo invito.`}));
  }}catch(err){console.warn('serie orador',err)}return out}}
+
+// ===== Flyer automático de los eventos semanales (lo arma el servidor; aquí: a quién se le pide y se le muestra) =====
+// mesa.flyer = {fondo, por, cuando}: el diseño de fondo que mandó Creativos. evento.flyerAuto = {url, estado, version, …}
+// estados: por_aprobar → aprobado | otro_estilo (espera fondo nuevo) | propio (espera el flyer de Creativos) | rehacer.
+// SER-05: pedir el diseño de fondo a Creativos · SER-03: flyer listo para aprobar · SER-04: aprobado, a Redes sociales.
+const FA_DIAS=6;
+const faPara=e=>waDelegados(e,'Creativos')[0]||(()=>{const cap=S.personas.find(p=>p.mesaId===e.mesaId&&p.rol==='Capitán'&&p.telefono);return cap?waP(cap,'capitán',''):null})();
+const faCuando=e=>`${waDiaTxt(e.fecha)} a las ${waHoraEv(e)}`;
+{const prevGen=waGenerar;waGenerar=function(now){const out=prevGen(now);try{const tNow=+now;const ya=new Set(S.mensajes.map(m=>m.id).concat(out.map(m=>m.id)));
+ const add=o=>{if(!o||!o.para||!o.telefono)return;const m=waMsg(o);if(ya.has(m.id))return;ya.add(m.id);out.push(m)};
+ const pedido=new Set();
+ for(const e of S.eventos){if(!e.serieId||e.estado==='CANCELADO')continue;const ms=S.mesas.find(m=>m.id===e.mesaId);if(!ms)continue;if(!isDemo(e.mesaId)&&!S.db)continue;
+  const hoy=waYmd(now,waTz(ms));const d=diff(e.fecha,hoy);if(d<0||d>FA_DIAS)continue;const base={eventoId:e.id,mesaId:e.mesaId,cuando:new Date(tNow).toISOString()};const q=faPara(e);if(!q)continue;
+  const fa=e.flyerAuto||{};
+  if(!ms.flyer?.fondo&&!pedido.has(ms.id)&&!fa.estado){pedido.add(ms.id);
+   add(Object.assign({},base,q,{clave:'ser05|'+ms.id+'|'+e.id,codigo:'SER-05',comite:'Creativos',texto:`Hola, ${waFirst(q.paraNombre)}. Para que la plataforma haga sola los flyers de ${ms.nombre||'la mesa'} (empezando por «${e.nombre}», ${faCuando(e)}), mándame por aquí el diseño de fondo: vertical (1080 × 1350), sin la foto del orador ni los textos del evento. Yo pongo la foto, el nombre del evento, el orador y la fecha, y te lo mando para que lo apruebes.`}))}
+  if(fa.estado==='por_aprobar'&&fa.url)
+   add(Object.assign({},base,q,{clave:'ser03|'+e.id+'|'+(fa.version||1),codigo:'SER-03',comite:'Creativos',texto:`Hola, ${waFirst(q.paraNombre)}. Te armé el flyer de «${e.nombre}» (${faCuando(e)}) con ${e.orador||'el orador'}, con el estilo de la mesa:\n${fa.url}\n¿Lo apruebas? Si este evento va con otro estilo, toca «Otro estilo» y me mandas el diseño de fondo nuevo.`,
+    botones:[{t:'Aprobar',k:'faOk'},{t:'Otro estilo',k:'faEstilo'},{t:'Lo hago yo',k:'faPropio'}]}));
+ }}catch(err){console.warn('flyer auto',err)}return out}}
+async function faAprobado(e,fa,quien){const now=new Date().toISOString();
+ await upd('eventos',e.id,{flyerAuto:Object.assign({},fa,{estado:'aprobado',aprobadoPor:quien,aprobado:now,esperaFondo:null,esperaPropio:null})});
+ for(const t of ['Flyer del evento listo','Flyer aprobado por la mesa']){const id=tareaId(e,'Creativos',t);if(id&&S.tareas.some(x=>x.id===id))await upd('tareas',id,{estado:'hecho',cambio:now,por:quien})}
+ const r=waDelegados(e,'Redes sociales')[0];
+ if(r)waNuevo({eventoId:e.id,mesaId:e.mesaId,...r,clave:'ser04|'+e.id+'|'+(fa.version||1)+(fa.propio?'p':''),codigo:'SER-04',comite:'Redes sociales',texto:`Hola, ${waFirst(r.paraNombre)}. El flyer de «${e.nombre}» (${faCuando(e)}) ya está aprobado:\n${fa.url}\nPublícalo en las redes de Leadership. ¡Gracias!`});
+ return r}
+{const prevAcc=waAccion;waAccion=async function(m,b){if(!['faOk','faEstilo','faPropio'].includes(b?.k))return prevAcc(m,b);
+ const e=waEv(m);if(!e)return{r:'No encontré ese evento.'};const fa=e.flyerAuto||{};const now=new Date().toISOString();
+ if(b.k==='faOk'){if(fa.estado==='aprobado')return{r:'Ese flyer ya estaba aprobado.'};if(!fa.url)return{r:'Todavía no hay flyer para aprobar.'};const red=await faAprobado(e,fa,m.paraNombre);mix();
+  return{r:`¡Aprobado! ${red?'Ya se lo pasé a '+waFirst(red.paraNombre)+' de Redes sociales para publicarlo.':'Quedó listo en la plataforma.'}`}}
+ if(b.k==='faEstilo'){await upd('eventos',e.id,{flyerAuto:Object.assign({},fa,{estado:'otro_estilo',esperaFondo:{tel:m.telefono,cuando:now}})});mix();
+  return{r:'Perfecto. Mándame por aquí el diseño de fondo nuevo: vertical (1080 × 1350), sin la foto ni los textos del evento. Con ese armo este flyer y queda como el estilo de la mesa.'}}
+ await upd('eventos',e.id,{flyerAuto:Object.assign({},fa,{estado:'propio',esperaPropio:{tel:m.telefono,cuando:now}})});mix();
+ return{r:`Listo. Mándame por aquí el flyer terminado de «${e.nombre}» y lo dejo como el oficial.`}}}
 }
 </script>
 </body>

@@ -8,6 +8,10 @@ import { crearMotor } from './motor.ts';
 import { almacenSupabase, motorCompartido, type Ctx } from './servidor.ts';
 import Anthropic from 'npm:@anthropic-ai/sdk@1.25.0';
 import { responderIA, fotoPerfil } from './asistente.ts';
+import { Image, TextLayout } from 'npm:imagescript@1.3.0';
+import { armarFlyer } from './flyer.ts';
+import { FUERTE, MEDIA } from './fuentes-flyer.ts';
+import type { DepsFlyer } from './flyer-servicio.ts';
 
 const env = (k: string) => Deno.env.get(k) || '';
 let ctx: Ctx | null = null;
@@ -49,7 +53,24 @@ export function contexto(): Ctx {
     },
     guardarFoto: (user, url) => rpcS('perfil_guardar', { p_user: user, p_foto: url, p_edificacion: null }),
   });
-  ctx = { almacen, motor, meta: { token: env('WA_TOKEN'), phoneId: env('WA_PHONE_ID') }, fetch, app, ia, fotoPerfil: fp };
+  const b64 = (t: string) => Uint8Array.from(atob(t), c => c.charCodeAt(0));
+  let fuentes: { fuerte: Uint8Array; media: Uint8Array } | null = null;
+  const flyer: DepsFlyer = {
+    armar: (fondo, foto, d) => armarFlyer({ Image, TextLayout }, fuentes ||= { fuerte: b64(FUERTE), media: b64(MEDIA) }, fondo, foto, d),
+    subir: async (ruta, bytes, mime) => {
+      const up = await sb.storage.from('flyers').upload(ruta, bytes, { contentType: mime, upsert: true });
+      if (up.error) throw up.error;
+      return sb.storage.from('flyers').getPublicUrl(ruta).data.publicUrl;
+    },
+    bajar: async url => { const r = await fetch(url); return r.ok ? new Uint8Array(await r.arrayBuffer()) : null; },
+  };
+  ctx = { almacen, motor, meta: { token: env('WA_TOKEN'), phoneId: env('WA_PHONE_ID') }, fetch, app, ia, fotoPerfil: fp, flyer };
   return ctx;
+}
+// Revisión de un despliegue: arma un flyer de prueba en memoria (sin subir nada) y devuelve su tamaño
+export async function probarFlyer(): Promise<number> {
+  const bg = new Image(1080, 1350).fill(0x1c3f8cff); const ft = new Image(600, 600).fill(0xe07a3fff);
+  const png = await contexto().flyer!.armar(await bg.encode(), await ft.encode(), { evento: 'Prueba', orador: 'Orador de prueba', fecha: 'Martes 6 de enero', hora: '8:00 p. m.' });
+  return png.length;
 }
 export { env };
