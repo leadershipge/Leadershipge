@@ -14,7 +14,7 @@ export type Deps = {
   borrarUsuario(id: string): Promise<void>;
   aplicar(a: Record<string, unknown>): Promise<any>;                 // registro_aplicar
   numeroAsistente(): Promise<string>;                                // ajustes.entrada.wa_numero
-  guardarPerfil?(codigo: string, p: { bytes: Uint8Array; mime: string; edificacion: string }): Promise<void>; // foto y edificación del Royal
+  guardarPerfil?(codigo: string, p: { bytes: Uint8Array; mime: string; edificacion: string; user: string }): Promise<void>; // foto y edificación del Royal
 };
 export type Salida = { status: number; body: any };
 
@@ -87,7 +87,7 @@ export async function registrar(e: Entrada, d: Deps): Promise<Salida> {
     let foto_ok: boolean | undefined;
     if (inv.rol === 'royal' && d.guardarPerfil) {
       const f = fotoDe(e.foto)!;
-      try { await d.guardarPerfil(r.codigo, { ...f, edificacion: edificacionDe(e.edificacion) }); foto_ok = true; }
+      try { await d.guardarPerfil(r.codigo, { ...f, edificacion: edificacionDe(e.edificacion), user: id }); foto_ok = true; }
       catch (err) { console.error('registro foto', (err as any)?.message || err); foto_ok = false; }
     }
     const num = String(await d.numeroAsistente() || '').replace(/\D/g, '');

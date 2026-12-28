@@ -7,7 +7,7 @@ import { MARCADO, CODIGO } from './portal.js';
 import { crearMotor } from './motor.ts';
 import { almacenSupabase, motorCompartido, type Ctx } from './servidor.ts';
 import Anthropic from 'npm:@anthropic-ai/sdk@1.25.0';
-import { responderIA } from './asistente.ts';
+import { responderIA, fotoPerfil } from './asistente.ts';
 
 const env = (k: string) => Deno.env.get(k) || '';
 let ctx: Ctx | null = null;
@@ -27,6 +27,8 @@ export function contexto(): Ctx {
       perfil: t => rpc('asistente_perfil', { p_tel: t }),
       invitar: (u, rol, mesa, comite, ciudad) => rpc('asistente_invitar', { p_user: u, p_rol: rol, p_mesa: mesa, p_comite: comite, p_ciudad: ciudad }),
       ciudad: (t, c) => rpc('registro_ciudad', { p_tel: t, p_ciudad: c }),
+      accion: (u, nombre, args) => rpc('asistente_accion', { p_user: u, p_accion: nombre, p_args: args }),
+      esperarFoto: t => almacen.guardarSesion('foto:' + t.replace(/\D/g, ''), { t: new Date().toISOString() }),
       boletas: () => rpc('asistente_boletas', {}),
       ayuda: (t, nombre, correo, resumen) => rpc('bol_alerta_ayuda', { p_tel: t, p_nombre: nombre, p_correo: correo, p_resumen: resumen }),
       leer: k => almacen.sesion(k),
@@ -34,7 +36,20 @@ export function contexto(): Ctx {
       app,
     });
   }
-  ctx = { almacen, motor, meta: { token: env('WA_TOKEN'), phoneId: env('WA_PHONE_ID') }, fetch, app, ia };
+  const rpcS = async (f: string, a: Record<string, unknown>) => { const r = await sb.rpc(f, a); if (r.error) throw new Error(r.error.message); return r.data; };
+  const fp: Ctx['fotoPerfil'] = (tel, bajar) => fotoPerfil(tel, bajar, {
+    perfil: t => rpcS('asistente_perfil', { p_tel: t }),
+    leer: k => almacen.sesion(k),
+    guardar: (k, v) => almacen.guardarSesion(k, v),
+    subirFoto: async (user, bytes, mime) => {
+      const ruta = `perfiles/${user}-${crypto.randomUUID().slice(0, 8)}.${mime === 'image/png' ? 'png' : mime === 'image/webp' ? 'webp' : 'jpg'}`;
+      const up = await sb.storage.from('oradores').upload(ruta, bytes, { contentType: mime, upsert: false });
+      if (up.error) throw up.error;
+      return sb.storage.from('oradores').getPublicUrl(ruta).data.publicUrl;
+    },
+    guardarFoto: (user, url) => rpcS('perfil_guardar', { p_user: user, p_foto: url, p_edificacion: null }),
+  });
+  ctx = { almacen, motor, meta: { token: env('WA_TOKEN'), phoneId: env('WA_PHONE_ID') }, fetch, app, ia, fotoPerfil: fp };
   return ctx;
 }
 export { env };
