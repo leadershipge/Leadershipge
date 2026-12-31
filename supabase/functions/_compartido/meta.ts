@@ -33,10 +33,10 @@ export function e164(tel: any): string {
   return d.length >= 8 && d.length <= 15 ? d : '';
 }
 
-export type Entrante = { wamid: string; de: string; nombre: string; cuando: string; tipo: string; inp: any; media?: { id: string; mime: string; nombre: string; tipo: 'foto' | 'doc' } };
+export type Entrante = { wamid: string; de: string; nombre: string; cuando: string; tipo: string; inp: any; media?: { id: string; mime: string; nombre: string; tipo: 'foto' | 'doc' | 'video' } };
 export type Estado = { wamid: string; estado: string; cuando: string; error: string };
 
-// Lee el cuerpo del webhook: mensajes entrantes (texto, botón, lista, botón de plantilla, foto, documento) y estados de entrega.
+// Lee el cuerpo del webhook: mensajes entrantes (texto, botón, lista, botón de plantilla, foto, video, documento) y estados de entrega.
 export function leerWebhook(p: any): { mensajes: Entrante[]; estados: Estado[] } {
   const mensajes: Entrante[] = [], estados: Estado[] = [];
   for (const en of p?.entry || []) for (const ch of en?.changes || []) {
@@ -50,10 +50,10 @@ export function leerWebhook(p: any): { mensajes: Entrante[]; estados: Estado[] }
       else if (m.type === 'interactive' && m.interactive?.type === 'button_reply') mensajes.push({ ...base, tipo: 'boton', inp: { id: m.interactive.button_reply.id, lbl: m.interactive.button_reply.title } });
       else if (m.type === 'interactive' && m.interactive?.type === 'list_reply') mensajes.push({ ...base, tipo: 'lista', inp: { id: m.interactive.list_reply.id, lbl: m.interactive.list_reply.title } });
       else if (m.type === 'button') mensajes.push({ ...base, tipo: 'plantilla', inp: { id: String(m.button?.payload || ''), lbl: String(m.button?.text || '') } });
-      else if (m.type === 'image' || m.type === 'document') {
+      else if (m.type === 'image' || m.type === 'video' || m.type === 'document') {
         const x = m[m.type] || {};
-        const tipo = m.type === 'image' ? 'foto' : 'doc';
-        mensajes.push({ ...base, tipo, inp: { caption: String(x.caption || '').slice(0, 300) }, media: { id: String(x.id || ''), mime: String(x.mime_type || ''), nombre: String(x.filename || (tipo === 'foto' ? 'foto.jpg' : 'documento')), tipo } });
+        const tipo = m.type === 'image' ? 'foto' : m.type === 'video' || /^video\//.test(x.mime_type || '') ? 'video' : 'doc';
+        mensajes.push({ ...base, tipo, inp: { caption: String(x.caption || '').slice(0, 300) }, media: { id: String(x.id || ''), mime: String(x.mime_type || ''), nombre: String(x.filename || (tipo === 'foto' ? 'foto.jpg' : tipo === 'video' ? 'video.mp4' : 'documento')), tipo } });
       } else mensajes.push({ ...base, tipo: 'otro', inp: { txt: '' } });
     }
     for (const s of v.statuses || []) estados.push({ wamid: String(s.id || ''), estado: String(s.status || ''), cuando: new Date(Number(s.timestamp || 0) * 1000 || Date.now()).toISOString(), error: (s.errors || []).map((e: any) => `${e.code} ${e.title || e.message || ''}`.trim()).join('; ') });
@@ -101,6 +101,7 @@ export function plantillaDe(m: any, plantillas: Plantilla[]): { p: Plantilla; v:
   return null;
 }
 
+const url = (u: any) => /^https:\/\//.test(u || '');
 const absoluta = (url: string, app: string) => !url ? '' : /^https?:\/\//.test(url) ? url : url.startsWith('#') ? app.replace(/\/?$/, '/') + url : '';
 
 const plantillaCuerpo = (base: any, P: Plantilla, v: string[], m: any) => {
@@ -150,7 +151,10 @@ export function aGraph(m: any, o: { plantillas: Plantilla[]; app: string; ventan
     if (sections.length) return { cuerpo: { ...base, type: 'interactive', interactive: { type: 'list', body: { text: cut(texto, LIM.cuerpo) }, action: { button: cut(it.boton || 'Ver opciones', LIM.listaBt), sections } } } };
   }
   resp = resp.slice(0, LIM.bts);
-  if (resp.length) return { cuerpo: { ...base, type: 'interactive', interactive: { type: 'button', ...(/^https:\/\//.test(m.imagen || '') ? { header: { type: 'image', image: { link: m.imagen } } } : {}), body: { text: cut(texto, LIM.cuerpo) }, action: { buttons: resp.map(b => ({ type: 'reply', reply: { id: cut(b.id, LIM.id), title: cut(b.t, LIM.btT) } })) } } } };
+  if (resp.length) return { cuerpo: { ...base, type: 'interactive', interactive: { type: 'button', ...(url(m.video) ? { header: { type: 'video', video: { link: m.video } } } : url(m.imagen) ? { header: { type: 'image', image: { link: m.imagen } } } : {}), body: { text: cut(texto, LIM.cuerpo) }, action: { buttons: resp.map(b => ({ type: 'reply', reply: { id: cut(b.id, LIM.id), title: cut(b.t, LIM.btT) } })) } } } };
+  // Video o imagen sin botones: va el archivo con el texto al pie
+  if (url(m.video)) return { cuerpo: { ...base, type: 'video', video: { link: m.video, caption: cut(texto, LIM.cuerpo) } } };
+  if (url(m.imagen) && m.codigo === 'LIBRE') return { cuerpo: { ...base, type: 'image', image: { link: m.imagen, caption: cut(texto, LIM.cuerpo) } } };
   if (!texto.trim()) return { error: 'vacio' };
   return { cuerpo: { ...base, type: 'text', text: { body: cut(texto, LIM.texto), preview_url: /https?:\/\//.test(texto) } } };
 }
@@ -182,4 +186,14 @@ export function puedeEnviar(aj: any, to: string): { ok: boolean; motivo?: string
   const lista: string[] = (aj.solo_numeros || []).map(e164).filter(Boolean);
   if (lista.length && !lista.includes(e164(to))) return { ok: false, motivo: 'fuera de solo_numeros' };
   return { ok: true };
+}
+
+// Duración de un video MP4 o MOV en segundos (cabecera «mvhd»); 0 si no se puede leer
+export function duracionVideo(b: Uint8Array): number {
+  const v = new DataView(b.buffer, b.byteOffset, b.byteLength);
+  for (let i = 0; i + 36 < b.length; i++) if (b[i] === 0x6d && b[i + 1] === 0x76 && b[i + 2] === 0x68 && b[i + 3] === 0x64) {
+    const v1 = b[i + 4] === 1; const esc = v.getUint32(i + (v1 ? 24 : 16)); if (!esc) return 0;
+    return (v1 ? Number(v.getBigUint64(i + 28)) : v.getUint32(i + 20)) / esc;
+  }
+  return 0;
 }

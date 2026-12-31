@@ -15,7 +15,7 @@ type Opciones = {
 };
 
 // Lo que se saca del portal para usarlo desde afuera (todo vive dentro de su bloque { ... })
-const EXPORTA = ['S', 'D', 'COLS', 'mix', 'entrada27', 'ctx27', 'q27', 'waEntrada', 'waAccion', 'waResponder', 'waPatch', 'waSync', 'waDespachar', 'waPrio', 'log27', 'isDemo', 'APP_URL', 'waNow', 'int27', 'FL27', 'seriesGen', 'upd', 'faAprobado', 'waNuevo', 'flyOps', 'flyClave', 'flyListo', 'flyCut', 'flyLineas', 'flyEncaja', 'flySpeakers', 'aprobadoEv', 'oradorOK', 'comitesEv', 'flyerOK', 'flyHace', 'flyMedio', 'flyHuella', 'flySoloCara', 'flyFotoCorta', 'flyFotoIA', 'flyTono', 'flyCara'];
+const EXPORTA = ['S', 'D', 'COLS', 'mix', 'entrada27', 'ctx27', 'q27', 'waEntrada', 'waAccion', 'waResponder', 'waPatch', 'waSync', 'waDespachar', 'waPrio', 'log27', 'isDemo', 'APP_URL', 'waNow', 'int27', 'FL27', 'seriesGen', 'upd', 'faAprobado', 'waNuevo', 'flyOps', 'flyClave', 'flyListo', 'flyCut', 'flyLineas', 'flyEncaja', 'flySpeakers', 'aprobadoEv', 'oradorOK', 'comitesEv', 'flyerOK', 'flyHace', 'flyMedio', 'flyHuella', 'flySoloCara', 'flyFotoCorta', 'flyFotoIA', 'flyTono', 'flyCara', 'vidTomar', 'vidEntregar', 'vidFallo', 'vidDe', 'vidGuion', 'vidHace', 'VID_TIPOS', 'vidLeerCambio', 'vidCopy'];
 
 export async function crearMotor(o: Opciones) {
   const t0 = Date.now();
@@ -74,6 +74,7 @@ export async function crearMotor(o: Opciones) {
       const n = String(txt).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9ñ\s]/g, ' ').split(/\s+/).filter(Boolean);
       // Con un paso en curso (fecha, lugar…) las respuestas cortas son del paso; una frase larga es otra cosa: la IA
       // (el servidor cierra ese paso para que no quede trabado)
+      if (ses?.flow === 'video' && ses.paso === 'cambio') return false;   // «donde dice X debe decir Y» es para el video, no para la IA
       if (ses?.flow) return n.length >= 8;
       const Q = M.ctx27(num); if (!Q || typeof M.int27 !== 'function') return false;
       const it = M.int27(txt, Q) || {}; const k = it.k;

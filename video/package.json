@@ -1,0 +1,7 @@
+{
+  "name": "video-orador",
+  "private": true,
+  "type": "module",
+  "description": "Edita solo los videos que los oradores mandan por WhatsApp (ver docs/video-orador.md)",
+  "dependencies": { "gsap": "3.14.2", "hyperframes": "0.10.84" }
+}

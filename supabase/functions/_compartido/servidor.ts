@@ -1,6 +1,6 @@
 // Orquestación del WhatsApp real: lo que llega de Meta → motor del portal → lo que sale por Meta.
 // Todo lo que toca la base pasa por un «almacén» (en Supabase: almacenSupabase; en las pruebas: uno en memoria).
-import { avisoApagado, aGraph, bajarMedia, e164, enviar, leerWebhook, puedeEnviar, type Entrante, type Plantilla } from './meta.ts';
+import { avisoApagado, aGraph, bajarMedia, duracionVideo, e164, enviar, leerWebhook, puedeEnviar, type Entrante, type Plantilla } from './meta.ts';
 import type { Escritura } from './motor.ts';
 import { textoConfirmado, textoCiudad } from './registro.ts';
 import { flyersAlConfirmar, flyersPendientes, recibirImagen, type DepsFlyer } from './flyer-servicio.ts';
@@ -20,6 +20,8 @@ export type Almacen = {
   estadoEnvio(wamid: string, estado: string, error: string): Promise<void>;
   ajustes(): Promise<any>;                                  // ajustes.whatsapp: { envio_real, solo_numeros }
   subirMedia(ruta: string, bytes: Uint8Array, mime: string): Promise<string>; // devuelve un link para el portal
+  linksVideo?(ruta: string): Promise<{ subir: string }>;     // link de un solo uso para que el editor suba el video terminado
+  linkLectura?(ruta: string): Promise<string | null>;       // null si el archivo no está
   usuariosPorTelefono?(tel: string): Promise<{ email: string; nombre: string }[]>; // «olvidé mi contraseña»: cuentas con ese WhatsApp
   linkRecuperacion?(email: string, volver: string): Promise<string | null>;          // link de un solo uso para poner contraseña nueva
   confirmarRegistro?(codigo: string, tel: string): Promise<any>;
@@ -79,7 +81,7 @@ async function sumarCiudad(e: Entrante, ctx: Ctx, aj: any): Promise<string | nul
   return 'registro: ciudad ' + (r?.ciudad || ciudad);
 }
 
-const EXT: Record<string, string> = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'application/pdf': 'pdf', 'video/mp4': 'mp4', 'application/vnd.openxmlformats-officedocument.presentationml.presentation': 'pptx', 'application/vnd.ms-powerpoint': 'ppt', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document': 'docx', 'application/msword': 'doc' };
+const EXT: Record<string, string> = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'application/pdf': 'pdf', 'video/mp4': 'mp4', 'video/quicktime': 'mov', 'video/3gpp': '3gp', 'application/vnd.openxmlformats-officedocument.presentationml.presentation': 'pptx', 'application/vnd.ms-powerpoint': 'ppt', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document': 'docx', 'application/msword': 'doc' };
 
 // Una cosa a la vez por instancia: el motor guarda estado en memoria
 let cola: Promise<unknown> = Promise.resolve();
@@ -177,11 +179,13 @@ async function atender(e: Entrante, ctx: Ctx): Promise<string> {
   else if (e.media) {
     const b = e.media.id ? await bajarMedia(e.media.id, ctx.meta, ctx.fetch) : null;
     if (!b) { await mandar({ id: 'nomedia-' + e.wamid, telefono: e.de, codigo: 'LIBRE', texto: 'No pude recibir el archivo. ¿Me lo mandas otra vez?' }, ctx, mo, aj, true); return 'media sin bajar'; }
-    const mime = b.mime || e.media.mime; const ext = EXT[mime] || (e.media.tipo === 'foto' ? 'jpg' : 'bin');
-    const src = await ctx.almacen.subirMedia(`whatsapp/${q.mesaId || 'sin-mesa'}/${e.wamid.replace(/[^\w.-]/g, '_')}.${ext}`, b.bytes, mime);
-    r = await mo.entrada(e.de, { adj: { tipo: e.media.tipo, src, nombre: e.media.nombre, mime } }, ses);
+    const video = e.media.tipo === 'video';
+    if (video && b.bytes.length > 48e6) { await mandar({ id: 'pesado-' + e.wamid, telefono: e.de, codigo: 'LIBRE', texto: 'Ese video pesa mucho. Mándalo como video normal de WhatsApp, no como documento, de 30 segundos máximo.' }, ctx, mo, aj, true); return 'video muy pesado'; }
+    const mime = b.mime || e.media.mime; const ext = EXT[mime] || (e.media.tipo === 'foto' ? 'jpg' : video ? 'mp4' : 'bin');
+    const src = await ctx.almacen.subirMedia(`whatsapp/${q.mesaId || 'sin-mesa'}/${e.wamid.replace(/[^\w.-]/g, '_')}.${ext}`, b.bytes, video ? 'video/mp4' : mime);
+    r = await mo.entrada(e.de, { adj: { tipo: e.media.tipo, src, nombre: e.media.nombre, mime, ...(video ? { seg: Math.round(duracionVideo(b.bytes)) } : {}) } }, ses);
   } else if (e.tipo === 'otro' || !e.inp?.txt) {
-    await mandar({ id: 'otro-' + e.wamid, telefono: e.de, codigo: 'LIBRE', texto: 'Por ahora entiendo texto, botones, fotos y documentos. Escribe *menú* para ver lo que puedo hacer.' }, ctx, mo, aj, true);
+    await mandar({ id: 'otro-' + e.wamid, telefono: e.de, codigo: 'LIBRE', texto: 'Por ahora entiendo texto, botones, fotos, documentos y el video de los oradores. Escribe *menú* para ver lo que puedo hacer.' }, ctx, mo, aj, true);
     return 'tipo no soportado';
   } else r = await mo.entrada(e.de, { txt: e.inp.txt }, ses);
   await mo.esperar();
@@ -238,6 +242,34 @@ export function procesarCron(ctx: Ctx) {
   });
 }
 
+// Cola de videos del orador: la llama el editor (video/trabajador.mjs) por la función video-cola, con su propio secreto.
+//   { accion: 'hay' }                                     → { hay } (solo mira)
+//   { accion: 'tomar' }                                   → { trabajo: { id, version, ruta, subir, pedido } } o { trabajo: null }
+//   { accion: 'entregar', id, version, resultado }        → revisa que el archivo esté y lo deja «por aprobar»
+//   { accion: 'fallo', id, version, motivo }              → lo reintenta, o le pide otra toma al orador si no se oye
+// Los avisos a Comunicaciones y al orador los manda el motor de fechas en su siguiente vuelta.
+const rutaVideo = (e: any) => `videos/${e.mesaId || 'sin-mesa'}/${String(e.id).replace(/[^\w-]/g, '_')}-v${e.video?.version}.mp4`;
+export function procesarVideo(b: any, ctx: Ctx): Promise<{ status: number; body: any }> {
+  return enFila(async () => {
+    const mo = await ctx.motor(); const M: any = mo.M; const ver = Number(b?.version);
+    if (b?.accion === 'hay') return { status: 200, body: { hay: !!(await M.vidTomar(true)) } };
+    if (b?.accion === 'tomar') {
+      const t = await M.vidTomar(); await mo.esperar();
+      if (!t) return { status: 200, body: { trabajo: null } };
+      const ruta = rutaVideo({ id: t.id, mesaId: t.mesaId, video: { version: t.version } });
+      return { status: 200, body: { trabajo: { id: t.id, version: t.version, subir: (await ctx.almacen.linksVideo!(ruta)).subir, pedido: t.pedido } } };
+    }
+    if (b?.accion === 'entregar') {
+      const e = mo.S.eventos.find((x: any) => x.id === b.id);
+      const url = e && e.video?.version === ver ? await ctx.almacen.linkLectura!(rutaVideo(e)) : null;
+      const ok = url ? await M.vidEntregar(b.id, ver, url, b.resultado || {}) : false; await mo.esperar();
+      return { status: ok ? 200 : 409, body: { ok } };
+    }
+    if (b?.accion === 'fallo') { const ok = await M.vidFallo(b.id, ver, String(b.motivo || '')); await mo.esperar(); return { status: ok ? 200 : 409, body: { ok } }; }
+    return { status: 400, body: { error: 'acción desconocida' } };
+  });
+}
+
 // Motor compartido entre llamadas de la misma instancia: carga todo una vez y luego solo lo que cambió
 export function motorCompartido(crear: (docs: Record<string, any[]>, persistir: (e: Escritura) => Promise<void>) => Promise<Motor>, almacen: Almacen, ahora: () => number = Date.now) {
   let mo: Motor | null = null, cargado = 0, marca = '';
@@ -286,6 +318,8 @@ export function almacenSupabase(sb: any): Almacen {
       if (error) { console.error('linkRecuperacion', error.message); return null; }
       return data?.properties?.action_link || null;
     },
+    linksVideo: async (ruta: string) => ({ subir: ok(await sb.storage.from('mesa').createSignedUploadUrl(ruta, { upsert: true })).signedUrl }),
+    linkLectura: async (ruta: string) => { const r = await sb.storage.from('mesa').createSignedUrl(ruta, 365 * 24 * 3600); return r.error ? null : r.data.signedUrl; },
     subirMedia: async (ruta: string, bytes: Uint8Array, mime: string) => {
       ok(await sb.storage.from('mesa').upload(ruta, bytes, { contentType: mime || 'application/octet-stream', upsert: true }));
       const d = ok(await sb.storage.from('mesa').createSignedUrl(ruta, 365 * 24 * 3600));

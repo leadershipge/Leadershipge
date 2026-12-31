@@ -1,0 +1,45 @@
+# Edita los videos que los oradores mandan por WhatsApp (docs/video-orador.md).
+# Cada 15 minutos mira la cola; si no hay nada, termina en segundos. El repositorio es público: no se imprime ni se guarda nada de las personas.
+name: Video del orador
+on:
+  schedule: [{ cron: '7,22,37,52 * * * *' }]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency: { group: video-orador, cancel-in-progress: false }
+env:
+  VIDEO_COLA_URL: ${{ secrets.VIDEO_COLA_URL }}
+  VIDEO_SECRETO: ${{ secrets.VIDEO_SECRETO }}
+  VIDEO_MODELO: ${{ github.workspace }}/video/modelo
+  HYPERFRAMES_NO_TELEMETRY: '1'
+  DO_NOT_TRACK: '1'
+jobs:
+  editar:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - id: cola
+        run: node video/trabajador.mjs --hay
+      - if: steps.cola.outputs.hay == 'si'
+        uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - if: steps.cola.outputs.hay == 'si'
+        id: modelo
+        uses: actions/cache@v4
+        with: { path: video/modelo, key: parakeet-v3-int8-rvm }
+      - if: steps.cola.outputs.hay == 'si' && steps.modelo.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p video/modelo
+          curl -sSfL https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8.tar.bz2 | tar xj -C video/modelo --strip-components=1
+          curl -sSfL -o video/modelo/rvm.onnx https://github.com/PeterL1n/RobustVideoMatting/releases/download/v1.0.0/rvm_mobilenetv3_fp32.onnx
+      - if: steps.cola.outputs.hay == 'si'
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          pip install -q -r video/requirements.txt
+          npm ci --prefix video --no-audit --no-fund
+          npx --prefix video hyperframes browser ensure
+      - if: steps.cola.outputs.hay == 'si'
+        run: node video/trabajador.mjs

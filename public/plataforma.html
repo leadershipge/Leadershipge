@@ -4338,6 +4338,7 @@ function flyerTab(e){const t=flyTask(e),ch=flyChecks(e),blk=ch.filter(c=>c[0]===
  <div class="t3 xs" style="margin-top:10px">El diseño se ajusta de 1 a 4 speakers. Foto, rango y género salen del banco de líderes. Si alguien no está en el banco, agrégalo con «Editar flyer».</div></div></section>
  ${com.length?`<section class="card fy-com"><div class="ch"><h2>Comunicado oficial</h2><span class="pill p-w">Por publicar</span></div><div class="cpad"><div class="t2 sm">Cambió después de publicar el flyer:</div><ul class="fy-chk">${com.map(c=>`<li class="w"><i aria-hidden="true"></i><span><b>${esc(c.l)}:</b> ${esc(c.antes||'—')} → ${esc(c.ahora||'—')}</span></li>`).join('')}</ul>
  <canvas class="fy-comc" data-fly="${id}" data-com="1" data-k=".4" width="432" height="540" role="img" aria-label="Comunicado oficial"></canvas><div class="fy-btns"><button class="btn pri s" data-a="flyCom" data-id="${id}">Descargar comunicado</button><button class="btn s gh" data-a="flyComOk" data-id="${id}">Ya lo publicamos</button></div></div></section>`:''}
+ ${vidCard(e)}
  </div></div>`}
 // Tarjeta para el comité de Comunicaciones (todos los eventos) y para el capitán (solo lo que pide acción)
 function flyersCard(ms,cap){const hoy=today();const evs=S.eventos.filter(e=>e.mesaId===ms.id&&e.fecha&&e.fecha>=hoy&&aprobadoEv(e)&&flyHace(e)&&e.estado!=='CANCELADO'&&comitesEv(e).includes('Comunicaciones')).sort((a,b)=>a.fecha<b.fecha?-1:1);
@@ -5467,6 +5468,9 @@ const WA_T={
  'ORA-07':{n:'Pedidos del día (ventanilla única)',cat:'utility',para:'Orador',vars:['orador','evento','lista de pedidos'],bot:[['Envío todo hoy','venTodo'],['Necesito ayuda','humano']],adic:1},
  'ORA-08':{n:'Entrega del orador al comité',cat:'utility',para:'Comité que pidió',vars:['nombre','orador','lo que envió'],bot:[],adic:1},
  'COM-01':{n:'Flyer para aprobar',cat:'utility',para:'Comunicaciones',vars:['nombre','orador','evento'],bot:[['Aprobar flyer','flyOk'],['Pedir cambio','flyCambio']]},
+ 'ORA-10':{n:'Video de 30 segundos',cat:'utility',para:'Orador',vars:['orador','evento','para quién'],bot:[['Ver qué decir','vidGuion'],['No voy a poder','vidNo']]},
+ 'COM-02':{n:'Video del orador para aprobar',cat:'utility',para:'Comunicaciones',vars:['nombre','orador','evento','duración','avisos'],bot:[['Ver video','vidVer'],['Aprobar video','vidOk'],['Pedir cambio','vidCambio']]},
+ 'COM-03':{n:'Video y flyer listos para publicar',cat:'utility',para:'Comunicaciones',vars:['nombre','evento'],bot:[['Recibir todo','vidPaq']]},
  'VEN-01':{n:'Link de compra · al publicar',cat:'marketing',para:'Lista de difusión de la mesa (suscritos)',vars:['evento','orador','fecha','link'],bot:[['Comprar entrada','url'],['Dejar de recibir','baja']]},
  'VEN-02':{n:'Link de compra · día −7',cat:'marketing',para:'Lista de difusión',vars:['evento','orador','link'],bot:[['Comprar entrada','url'],['Dejar de recibir','baja']]},
  'VEN-03':{n:'Link de compra · día −3',cat:'marketing',para:'Lista de difusión',vars:['evento','cupos','link'],bot:[['Comprar entrada','url'],['Dejar de recibir','baja']]},
@@ -5586,6 +5590,7 @@ function waGenerar(now){const out=[];const tNow=+now;const desde=tNow-WA.ventana
    if(enc){add(Object.assign({},base,or,{clave:'ora03|'+e.id+'|'+e.orador,codigo:'ORA-03',cuando:tc,texto:`Hola, ${waFirst(or.paraNombre)}. Tu encargado de Atención al orador es ${enc.paraNombre}${enc.telefono?' (WhatsApp '+enc.telefono+')':''}. Coordina tu llegada, transporte y hospedaje. Lo que pidan los demás comités te llega por este chat, en un solo mensaje al día.`}));
     add(Object.assign({},base,enc,{clave:'ora03e|'+e.id+'|'+e.orador,codigo:'ORA-03',cuando:tc,texto:`Hola, ${waFirst(enc.paraNombre)}. ${or.paraNombre} confirmó para «${ev}». Eres su encargado: escríbele para coordinar llegada y hospedaje. Su WhatsApp: ${or.telefono||'está en la plataforma'}. Los demás comités le piden cosas solo por el asistente (ventanilla única).`}))}
    add(Object.assign({},base,{para:'sala:'+e.id,paraNombre:'Sala · '+ev,rol:'sala',clave:'salora|'+e.id+'|'+e.orador,codigo:'SAL-01',cuando:tc,texto:`Orador confirmado: ${or.paraNombre}. Comunicaciones ya puede armar el flyer.`}));
+   vidGenerar(e,add,{base,or,ok,now,tz,hoy,enVentana,ev});
    if(comitesEv(e).includes('Comunicaciones')&&!flyerOK(e)){const d=waDelegados(e,'Comunicaciones')[0];const fl=flyListo(e);
     // En la plataforma real el servidor arma el flyer al confirmar: el aviso sale con la imagen; si en 2 horas no se pudo (falta la foto), sale sin ella
     const espera=S.db&&!isDemo(e.id)&&!e.serieId&&!fl&&+now-+tc<2*36e5;
@@ -5727,7 +5732,7 @@ async function waAccion(m,b){const e=waEv(m);const k=b.k;const now=waNow().toISO
   case 'verInf':{if(e)A.verInforme({dataset:{id:e.id}});return}
   case 'enc':{waPatch('mensajes',m,{calificacion:b.t});r='¡Gracias por calificar!';break}
   case 'baja':{r='Listo, no te enviaré más avisos. Escribe «Hola» si quieres volver.';break}
-  default:r=null}
+  default:{r=null;if(VID_ACC[k]){reqEv();const x=await VID_ACC[k](m,e);r=x.r;bts=x.bts||null}}}
  return {r,bts}}
 
 // intención del texto libre (solo del dominio del evento).
@@ -7891,6 +7896,7 @@ function filas27(Q){const e=Q.e;const c=Q.com;const R=[];const add=(id,t,d,s)=>R
   if(e&&!ok)add('go:confirmo','Confirmar','Confirmo mi participación','Mi participación');
   add('go:pedidos','Lo que me piden','Todo junto en un solo mensaje','Mi participación');add('go:material','Enviar material','Foto, título o diapositivas','Mi participación');
   add('go:itinerario','Mi itinerario','Llegada, hotel, prueba de sonido','Mi viaje');if(e&&e.fecha===hoy){add('go:camino','Voy en camino','Le aviso a mi encargado','Mi viaje');add('go:llegue','Ya llegué','Le aviso a mi encargado','Mi viaje')}
+  if(ok&&vidHace(e))add('go:video','Video de 30 segundos','Qué decir y cómo grabarlo','Mi participación');
   if(e&&!ok)add('go:noPuedo','No puedo asistir','Aviso a Oradores para el cambio','Mi participación');add('go:humano','Hablar con alguien','Mi encargado me escribe','Ayuda');return R}
  if(Q.rol==='capmesa'){add('go:crear','Crear evento','Tipo, fecha, hora, lugar y orador','Eventos');add('go:semaforo','Semáforo de comités','Cómo va cada comité','Eventos');
   add('go:aprobar','Aprobar listas','Tareas que marcaron listas','Eventos');add('go:ventas','Ventas','Boletas y recaudo','Eventos');add('go:perseguir','Perseguir atrasadas','Recordatorio ya escrito','Eventos');
@@ -7899,6 +7905,7 @@ function filas27(Q){const e=Q.e;const c=Q.com;const R=[];const add=(id,t,d,s)=>R
  if(Q.rol==='capcom'){add('go:estado','Estado del comité','Semáforo y pendientes',c);add('go:delegado','Asignar delegado','Delegado de la semana',c);add('go:perseguir','Perseguir atrasadas','Recordatorio ya escrito',c);add('go:aprobar','Aprobar listas','Lo que marcó tu equipo',c)}
  const fin=c===COM_FIN,log=c===COM_LOG;
  if(c===COM_COM)add('go:flyer',Q.rol==='capcom'?'Aprobar flyer':'Flyer','Ver, aprobar y compartir',c);
+ if(c===COM_COM&&vidHace(e))add('go:video','Video del orador','Ver, aprobar o pedirlo',c);
  if(c===COM_ORA){add('go:orador','Orador del evento','Confirmar o cambiar',c);if(Q.rol==='capcom')add('go:calificar','Calificar orador','A, B o C · uso interno',c)}
  if(fin){const pend=e&&e.estado==='BORRADOR'&&e.envioFinanzas;if(pend)add('go:presupuesto','Aprobar presupuesto','Evento enviado por el capitán',c);
   add('go:venta','Registrar venta','Efectivo, Nequi o Daviplata',c);add('go:gastosOk','Aprobar gastos','Gastos con comprobante',c);if(post)add('go:caja','Cerrar caja','Conteo del efectivo',c);else add('go:ventas','Ventas','Boletas y recaudo',c)}
@@ -7940,6 +7947,7 @@ const INT27=[
  ['checkin',['validar entrada','validar boleta','check in','checkin','codigo de la boleta','escanear','registro en puerta','validar']],
  ['asistencia',['asistencia','cuantos llegaron','cuantos han entrado','aforo','cuantos entraron']],
  ['flyer',['flyer','afiche','aprobar flyer','ver flyer','pieza grafica']],
+ ['video',['video','video del orador','que digo en el video','guion del video','pedir el video']],
  ['compartir',['compartir flyer','compartir','difundir','reenviar flyer']],
  ['orador',['orador','confirmar orador','conferencista','speaker']],
  ['cambiarOrador',['cambiar orador','cambio de orador','otro orador']],
@@ -7971,7 +7979,7 @@ function int27(txt,Q){const n=f27(txt).replace(/[:\/\-.,]/g,' ').replace(/\s+/g,
 
 // ---------- permisos: qué puede hacer cada rol por chat (lo mismo que en el portal) ----------
 function perm27(Q,k){const c=Q.com;const lid=Q.rol==='capmesa';const cap=Q.rol==='capcom';const o=Q.k==='o';
- const oraK=['confirmo','pedidos','material','itinerario','camino','llegue','humano','noPuedo','menu','eventos','gracias','cancelar','datos'];
+ const oraK=['confirmo','pedidos','material','itinerario','camino','llegue','humano','noPuedo','menu','eventos','gracias','cancelar','datos','video'];
  if(o)return oraK.includes(k)?'':'Por aquí te ayudo con tu participación como orador: confirmar, lo que te piden, tu itinerario y avisar cuando llegas.';
  if(['confirmo','pedidos','material','camino','llegue','itinerario'].includes(k)&&!(k==='itinerario'&&(c==='Atención al orador'||c===COM_ORA||lid)))return 'Eso es del chat del orador. Escribe *menú* para ver lo tuyo.';
  const solo={crear:['capmesa'],semaforo:['capmesa'],informe:['capmesa'],delegado:['capcom'],estado:['capcom'],aprobar:['capmesa','capcom'],perseguir:['capmesa','capcom']};
@@ -8141,6 +8149,172 @@ FL27.aprobar={ini(Q){const e=Q.e;if(!e)return sin27(Q);const rv=tEv27(e).filter(
   if(id==='ap:una')return out27(Q,'Elige la tarea que apruebas:',lista27('Elegir tarea',[{t:'Por aprobar',filas:rv.slice(0,LIM27.filas).map(filaT27)}]));
   if(id.startsWith('t:')){const t=rv.find(x=>x.id===id.slice(2));if(!t)return out27(Q,'Esa tarea ya no está por aprobar.');await aprobarT27(Q,[t]);const q=rv.length-1;if(!q)fin27(Q);return out27(Q,`✅ Aprobada: «${t.titulo}».${q?` Quedan ${q}.`:''}`,q?bts27(['ap:una','Siguiente'],['ap:todas',`Aprobar todas (${q})`]):bts27(['menu','Menú']))}
   return false}};
+
+// ===== Video del orador: el asistente lo pide, se edita solo y Comunicaciones lo aprueba =====
+// Ver docs/video-orador.md. La edición corre aparte (carpeta video/) y habla con la función video-cola: aquí viven las reglas.
+// evento.video = {estado, version, orador, crudo, url, texto, alertas, notas, cambios, clave…}
+//   en_cola → editando → por_aprobar → aprobado   ·   repetir (hay que grabarlo otra vez)   ·   fallo (no se pudo editar)
+const VID={tope:40,min:5,intentos:3,dias:2};
+const VID_OJO={negocio:'No prometas ingresos ni digas cuánta plata se gana.',bienestar:'No digas que un producto cura, trata o previene una enfermedad.',meeting:'No prometas ingresos ni menciones tu rango: es un evento con invitados.',edubien:'Es para invitados y es educación: no hables del negocio ni de rangos, y no digas que un producto cura, trata o previene una enfermedad.',edufin:'Es para invitados y es educación: no hables del negocio, ni de rangos, ni de cuánta plata se gana.'};
+const VID_AMBOS='socios e invitados',VID_SOCIOS='socios solamente';
+// para: a quién le habla · va: contexto del evento · di: los tres puntos · ej: ejemplo de unos 25 segundos · color: fondo del cierre, acento y texto sobre el acento
+const VID_TIPOS={
+ 'super-meeting':{para:VID_AMBOS,ojo:'meeting',color:['#8E0A12','#D7141A','#FFFFFF'],cta:'Pide tu entrada a quien te invitó',va:'Es el gran evento empresarial de la ciudad: negocio, visión e historias de personas reales.',di:['Quién eres, qué día es y dónde','Qué se llevan: cómo funciona el negocio y cómo empezar','Al socio, que llegue con un invitado. Al invitado, que venga con la mente abierta'],ej:'Vamos a hablar de negocio: cómo empezar desde cero y cómo construir un equipo. Si ya eres socio, trae a esa persona que siempre te pregunta a qué te dedicas. Y si es tu primera vez, ven con la mente abierta.'},
+ coffee:{para:VID_AMBOS,ojo:'negocio',color:['#4A2F1A','#8A5A33','#FFFFFF'],cta:'Pide tu puesto a quien te invitó',va:'Es un encuentro pequeño y cercano, con café, para contar la oportunidad y resolver preguntas.',di:['Quién eres, qué día es y dónde','Un adelanto de lo que vas a contar de la oportunidad','Invita a venir a preguntar, sin compromiso'],ej:'Nos tomamos un café y te cuento con calma cómo funciona esta oportunidad y por qué la escogí yo. Trae todas tus preguntas. Si eres socio, invita a alguien que esté buscando algo diferente.'},
+ academia:{para:VID_SOCIOS,ojo:'negocio',color:['#075C72','#0A8FB0','#FFFFFF'],cta:'Te esperamos en la academia',va:'Es formación de líderes para los socios. No es para invitados: háblale al equipo.',di:['Quién eres, qué día es y dónde','Qué va a aprender el socio para su liderazgo','Que venga con su equipo y con qué anotar'],ej:'Socio, esta academia es para ti. Vamos a trabajar el liderazgo: cómo acompañar a tu equipo y cómo crecer sin hacerlo todo tú. Ven con tu gente y trae libreta, porque te vas con tareas claras.'},
+ seminario:{para:VID_SOCIOS,ojo:'negocio',color:['#123F94','#1F6FE0','#FFFFFF'],cta:'Trae a tus socios nuevos',va:'Es la bienvenida a los socios nuevos: los primeros pasos y cómo duplicar el negocio.',di:['Quién eres, qué día es y dónde','Que ahí aprenden los primeros pasos, desde cero','A los líderes, que traigan a sus nuevos'],ej:'Si acabas de empezar, este seminario es para ti. Te mostramos los primeros pasos, uno por uno, para que arranques con el pie derecho. Y si ya eres líder, trae a tus socios nuevos.'},
+ basicos:{para:VID_SOCIOS,ojo:'negocio',color:['#4A1A7C','#7A2FC4','#FFFFFF'],cta:'Trae a tus socios nuevos',va:'Es lo esencial del negocio para el socio que está empezando.',di:['Quién eres, qué día es y dónde','Qué tema básico va a quedar claro','Que venga aunque ya haya estado: repasar también suma'],ej:'Vamos a repasar lo básico, eso que hace que el negocio funcione. Si estás empezando, aquí se te aclara todo. Y si ya llevas tiempo, ven a repasar y trae a tu equipo.'},
+ 'master-wellness':{para:VID_AMBOS,ojo:'edubien',color:['#2B4226','#5F7F4C','#FFFFFF'],cta:'Pide tu puesto a quien te invitó',va:'Es una clase de educación en bienestar, pensada para invitados.',di:['Quién eres, qué día es y dónde','El tema, y una cosa práctica que van a aprender','Que inviten a quien le sirva ese tema'],ej:'Vamos a hablar de bienestar a fondo y en palabras sencillas. Te vas a llevar hábitos que puedes empezar al otro día. Ven, y trae a alguien a quien le sirva escucharlo.'},
+ 'master-financiera':{para:VID_AMBOS,ojo:'edufin',color:['#33491C','#C4F042','#16200C'],cta:'Pide tu puesto a quien te invitó',va:'Es una clase de educación financiera, pensada para invitados.',di:['Quién eres, qué día es y dónde','El tema, y una cosa práctica que van a aprender','Que inviten a quien quiera aprender de finanzas'],ej:'Las finanzas casi nunca nos las enseñan en el colegio. En esta clase vamos a aprenderlas desde cero y con ejemplos: presupuesto, ahorro y deudas. Trae libreta, y trae a alguien que también quiera aprender.'},
+ 'master-class':{para:VID_AMBOS,ojo:'edufin',color:['#23242C','#C9CAD4','#17181E'],cta:'Pide tu puesto a quien te invitó',va:'Es una clase a fondo de un solo tema.',di:['Quién eres, qué día es y dónde','El tema y para qué les sirve','A quién deben invitar'],ej:'Vamos a dedicarle toda la clase a un solo tema, a fondo y con ejemplos. Te vas a llevar algo que puedes usar de una vez. Ven y trae a alguien a quien le sirva.'},
+ 'sala-vip':{para:'socios de Oro en adelante',ojo:'negocio',color:['#10214A','#E8B859','#10214A'],cta:'Pide el enlace a tu líder',va:'Es una mentoría cerrada para líderes de Oro en adelante.',di:['Quién eres, qué día es y a qué hora','El tema que vas a trabajar con los líderes','Que se conecten a tiempo y con cámara'],ej:'Líder, esta sala es para los que ya están construyendo en grande. Vamos a trabajar decisiones de liderazgo, de tú a tú. Conéctate a tiempo, prende la cámara y trae tus preguntas.'},
+ 'liderazgo-global':{para:VID_SOCIOS,ojo:'negocio',color:['#0E4D59','#167A8B','#FFFFFF'],cta:'Conéctate con tu equipo',va:'Es la academia de liderazgo virtual, con socios de varios países. No es para invitados.',di:['Quién eres, qué día es y que es virtual','Qué va a aprender el socio','Que se conecte con su equipo y mire la hora de su país'],ej:'Socio, donde estés, esta academia es para ti. Vamos a hablar de liderazgo con equipos de varios países. Mira la hora de tu ciudad en el flyer, conéctate y dile a tu equipo.'},
+ 'jueves-bienestar':{para:VID_AMBOS,ojo:'bienestar',color:['#263622','#3D5636','#FFFFFF'],cta:'Conéctate desde donde estés',va:'Es un espacio virtual de bienestar, abierto a todos.',di:['Quién eres, qué día es y que es virtual y gratis','El tema de bienestar que vas a compartir','Que lo vean en familia o le manden el enlace a alguien'],ej:'Este jueves nos vemos para hablar de bienestar, sin salir de la casa. Te comparto hábitos sencillos que me han servido. Conéctate y mándale este video a alguien que lo necesite.'}
+};
+const vidHace=e=>!!e&&!!VID_TIPOS[e.tipo];
+const VID_DIA=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
+const vidVirtual=e=>!!VIRT[e.tipo]||e.formato==='Virtual';
+const vidCiudad=e=>vidVirtual(e)?'':(S.mesas.find(m=>m.id===e.mesaId)?.ciudad||'');
+const vidFecha=e=>{const [y,m,d]=e.fecha.split('-').map(Number);return{sem:VID_DIA[new Date(y,m-1,d).getDay()],dia:String(d),mes:MESL[m-1],hora:h12(e.horaInicio)||e.hora||''}};
+const vidDonde=e=>vidVirtual(e)?'Virtual · '+(VIRT[e.tipo]||e.lugar||'Zoom'):[e.lugar,vidCiudad(e)].filter(Boolean).join(', ');
+const vidTitulo=e=>[CATALOGO[e.tipo]?.n||e.nombre,vidCiudad(e)].filter(Boolean).join(' ');
+// El video vale mientras hable el mismo orador
+const vidDe=e=>e?.video&&waNorm(e.video.orador)===waNorm(e.orador)?e.video:null;
+const vidFlyer=e=>{const u=e.flyer||flyListo(e)?.url||'';return /^https:\/\//.test(u)?u:''};
+const vidOra=e=>{const o=waOradorDe(e)?.o;return{nombre:o?oraNombre(o).replace(/^(diamante( ejecutivo| premier| royal)?|platino|oro)\s+/i,''):flySinRango(e.orador),rango:FLY_SOLO_NOMBRE.includes(e.tipo)?'':o?.rango||flyRangoTxt(e.orador)||'',rotulo:/^(f|mujer)/.test(flyNorm(o?.genero))?'SPEAKER INVITADA':'SPEAKER INVITADO'}};
+// Título en grande: renglón pequeño, palabra gigante y palabra de apoyo
+const VID_TIT={'super-meeting':['EVENTO EMPRESARIAL','SÚPER','MEETING'],coffee:['UN CAFÉ PARA CONVERSAR','COFFEE','GRUPAL'],academia:['ACADEMIA DE','LIDERAZGO',''],seminario:['SEMINARIO DE','INDUCCIÓN','Y BIENVENIDA'],basicos:['ESCUELA DE','BÁSICOS',''],'master-class':['UN TEMA A FONDO','MASTER','CLASS'],'master-wellness':['EDUCACIÓN EN BIENESTAR','MASTERCLASS','WELLNESS'],'master-financiera':['EDUCACIÓN FINANCIERA','MASTERCLASS','FINANCIERA'],'sala-vip':['MENTORÍA DE LÍDERES','SALA VIP',''],'liderazgo-global':['ACADEMIA DE','LIDERAZGO','GLOBAL'],'jueves-bienestar':['JUEVES DE','BIENESTAR','GLOBAL']};
+const vidPrecio=e=>VID_TIPOS[e.tipo]?.para===VID_AMBOS&&!vidVirtual(e)&&+e.precio>0?'$'+String(Math.round(+e.precio)).replace(/\B(?=(\d{3})+$)/g,'.'):'';
+const vidHora=h=>String(h||'').replace(/\s*([ap])\.?\s*m\.?/i,(_,x)=>' '+x.toUpperCase()+'M');
+// Lo que sale escrito en el video: si cambia, se edita otra vez
+const vidClave=e=>waHash(JSON.stringify([vidTitulo(e),e.fecha,vidFecha(e).hora,vidDonde(e),vidOra(e),e.horaApertura||'',vidPrecio(e)]));
+const vidSeg=n=>pl(Math.round(n||0),'segundo','segundos');
+
+// ---------- qué decir, según el evento ----------
+function vidGuion(e,quien){const T=VID_TIPOS[e.tipo],f=vidFecha(e);const n=quien||vidOra(e).nombre;const lug=vidVirtual(e)?'por '+(VIRT[e.tipo]||e.lugar||'Zoom'):vidCiudad(e)?'en '+vidCiudad(e):'';const cu=`el ${f.sem} ${f.dia} de ${f.mes}${f.hora?' a las '+f.hora:''}`;
+ return `🎬 *Tu video para «${e.nombre}»*\n${cu[0].toUpperCase()+cu.slice(1)} · ${vidDonde(e)}\n\n*Para quién:* ${T.para}.\n*De qué va:* ${T.va}${e.tema?` El tema es «${e.tema}».`:''}\n\n*Di estas tres cosas, con tus palabras:*\n${T.di.map((x,i)=>`${i+1}. ${x}`).join('\n')}\n\n*Un ejemplo:*\n_Hola, soy ${n}. Nos vemos ${cu}${lug?' '+lug:''}. ${T.ej} ¡Te espero!_\n\n*Cómo grabarlo:*\n• Celular parado, a la altura de los ojos, y que se te vea hasta la cintura\n• Deja espacio encima de la cabeza: ahí ponemos las palabras grandes\n• De frente a una ventana y sin ruido\n• 30 segundos máximo, de una sola toma. Si te equivocas, haz una pausa y repite la frase\n• ${VID_OJO[T.ojo]}\n\nMándamelo aquí mismo. Nosotros le ponemos cortes, subtítulos y el flyer. Al enviarlo autorizas que lo publiquemos para este evento.`}
+// Texto listo para publicar
+function vidCopy(e){const T=VID_TIPOS[e.tipo],f=vidFecha(e),o=vidOra(e);const inv=T.para===VID_AMBOS;
+ return `*${vidTitulo(e)}*${e.tema?'\n'+e.tema:''}\nCon ${o.nombre}${o.rango?', '+o.rango:''}\n\n📅 ${f.sem[0].toUpperCase()+f.sem.slice(1)} ${f.dia} de ${f.mes}${f.hora?', '+f.hora:''}\n📍 ${vidDonde(e)}\n\n${inv?'Para socios e invitados. '+T.cta+'.':'Solo para '+T.para.replace(' solamente','')+'. '+T.cta+'.'}${inv&&publicable(e)?'\n🎟 '+waLink(e):''}`}
+
+// ---------- cola de edición (la usa la función video-cola) ----------
+function vidPedido(e){const T=VID_TIPOS[e.tipo],v=e.video,f=vidFecha(e),o=vidOra(e);const Sem=f.sem[0].toUpperCase()+f.sem.slice(1);
+ const [arriba,a,b]=VID_TIT[e.tipo],cat=CATALOGO[e.tipo]?.n;
+ return{video:v.crudo,titulo:vidTitulo(e),titular:{arriba,a,b},nombres:[cat,[a,b].filter(Boolean).join(' ')].filter(Boolean),ciudad:vidCiudad(e),virtual:vidVirtual(e),lugar:vidVirtual(e)?vidDonde(e):(e.lugar||vidCiudad(e)),
+  fecha:{dia:f.dia,mes:f.mes,sem:Sem,horaSola:vidHora(f.hora)},apertura:vidVirtual(e)||!e.horaApertura?'':vidHora(h12(e.horaApertura)),precio:vidPrecio(e),orador:o.nombre,rango:o.rango,rotulo:o.rotulo,educacion:/^edu/.test(T.ojo),
+  color:{fondo:T.color[0],acento:T.color[1]},cta:T.cta,nota:T.para===VID_AMBOS?'Socios e invitados':'Solo '+T.para.replace(' solamente',''),
+  glosario:[...new Set([cat,vidCiudad(e),...o.nombre.split(' '),e.lugar,'Leadership','Gano Excel'].filter(x=>x&&x.length>2))],destacar:[vidCiudad(e),e.tema].filter(Boolean),cambios:v.cambios||{}}}
+const vidViejo=(iso,min)=>!iso||+waNow()-+new Date(iso)>min*6e4;
+// Toma el siguiente video por editar. También los ya editados cuyo evento cambió (fecha, lugar…)
+async function vidTomar(mirar){const hoy=today();const L=S.eventos.filter(e=>vidHace(e)&&vidDe(e)&&e.video.crudo&&e.estado!=='CANCELADO'&&e.fecha>=hoy).sort((a,b)=>a.fecha<b.fecha?-1:1);
+ for(const e of L){const v=e.video;const cola=v.estado==='en_cola'||(v.estado==='editando'&&vidViejo(v.tomado,45));const cambio=['por_aprobar','aprobado'].includes(v.estado)&&v.clave!==vidClave(e);
+  if(!cola&&!cambio)continue;if(mirar)return true;const n=cambio?1:(v.intentos||0)+1;
+  if(n>VID.intentos){await upd('eventos',e.id,{video:Object.assign({},v,{estado:'fallo',motivo:v.motivo||'la edición no terminó'})});continue}
+  const nv=Object.assign({},v,{estado:'editando',version:cambio?v.version+1:v.version,intentos:n,tomado:waNow().toISOString(),clave:vidClave(e)},cambio?{aprobado:null,paquete:null,porque:'cambió el evento'}:{});
+  await upd('eventos',e.id,{video:nv});return{id:e.id,mesaId:e.mesaId,version:nv.version,pedido:vidPedido(Object.assign({},e,{video:nv}))}}
+ return null}
+const vidEnCurso=(id,ver)=>{const e=S.eventos.find(x=>x.id===id);return e?.video?.estado==='editando'&&e.video.version===ver?e:null};
+async function vidEntregar(id,ver,url,r){const e=vidEnCurso(id,ver);if(!e)return false;const t=(x,n)=>String(x||'').slice(0,n),ls=x=>(Array.isArray(x)?x:[]).slice(0,6).map(y=>t(y,200));
+ await upd('eventos',id,{video:Object.assign({},e.video,{estado:'por_aprobar',url,intentos:0,motivo:'',editado:waNow().toISOString(),segundos:+r?.segundos||0,original:+r?.original||0,texto:t(r?.texto,1500),alertas:ls(r?.alertas),notas:ls(r?.notas)})});return true}
+const VID_REPETIR={sin_audio:'llegó sin sonido',sin_voz:'no se alcanza a entender la voz',sin_video:'el archivo no abrió'};
+async function vidFallo(id,ver,motivo){const e=vidEnCurso(id,ver);if(!e)return false;const rep=VID_REPETIR[motivo];const v=e.video;
+ await upd('eventos',id,{video:Object.assign({},v,rep?{estado:'repetir',motivo:rep,pedido:waNow().toISOString()}:{estado:(v.intentos||0)>=VID.intentos?'fallo':'en_cola',motivo:'la edición no terminó'})});return true}
+
+// ---------- recibir, corregir y aprobar ----------
+async function vidRecibir(e,adj,por){const a=vidDe(e),demo=isDemo(e.id);const v={orador:e.orador,version:(e.video?.version||0)+1,crudo:adj.src||'',seg:adj.seg||0,recibido:waNow().toISOString(),por,intentos:0,cambios:{}};
+ // En las mesas de ejemplo no hay servidor que edite: se muestra como si ya hubiera vuelto
+ await upd('eventos',e.id,{videoNo:null,video:Object.assign(v,demo?{estado:'por_aprobar',url:'',segundos:Math.max(5,(adj.seg||24)-3),texto:'Hola, soy '+vidOra(e).nombre+'. Te espero en '+vidTitulo(e)+'.',alertas:[],notas:[],clave:vidClave(e)}:{estado:'en_cola'})});return!!a}
+// «donde dice X debe decir Y», «cambia X por Y», «quita X». Solo lo que de verdad se dice en el video; lo demás se devuelve
+function vidLeerCambio(txt,dicho){const r={reemplazos:[],quitar:[],no:[]};const D=' '+waNorm(dicho)+' ';const lim=s=>String(s||'').replace(/^[\s"'«“”:,]+|[\s"'»“”.,;]+$/g,'');const esta=s=>{const n=waNorm(s);return!!n&&D.includes(' '+n+' ')};
+ for(const l of String(txt||'').split(/\n|;/).map(s=>s.trim()).filter(Boolean)){
+  let m=l.match(/dice\s+(.+?)[\s,»”"]+(?:y\s+)?(?:debe(?:r[ií]a)?\s+decir|deber[ií]a\s+ser|es|cambi\S*\s+por)\s+(.+)$/i)||l.match(/^(?:por favor\s+)?(?:cambi\S*|corrig\S*|reemplaz\S*)\s+(.+?)\s+por\s+(.+)$/i);
+  if(m){const de=lim(m[1]),a=lim(m[2]);if(esta(de)&&a)r.reemplazos.push({de,a});else r.no.push(l);continue}
+  m=l.match(/^(?:por favor\s+)?(?:quit\S*|borr\S*|elimin\S*|sac\S*|cort\S*)\s+(?:la parte\s+)?(?:(?:de|donde|que|cuando)\s+)?(?:dice\s+|la frase\s+|lo de\s+)?(.+)$/i);
+  if(m&&esta(lim(m[1])))r.quitar.push(lim(m[1]));else r.no.push(l)}
+ return r}
+async function vidCambiar(e,txt,por){const v=vidDe(e);if(!v||!['por_aprobar','aprobado'].includes(v.estado))return{ok:false,r:'Ese video ya no está para revisar.'};const c=vidLeerCambio(txt,v.texto);
+ if(!c.reemplazos.length&&!c.quitar.length)return{ok:false,r:'Ese cambio no lo sé hacer solo. Puedo corregir una palabra de los subtítulos («donde dice X debe decir Y») o quitar una frase («quita X»), con las palabras tal como salen en el video. Para algo distinto, pide otra toma.'};
+ const p=v.cambios||{};await upd('eventos',e.id,{video:Object.assign({},v,{estado:'en_cola',version:v.version+1,intentos:0,aprobado:null,paquete:null,porque:'cambio pedido por '+por,cambios:{reemplazos:(p.reemplazos||[]).concat(c.reemplazos),quitar:(p.quitar||[]).concat(c.quitar)}},isDemo(e.id)?{estado:'por_aprobar',editado:waNow().toISOString(),texto:c.reemplazos.reduce((t,x)=>t.split(x.de).join(x.a),v.texto)}:{})});
+ return{ok:true,r:`Listo: ${[...c.reemplazos.map(x=>`«${x.de}» queda «${x.a}»`),...c.quitar.map(x=>`quito «${x}»`)].join('; ')}.${c.no.length?' Esto no lo pude hacer: '+c.no.join('; ')+'.':''} Te mando la versión nueva cuando esté.`}}
+// chat: quien aprueba por WhatsApp recibe el paquete ahí mismo, y ya no hace falta el aviso COM-03
+async function vidAprobar(e,por,chat){const v=vidDe(e);if(!v||v.estado!=='por_aprobar')return v?.estado==='aprobado'?'El video ya estaba aprobado.':'Todavía no hay un video para aprobar.';
+ if(v.clave!==vidClave(e))return 'El evento cambió después de editar el video. Ya va una versión nueva; te la mando para aprobar.';
+ const nv=Object.assign({},v,{estado:'aprobado',aprobado:{por,cuando:waNow().toISOString()}});if(chat&&vidPaqueteListo(Object.assign({},e,{video:nv})))nv.paquete={cuando:waNow().toISOString(),para:chat};
+ await upd('eventos',e.id,{video:nv});return ''}
+async function vidOtraToma(e,por){const v=vidDe(e);if(!v)return false;await upd('eventos',e.id,{video:Object.assign({},v,{estado:'repetir',motivo:'Comunicaciones necesita una toma nueva',pedido:waNow().toISOString(),pidio:por,aprobado:null,paquete:null})});return true}
+const vidPaqueteListo=e=>vidDe(e)?.estado==='aprobado'&&e.video.clave===vidClave(e)&&flyAprobado(e)&&(!flyHace(e)||!!vidFlyer(e)||isDemo(e.id));
+// Video, flyer y texto para publicar, en el mismo chat
+async function vidEntregarPaquete(m,e){const v=e.video,fl=vidFlyer(e);waResponder(m,'Video aprobado de «'+e.nombre+'».',null,{video:v.url});if(fl)waResponder(m,'Flyer de «'+e.nombre+'».',null,{imagen:fl});
+ await upd('eventos',e.id,{video:Object.assign({},v,{paquete:{cuando:waNow().toISOString(),para:m.paraNombre}})});return 'Este es el texto para publicar, cópialo tal cual:\n\n'+vidCopy(e)+(VID_TIPOS[e.tipo].para===VID_AMBOS?'':'\n\n(Es un evento para socios: compártelo en los grupos, no en redes abiertas.)')}
+const vidDest=e=>(comitesEv(e).includes(COM_COM)?waDelegados(e,COM_COM)[0]:null)||waCapEv(e);
+
+// ---------- mensajes del motor de fechas ----------
+function vidGenerar(e,add,x){const {base,or,ok,now,tz,hoy,enVentana,ev}=x;if(!vidHace(e)||!or||!ok||e.fecha<hoy)return;const v=vidDe(e),T=VID_TIPOS[e.tipo],n=waFirst(or.paraNombre);const aTiempo=e.fecha>=addDays(hoy,VID.dias);
+ const pide=(clave,cuando,texto)=>add(Object.assign({},base,or,{clave:clave+'|'+e.id+'|'+e.orador,codigo:'ORA-10',cuando,texto}));
+ if(!v&&!e.videoNo&&or.o?.autoriza!==false&&aTiempo){const c0=e.oradorConfirmadoPor?.cuando;const man=e.videoPedir?.cuando;
+  // Al día siguiente de confirmar, a las 10 a. m.; si el evento está encima, el mismo día
+  const dia=c0&&waYmd(c0,tz);const t=man?new Date(man):!dia?null:addDays(dia,4)>=e.fecha?new Date(+new Date(c0)+36e5):waAt(addDays(dia,1),'10:00',tz);
+  if(t&&enVentana(+t))pide('ora10'+(man?'|'+man:''),t,`Hola, ${n}. Para invitar a «${ev}» te pedimos un video corto, de 30 segundos máximo, grabado con tu celular. Es para ${T.para}. Nosotros lo editamos y le ponemos los subtítulos. ¿Te digo qué decir?`);
+  const p=S.mensajes.filter(m=>m.codigo==='ORA-10'&&m.eventoId===e.id&&m.para===or.para&&m.enviado).sort((a,b)=>a.enviado<b.enviado?-1:1)[0];
+  if(p){const t2=waAt(addDays(waYmd(p.enviado,tz),3),'10:00',tz);if(enVentana(+t2))pide('ora10r',t2,`Hola, ${n}. ¿Cómo vas con el video de 30 segundos para «${ev}»? Nos sirve hasta el ${waDiaTxt(addDays(e.fecha,-VID.dias))}.`)}}
+ if(v?.estado==='repetir'&&aTiempo)pide('ora10x|'+v.version+'|'+v.pedido,new Date(v.pedido),`Hola, ${n}. Recibimos tu video para «${ev}», pero necesitamos que lo grabes otra vez: ${v.motivo}. ¿Nos ayudas con otra toma de 30 segundos?`);
+ const d=v&&vidDest(e);if(!d)return;const com=(clave,cod,cuando,o)=>add(Object.assign({},base,d,{clave:clave+'|'+e.id+'|'+v.version,codigo:cod,cuando},o));
+ // La versión que ella misma pidió corregir llega apenas esté, sin contar para el tope diario
+ if(v.estado==='por_aprobar'&&v.editado)com('com02','COM-02',new Date(v.editado),{video:v.url,diaEvento:/^cambio pedido/.test(v.porque||''),texto:`Hola, ${waFirst(d.paraNombre)}. El video de ${or.paraNombre} para «${ev}» ya está editado y dura ${vidSeg(v.segundos)}. ${v.alertas?.length?'Ojo antes de aprobar: '+v.alertas.join(' '):v.notas?.length?'Ojo: '+v.notas.join(' '):'Revisa que los subtítulos estén bien escritos.'} ¿Lo apruebas para publicar?`});
+ if(v.estado==='fallo')com('com02f','COM-02',now,{texto:`Hola, ${waFirst(d.paraNombre)}. El video de ${or.paraNombre} para «${ev}» llegó, pero no se pudo editar solo. El original está en la plataforma, en la pestaña Flyer del evento.`,botones:[{t:'Ver video',k:'vidVer'},{t:'Pedir otra toma',k:'vidOtra'}]});
+ if(vidPaqueteListo(e)&&!v.paquete)com('com03','COM-03',now,{texto:`Hola, ${waFirst(d.paraNombre)}. El video y el flyer de «${ev}» ya están aprobados. Toca el botón y te los mando con el texto para publicar.`})}
+
+// ---------- botones ----------
+const VID_ACC={
+ async vidGuion(m,e){return{r:vidHace(e)?vidGuion(e,vidOra(e).nombre):'Este evento no lleva video.'}},
+ async vidNo(m,e){await upd('eventos',e.id,{videoNo:{cuando:waNow().toISOString()}});return{r:'Entendido, no hay problema. Si cambias de idea, mándame el video por aquí.'}},
+ async vidVer(m,e){const v=vidDe(e);const u=v?.url||v?.crudo;if(!u)return{r:'El video todavía no está listo.'};waResponder(m,(v.url?'Video editado':'Video original')+' de «'+e.nombre+'».',null,{video:u});return{r:v.estado==='por_aprobar'?'¿Lo apruebas para publicar?':'',bts:v.estado==='por_aprobar'?[{t:'Aprobar video',k:'vidOk'},{t:'Pedir cambio',k:'vidCambio'},{t:'Pedir otra toma',k:'vidOtra'}]:null}},
+ async vidOk(m,e){const no=await vidAprobar(e,m.paraNombre+' (WhatsApp)',m.paraNombre);if(no)return{r:no};const e2=waEv(m);if(vidPaqueteListo(e2))return{r:await vidEntregarPaquete(m,e2)};return{r:'Video aprobado. Falta aprobar el flyer: apenas quede, te mando los dos con el texto para publicar.'}},
+ async vidCambio(m,e){const Q=ctx27(m.telefono);if(Q){Q.ses.evId=e.id;set27(Q,'video','cambio',{})}return{r:`Escríbeme el cambio así:\n• donde dice *X* debe decir *Y*\n• quita *X*\n\nEsto es lo que dice el video:\n_${vidDe(e)?.texto||''}_`}},
+ async vidOtra(m,e){return{r:await vidOtraToma(e,m.paraNombre)?'Listo, le pido otra toma al orador.':'No hay un video para repetir.'}},
+ async vidPaq(m,e){return{r:vidPaqueteListo(e)?await vidEntregarPaquete(m,e):'El video o el flyer cambió y falta aprobarlo otra vez.'}}
+};
+
+// ---------- chat ----------
+// El orador puede ser también miembro de una mesa: se reconoce por su número en los eventos donde habla
+const vidEvs=Q=>S.eventos.filter(e=>vidHace(e)&&e.estado!=='CANCELADO'&&aprobadoEv(e)&&e.fecha>=today()&&oradorOK(e)&&dig27(waOradorDe(e)?.telefono||'').slice(-10)===Q.dig.slice(-10)).sort((a,b)=>a.fecha<b.fecha?-1:1);
+function vidEv(Q){const L=vidEvs(Q);return L.find(e=>e.id===Q.ses.evId)||L.find(e=>!vidDe(e)||e.video.estado==='repetir')||L[0]||null}
+FL27.video={async ini(Q){fin27(Q);const mio=vidEv(Q);if(mio){Q.ses.evId=mio.id;return out27(Q,vidGuion(mio,vidOra(mio).nombre))}const e=Q.e;
+  if(!(Q.rol==='capmesa'||Q.com===COM_COM)||!e)return out27(Q,'El video lo graba el orador cuando confirma. Tú no tienes uno pendiente.',bts27(['menu','Menú']));
+  const v=vidDe(e),st=vidEstado(e);if(!v||!v.url)return out27(Q,`Video de «${e.nombre}»: ${st[1].toLowerCase()}.`,vidHace(e)&&e.orador&&oradorOK(e)&&!v?bts27(['vi:pedir','Pedir el video'],['menu','Menú']):bts27(['menu','Menú']));
+  out27(Q,`Video de «${e.nombre}»: ${st[1].toLowerCase()}.`,null,{video:v.url});if(v.estado!=='por_aprobar')return;set27(Q,'video','conf',{});return out27(Q,'¿Lo apruebas para publicar?',bts27(['vi:vidOk','Aprobar video'],['vi:vidCambio','Pedir cambio'],['vi:vidOtra','Pedir otra toma']))},
+ async paso(Q,inp){const e=Q.e;const id=inp.id||'';
+  if(Q.ses.paso==='cambio'&&inp.txt){const r=await vidCambiar(e,inp.txt,Q.nombre);if(r.ok){fin27(Q);log27(Q,e,'Pidió cambio al video',inp.txt)}return out27(Q,r.r,r.ok?null:bts27(['vi:vidOtra','Pedir otra toma'],['menu','Dejarlo así']))}
+  return false},
+ async boton(Q,k){const e=Q.e;fin27(Q);if(!e||!(Q.rol==='capmesa'||Q.com===COM_COM))return out27(Q,'Eso lo hace el comité de Comunicaciones.');
+  if(k==='pedir'){await upd('eventos',e.id,{videoNo:null,videoPedir:{por:Q.nombre,cuando:waNow().toISOString()}});return out27(Q,'Listo, le pido el video al orador.')}
+  if(!VID_ACC[k])return menu27(Q);const m=Object.assign(base27(Q),{eventoId:e.id,mesaId:e.mesaId});const r=await VID_ACC[k](m,e);log27(Q,e,'Video del orador: '+k,'');return r.r?out27(Q,r.r):null},
+ async recibir(Q,adj){let e=vidEv(Q);if(!e&&Q.com===COM_COM&&vidHace(Q.e)&&Q.e.orador&&oradorOK(Q.e))e=Q.e; // Comunicaciones puede reenviar el que le llegó por otro lado
+  if(!e)return out27(Q,'Por ahora solo recibo el video de los oradores confirmados. Si es una prueba de tarea, mándame una foto.',bts27(['menu','Menú']));fin27(Q);Q.ses.evId=e.id;
+  if(adj.seg>VID.tope)return out27(Q,`Tu video dura ${vidSeg(adj.seg)} y necesitamos 30 máximo. ¿Lo grabas más corto y me lo mandas otra vez?`);
+  if(adj.seg&&adj.seg<VID.min)return out27(Q,`Tu video dura ${vidSeg(adj.seg)}: parece que se cortó. ¿Me lo mandas otra vez?`);
+  const otra=await vidRecibir(e,adj,Q.nombre);log27(Q,e,'Envió el video del orador',adj.nombre||'');return out27(Q,`¡Recibido, ${nom27(Q.nombre)}! 🎬 Es para «${e.nombre}», el ${waDiaTxt(e.fecha)}. ${otra?'Reemplaza al anterior. ':''}Lo editamos y se lo pasamos a Comunicaciones. Si quieres repetirlo, mándame otro y uso el último.`)}};
+
+// ---------- tarjeta en la pestaña Flyer ----------
+function vidEstado(e){const v=vidDe(e);if(!v)return e.videoNo?['h','El orador no puede grabarlo']:!e.orador||!oradorOK(e)?['h','Espera al orador']:S.mensajes.some(m=>m.codigo==='ORA-10'&&m.eventoId===e.id&&m.enviado)?['w','Pedido al orador']:['h','Sin pedir'];
+ return{en_cola:['p','En cola para editar'],editando:['p','Editándose'],por_aprobar:['w','Por aprobar'],aprobado:['v','Aprobado'],repetir:['w','Falta otra toma'],fallo:['r','No se pudo editar']}[v.estado]||['h','Sin video']}
+function vidCard(e){if(!vidHace(e))return '';const v=vidDe(e),st=vidEstado(e),id=esc(e.id),me=yo();const ap=!me||me.comite===COM_COM||LIDER.includes(me.rol);const u=v&&(v.url||v.crudo);const rev=v&&v.estado==='por_aprobar';const b=(a,t,c)=>`<button class="btn s${c||''}" data-a="${a}" data-id="${id}">${t}</button>`;
+ return `<section class="card" id="vidCard"><div class="ch"><h2>Video del orador</h2><span class="pill p-${st[0]}">${st[1]}</span></div><div class="cpad">
+ ${/^https:\/\//.test(u||'')?`<video controls playsinline preload="metadata" src="${esc(u)}" style="width:100%;max-width:260px;border-radius:12px;display:block;margin-bottom:12px"></video>`:''}
+ <div class="t2 sm">${!v?`El asistente se lo pide por WhatsApp al día siguiente de confirmar, con qué decir según el evento. Es para ${esc(VID_TIPOS[e.tipo].para)}.`:v.url||isDemo(e.id)?`Dura ${vidSeg(v.segundos)}. ${v.aprobado?'Lo aprobó '+esc(v.aprobado.por)+'.':''}`:'Este es el original que mandó el orador.'}</div>
+ ${(v?.alertas||[]).concat(rev?v.notas||[]:[]).length?`<ul class="fy-chk">${v.alertas.concat(v.notas||[]).map(a=>`<li class="w"><i aria-hidden="true"></i><span>${esc(a)}</span></li>`).join('')}</ul>`:''}
+ ${v?.texto?`<details style="margin-top:10px"><summary class="t2 sm">Lo que dice el video</summary><p class="t2 sm">${esc(v.texto)}</p></details>`:''}
+ ${rev&&ap?`<textarea id="vidTxt" rows="2" aria-label="Cambio al video" placeholder="donde dice X debe decir Y, o quita X" style="width:100%;margin-top:12px;font:inherit;padding:10px;border-radius:10px;background:transparent;color:inherit;border:1px solid rgba(128,128,128,.4)"></textarea>`:''}
+ <div class="fy-btns">${rev&&ap?b('vidOk','Aprobar video',' pri')+b('vidCambio','Pedir cambio'):''}${v&&ap&&v.estado!=='repetir'&&!['en_cola','editando'].includes(v.estado)?b('vidOtra','Pedir otra toma',' gh'):''}${!v&&ap&&e.orador&&oradorOK(e)?b('vidPedir','Pedir el video',' pri'):''}${v?.estado==='aprobado'?b('vidCopiar','Copiar texto para publicar'):''}</div>
+ <details style="margin-top:10px"><summary class="t2 sm">Qué se le dice al orador</summary><p class="t2 sm" style="white-space:pre-line">${esc(vidGuion(e)).replace(/[*_]/g,'')}</p></details></div></section>`}
+const vidHaz=async(el,f)=>{const e=flyEv(el);if(!e||!puede(e))return;const t=await f(e,(yo()?.nombre||'Comunicaciones'));toast(t);render()};
+Object.assign(A,{
+ vidPedir:el=>vidHaz(el,async(e,por)=>{await upd('eventos',e.id,{videoNo:null,videoPedir:{por,cuando:waNow().toISOString()}});return 'El asistente le pide el video al orador'}),
+ vidOk:el=>vidHaz(el,async(e,por)=>await vidAprobar(e,por)||'Video aprobado'),
+ vidCambio:el=>{const x=$('#vidTxt')?.value.trim();if(!x){toast('Escribe el cambio');return}return vidHaz(el,async(e,por)=>(await vidCambiar(e,x,por)).r)},
+ vidOtra:el=>vidHaz(el,async(e,por)=>{await vidOtraToma(e,por);return 'El asistente le pide otra toma al orador'}),
+ vidCopiar:async el=>{const e=flyEv(el);try{await navigator.clipboard.writeText(vidCopy(e).replace(/\*/g,''));toast('Texto copiado')}catch(_){toast('No se pudo copiar')}}
+});
 
 // ===== Comunicaciones: flyer (aprobar y compartir) =====
 async function flyImg27(e){try{const cv=await Promise.race([flyRender(e,'feed',1),new Promise((_,r)=>setTimeout(()=>r(new Error('lento')),5000))]);const k=360/cv.width;const c=document.createElement('canvas');c.width=360;c.height=Math.round(cv.height*k);c.getContext('2d').drawImage(cv,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.72)}catch(err){return foto27('Flyer · '+cut27(e.nombre,18),fch27(e.fecha)+' · '+(e.lugar||''))}}
@@ -8357,6 +8531,8 @@ async function p27(Q,inp){const ses=Q.ses;const id=inp.id||'';
  if(id.startsWith('ad:')){const t=S.tareas.find(x=>x.id===id.slice(3));if(t)return FL27.evid.ini(Q,{tarea:t.id})}
  if(id.startsWith('lt:')){const t=S.tareas.find(x=>x.id===id.slice(3));fin27(Q);if(t)return out27(Q,await listo27(Q,t),bts27(['go:listo','Otra tarea'],['menu','Menú']))}
  if(inp.txt&&!id){const k=int27(inp.txt,Q).k;if(k==='menu'&&/^(menu|inicio|hola)\b/.test(f27(inp.txt))){fin27(Q);return menu27(Q)}if(k==='cancelar'&&ses.flow){fin27(Q);return out27(Q,'Listo, cancelado.',bts27(['menu','Menú']))}}
+ if(id.startsWith('vi:'))return FL27.video.boton(Q,id.slice(3));
+ if(inp.adj?.tipo==='video')return FL27.video.recibir(Q,inp.adj);
  if(ses.flow&&FL27[ses.flow]?.paso){const r=await FL27[ses.flow].paso(Q,inp);if(r!==false)return r}
  if(inp.adj){if(Q.k==='o'){set27(Q,'material','adj',{});return FL27.material.paso(Q,inp)}const no=perm27(Q,'evid');if(!no)return FL27.evid.ini(Q,{adj:inp.adj});return out27(Q,'Recibí la foto. ¿Es de un gasto? Escribe *registrar gasto* y te la pido en el paso del comprobante.')}
  if(inp.txt){const it=int27(inp.txt,Q);if(it.k==='fuera')return fuera27(Q);
@@ -8397,7 +8573,7 @@ function burb27(m,tz,Q){const out=m.dir==='out';const it=m.i27;const resp=m.r27u
  else if(out&&m.botones&&m.botones.length){const B=m.botones;const ok=B.length<=LIM27.bts&&B.every(b=>String(b.t).length<=LIM27.btT);const used=m.estado==='respondido';
   bts=ok?`<div class="w27bts">${B.map((b,i)=>b.url?`<a class="w27bt" href="${esc(b.url.startsWith('http')||b.url.startsWith('#')?b.url:'#')}" target="_blank" rel="noopener">${esc(b.t)}</a>`:`<button type="button" class="w27bt" data-a="w27Old" data-id="${esc(m.id)}" data-i="${i}" ${used?'disabled':''}>${esc(b.t)}</button>`).join('')}</div>`
    :`<div class="w27bts"><button type="button" class="w27bt" data-a="w27Lista" data-id="${esc(m.id)}" ${used?'disabled':''}>${ic27('lista',18)} Ver opciones</button></div>`}
- const adj=m.adj?`<div class="w27img"><img alt="${esc(m.adj.nombre||'Imagen')}" src="${esc(m.adj.src)}"></div>`:'';
+ const adj=(m.adj?.tipo==='video'||m.video)?(/^https:/.test(m.video||m.adj?.src||'')?`<div class="w27img"><video controls playsinline preload="metadata" src="${esc(m.video||m.adj.src)}" style="width:100%"></video></div>`:'<div class="t3 xs">🎬 Video</div>'):m.adj?`<div class="w27img"><img alt="${esc(m.adj.nombre||'Imagen')}" src="${esc(m.adj.src)}"></div>`:'';
  const tag=out&&m.codigo&&m.codigo!=='LIBRE'?`<div class="w27tpl">Plantilla ${esc(m.codigo)}</div>`:'';
  const tk=out?'':`<span class="w27tk" aria-label="Leído">✓✓</span>`;
  return `<div class="w27m ${out?'in':'me'}"><div class="w27b${adj?' hasimg':''}">${tag}${adj}${m.texto?`<div class="w27tx">${fmt27(m.texto)}</div>`:''}<div class="w27meta">${esc(waHM(m.enviado||m.cuando,tz))}${tk}</div></div>${bts}</div>`}
@@ -8414,7 +8590,7 @@ function chat27(num){const Q=ctx27(num);if(!Q)return `<div class="w27q"><header 
  <div class="w27body" id="w27Body"><div class="w27sys">${ic27('lock',13)} Los mensajes de este chat quedan registrados en el portal de Leadership. Nada sale de verdad: es un simulador.</div>${v?'<div class="w27sys ok">Ventana de 24 h abierta: las respuestas del asistente son gratis.</div>':''}${hilo||'<div class="w27sys">Escribe <b>hola</b> para empezar.</div>'}</div>
  <div class="w27sug" aria-label="Sugerencias para probar">${sug.map(s=>`<button type="button" data-a="w27Sug" data-id="${esc(s)}">${esc(s)}</button>`).join('')}</div>
  <form class="w27f" id="w27Form" data-num="${esc(num)}"><button type="button" class="w27clip" data-a="w27Clip" aria-label="Adjuntar">${ic27('clip')}</button><input id="w27In" autocomplete="off" placeholder="Mensaje" aria-label="Escribe un mensaje" value="${esc(S.wa27.draft[num]||'')}" maxlength="300"><button class="w27send" type="submit" aria-label="Enviar">${ic27('send')}</button></form>
- ${S.wa27.clip?`<div class="w27sheet" role="dialog" aria-label="Adjuntar"><div class="w27sbg" data-a="w27Cerrar"></div><div class="w27sp"><div class="w27grab"></div><div class="w27att"><button type="button" data-a="w27Adj" data-id="foto"><span class="w27ai cam">${ic27('cam')}</span>Foto</button><button type="button" data-a="w27Adj" data-id="doc"><span class="w27ai doc">${ic27('doc')}</span>Documento</button></div><p class="t3 xs" style="text-align:center;margin:10px 0 0">Simulado: se adjunta una imagen de prueba.</p></div></div>`:''}
+ ${S.wa27.clip?`<div class="w27sheet" role="dialog" aria-label="Adjuntar"><div class="w27sbg" data-a="w27Cerrar"></div><div class="w27sp"><div class="w27grab"></div><div class="w27att"><button type="button" data-a="w27Adj" data-id="foto"><span class="w27ai cam">${ic27('cam')}</span>Foto</button><button type="button" data-a="w27Adj" data-id="doc"><span class="w27ai doc">${ic27('doc')}</span>Documento</button><button type="button" data-a="w27Adj" data-id="video"><span class="w27ai cam">${ic27('cam')}</span>Video</button></div><p class="t3 xs" style="text-align:center;margin:10px 0 0">Simulado: se adjunta una imagen de prueba.</p></div></div>`:''}
  ${sh?sheet27(sh):''}</div>`}
 function sheet27(m){let secs;if(m.i27&&m.i27.tipo==='lista')secs=m.i27.secs;else secs=[{t:'Opciones',filas:(m.botones||[]).map((b,i)=>({id:'old:'+i,t:cut27(b.t,LIM27.filaT),d:''}))}];
  return `<div class="w27sheet" role="dialog" aria-label="${esc(m.i27?.boton||'Opciones')}"><div class="w27sbg" data-a="w27Cerrar"></div><div class="w27sp"><div class="w27grab"></div><div class="w27sth"><button type="button" class="w27x" data-a="w27Cerrar" aria-label="Cerrar">✕</button><b>${esc(m.i27?.boton||'Opciones')}</b></div>
@@ -8446,6 +8622,12 @@ const CAT27=[
  ["la_orador_pedidos_dia","ORA-07","UTILITY","Hola, {{1}}. Para «{{2}}» los comités necesitan:\n{{3}}\nRespóndeme por aquí con todo junto; yo se lo entrego a cada comité. Lo que ya enviaste no te lo vuelvo a pedir.",["Santiago", "Super Meeting · Enero", "1) Diapositivas · Audiovisuales · 2) Canción de entrada · Audiovisuales"],["QR:Envío todo hoy", "QR:Necesito ayuda"],"Ventanilla única: máx. 1 al día, 9 a. m."],
  ["la_entrega_orador","ORA-08","UTILITY","Hola, {{1}}. {{2}} envió lo que pidió {{3}}: {{4}}. Ya está en la plataforma.",["Andrés", "Santiago Montoya", "Audiovisuales", "Diapositivas"],[],"Cuando el orador responde la ventanilla"],
  ["la_entrega_orador_chat","ORA-08","UTILITY","Hola, {{1}}. {{2}} envió {{3}} por WhatsApp. Ya está en la plataforma.",["Andrés", "Santiago Montoya", "sus diapositivas"],[],"Cuando el orador manda material por el asistente"],
+ ["la_orador_video","ORA-10","UTILITY","Hola, {{1}}. Para invitar a «{{2}}» te pedimos un video corto, de 30 segundos máximo, grabado con tu celular. Es para {{3}}. Nosotros lo editamos y le ponemos los subtítulos. ¿Te digo qué decir?",["Santiago", "Super Meeting · Enero", "socios e invitados"],["QR:Ver qué decir", "QR:No voy a poder"],"Al día siguiente de confirmar el orador, 10 a. m."],
+ ["la_orador_video_recordar","ORA-10","UTILITY","Hola, {{1}}. ¿Cómo vas con el video de 30 segundos para «{{2}}»? Nos sirve hasta el {{3}}.",["Santiago", "Super Meeting · Enero", "jue 7 ene"],["QR:Ver qué decir", "QR:No voy a poder"],"3 días después, si no lo ha enviado"],
+ ["la_orador_video_repetir","ORA-10","UTILITY","Hola, {{1}}. Recibimos tu video para «{{2}}», pero necesitamos que lo grabes otra vez: {{3}}. ¿Nos ayudas con otra toma de 30 segundos?",["Santiago", "Super Meeting · Enero", "llegó sin sonido"],["QR:Ver qué decir", "QR:No voy a poder"],"Si no se oye, o si Comunicaciones pide otra toma"],
+ ["la_video_aprobar","COM-02","UTILITY","Hola, {{1}}. El video de {{2}} para «{{3}}» ya está editado y dura {{4}}. {{5}} ¿Lo apruebas para publicar?",["Andrés", "Santiago Montoya", "Super Meeting · Enero", "26 segundos", "Revisa que los subtítulos estén bien escritos."],["QR:Ver video", "QR:Aprobar video", "QR:Pedir cambio"],"Cuando termina la edición"],
+ ["la_video_fallo","COM-02","UTILITY","Hola, {{1}}. El video de {{2}} para «{{3}}» llegó, pero no se pudo editar solo. El original está en la plataforma, en la pestaña Flyer del evento.",["Andrés", "Santiago Montoya", "Super Meeting · Enero"],["QR:Ver video", "QR:Pedir otra toma"],"Si la edición falla tres veces"],
+ ["la_video_paquete","COM-03","UTILITY","Hola, {{1}}. El video y el flyer de «{{2}}» ya están aprobados. Toca el botón y te los mando con el texto para publicar.",["Andrés", "Super Meeting · Enero"],["QR:Recibir todo"],"Cuando quedan aprobados los dos"],
  ["la_flyer_aprobar","COM-01","UTILITY","Hola, {{1}}. {{2}} confirmó y el flyer de «{{3}}» está listo para revisar. ¿Lo apruebas para publicarlo en la Cartelera?",["Andrés", "Santiago Montoya", "Super Meeting · Enero"],["QR:Aprobar flyer", "QR:Pedir cambio"],"Al confirmar el orador"],
  ["la_tarea_recordatorio","TAR-01","UTILITY","Hola, {{1}}. Te recuerdo que mañana vence la tarea «{{2}}» del comité {{3}} para «{{4}}». Cuando esté lista, toca Listo.",["Laura", "Montaje confirmado", "Logística", "Super Meeting · Enero"],["QR:Listo", "QR:No puedo esta semana", "QR:¿Qué me falta?"],"Día antes del vencimiento"],
  ["la_tarea_vencida","TAR-01","UTILITY","Hola, {{1}}. La tarea *{{2}}* ({{3}}) de «{{4}}» venció el {{5}}. ¿Me confirmas hoy si quedó lista? Responde *listo* o *no puedo*.",["Laura", "Montaje confirmado", "Logística", "Super Meeting · Enero", "4 ene"],["QR:Listo", "QR:No puedo esta semana", "QR:¿Qué me falta?"],"Cuando un capitán toca «Perseguir atrasadas»"],
@@ -8530,7 +8712,7 @@ Object.assign(A,{
  w27Sug:el=>{const i=$('#w27In');if(i)i.value=el.dataset.id;const f=$('#w27Form');if(f)f.requestSubmit?f.requestSubmit():f.dispatchEvent(new Event('submit',{cancelable:true}))},
  w27Clip:()=>{S.wa27.clip=!S.wa27.clip;render()},
  w27Adj:async el=>{const num=num27();const Q=ctx27(num);if(!Q)return;const k=el.dataset.id;const t=Q.ses.flow==='gasto'||Q.ses.flow==='venta'?'Comprobante':Q.k==='o'?'Material del orador':'Prueba de tarea';
-  const adj=k==='foto'?{tipo:'foto',src:foto27(t,Q.nombre),nombre:'IMG-'+uid().slice(-5).toUpperCase()+'.jpg'}:{tipo:'doc',src:foto27('Documento','presentacion.pdf'),nombre:'presentacion.pdf'};await tap27(num,{adj})},
+  const adj=k==='video'?{tipo:'video',src:'',nombre:'VID-'+uid().slice(-5).toUpperCase()+'.mp4',seg:24}:k==='foto'?{tipo:'foto',src:foto27(t,Q.nombre),nombre:'IMG-'+uid().slice(-5).toUpperCase()+'.jpg'}:{tipo:'doc',src:foto27('Documento','presentacion.pdf'),nombre:'presentacion.pdf'};await tap27(num,{adj})},
  w27Portal:el=>{const Q=ctx27(el.dataset.id);if(Q&&Q.p){P23.como(Q.p.id);const e=Q.e;if(e){eventoId=e.id;ls.set('la-evento',e.id);S.evTab='resumen';location.hash='evento'}else location.hash='yo'}else location.hash=enMesa()?'yo':'interno';scrollTo(0,0)}});
 document.addEventListener('submit',async ev=>{const f=ev.target;
  if(f.id==='w27Num'){ev.preventDefault();const v=$('#w27NumIn')?.value||'';const Q=q27(v);if(!Q){const er=$('#w27NumErr');if(er)er.textContent='Ese número no está registrado en ninguna mesa ni en el banco de oradores.';return}location.hash='wa/'+dig27(v);return}
