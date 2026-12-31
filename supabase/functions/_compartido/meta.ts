@@ -150,7 +150,7 @@ export function aGraph(m: any, o: { plantillas: Plantilla[]; app: string; ventan
     if (sections.length) return { cuerpo: { ...base, type: 'interactive', interactive: { type: 'list', body: { text: cut(texto, LIM.cuerpo) }, action: { button: cut(it.boton || 'Ver opciones', LIM.listaBt), sections } } } };
   }
   resp = resp.slice(0, LIM.bts);
-  if (resp.length) return { cuerpo: { ...base, type: 'interactive', interactive: { type: 'button', body: { text: cut(texto, LIM.cuerpo) }, action: { buttons: resp.map(b => ({ type: 'reply', reply: { id: cut(b.id, LIM.id), title: cut(b.t, LIM.btT) } })) } } } };
+  if (resp.length) return { cuerpo: { ...base, type: 'interactive', interactive: { type: 'button', ...(/^https:\/\//.test(m.imagen || '') ? { header: { type: 'image', image: { link: m.imagen } } } : {}), body: { text: cut(texto, LIM.cuerpo) }, action: { buttons: resp.map(b => ({ type: 'reply', reply: { id: cut(b.id, LIM.id), title: cut(b.t, LIM.btT) } })) } } } };
   if (!texto.trim()) return { error: 'vacio' };
   return { cuerpo: { ...base, type: 'text', text: { body: cut(texto, LIM.texto), preview_url: /https?:\/\//.test(texto) } } };
 }

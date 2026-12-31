@@ -5,12 +5,14 @@
 //  · recibirImagen: una imagen que llega por WhatsApp puede ser el diseño de fondo que se le pidió a Creativos (SER-05 u
 //    «Otro estilo»), el flyer terminado que Creativos hizo («Lo hago yo») o la foto del orador que todavía no tenía.
 import { e164 } from './meta.ts';
-import type { DatosFlyer } from './flyer.ts';
+import type { Ayudas, DatosFlyer, Receta } from './flyer.ts';
 
 export type DepsFlyer = {
   armar: (fondo: Uint8Array, foto: Uint8Array | null, d: DatosFlyer) => Promise<Uint8Array>;
   subir: (ruta: string, bytes: Uint8Array, mime: string) => Promise<string>;   // link público
   bajar: (url: string) => Promise<Uint8Array | null>;
+  dibujar?: (r: Receta, ay: Ayudas) => Promise<Uint8Array>;                    // diseño original (eventos de las mesas)
+  perfil?: (tel: string) => Promise<{ foto?: string; rango?: string } | null>; // foto y rango que la persona subió al registrarse
 };
 type Motor = { S: any; M: any; esperar: () => Promise<void> };
 
@@ -30,6 +32,7 @@ export function hora12(hm: string): string {
 }
 const ymdBogota = (t: number) => new Date(t - 5 * 3600e3).toISOString().slice(0, 10);
 const dias = (a: string, b: string) => Math.round((Date.parse(a + 'T12:00:00Z') - Date.parse(b + 'T12:00:00Z')) / 864e5);
+const H = 3600e3;
 const VENTANA_DIAS = 6, MAX_POR_VUELTA = 2;
 
 export async function flyersPendientes(mo: Motor, d: DepsFlyer, ahora = Date.now()): Promise<string[]> {
@@ -56,8 +59,46 @@ export async function flyersPendientes(mo: Motor, d: DepsFlyer, ahora = Date.now
   return hechos;
 }
 
+// Eventos de las mesas (Super Meeting, Academia, Seminario…): apenas el orador confirma, por WhatsApp o en el portal, se busca
+// su foto, nombre y rango en el banco de oradores (y si le faltan, en su perfil de registro) y se arma el flyer con el diseño
+// original y el pin de su rango. Queda en evento.flyerListo = { url, clave, version, cuando } y COM-01 se lo manda a
+// Comunicaciones para aprobar. Si luego cambia el orador, la foto, la fecha, el lugar o el precio, se arma de nuevo.
+// Sin foto no se arma: ORA-02 ya se la pide al orador y, cuando la manda, sale en la vuelta siguiente.
+const DE_LA_CASA = /^(data:image\/|https:\/\/[\w-]+\.supabase\.co\/storage\/v1\/object\/public\/)/;
+export async function flyersAlConfirmar(mo: Motor, d: DepsFlyer, ahora = Date.now()): Promise<string[]> {
+  const S = mo.S, M = mo.M, hoy = ymdBogota(ahora), hechos: string[] = [];
+  if (!d.dibujar) return hechos;
+  for (const e0 of [...S.eventos].sort((a: any, b: any) => String(a.fecha) < String(b.fecha) ? -1 : 1)) {
+    if (hechos.length >= MAX_POR_VUELTA) break;
+    let e = e0;
+    if (e.serieId || e.demo || e.flyer || !e.orador || !e.fecha || e.fecha < hoy || e.estado === 'CANCELADO' || !M.aprobadoEv(e) || !M.oradorOK(e) || !M.comitesEv(e).includes('Comunicaciones')) continue;
+    if (M.flyListo(e)) continue;
+    const fallo = e.flyerFallo; if (fallo && fallo.clave === M.flyClave(e) && ahora - Date.parse(fallo.cuando) < H) continue;   // si falló, reintenta cada hora
+    try {
+      const o = M.flySpeakers(e)[0]?.o; if (!o || o.autoriza === false) continue;
+      if ((!o.foto || !o.rango) && d.perfil && e164(o.whatsapp || '') && !(o.perfilVisto && ahora - Date.parse(o.perfilVisto) < H)) {
+        const p = await d.perfil(e164(o.whatsapp)); const c: any = { perfilVisto: new Date(ahora).toISOString() };
+        if (!o.foto && DE_LA_CASA.test(p?.foto || '')) c.foto = p!.foto;
+        if (!o.rango && p?.rango) c.rango = p.rango;
+        await M.upd('oradores', o.id, c); await mo.esperar();
+        e = S.eventos.find((x: any) => x.id === e0.id) || e;
+      }
+      const sp = M.flySpeakers(e); if (!sp.length || !sp[0].foto) continue;
+      const jpg = await d.dibujar(M.flyOps(e), { flyCut: M.flyCut, flyLineas: M.flyLineas });
+      const version = (e.flyerListo?.version || 0) + 1, clave = M.flyClave(e);
+      const url = await d.subir(`${e.mesaId}/${e.id}-v${version}-${clave}.jpg`, jpg, 'image/jpeg');
+      await M.upd('eventos', e.id, { flyerListo: { url, clave, version, cuando: new Date(ahora).toISOString() }, ...(fallo ? { flyerFallo: null } : {}) });
+      hechos.push(e.id);
+    } catch (err) {
+      console.error('flyer al confirmar', e.id, (err as any)?.message || err);
+      await M.upd('eventos', e.id, { flyerFallo: { clave: M.flyClave(e), cuando: new Date(ahora).toISOString() } });
+    }
+  }
+  await mo.esperar();
+  return hechos;
+}
+
 const EXT: Record<string, string> = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
-const H = 3600e3;
 // Devuelve el texto para responderle a la persona, o null si la imagen no es para los flyers
 export async function recibirImagen(tel: string, bajarMedia: () => Promise<{ bytes: Uint8Array; mime: string } | null>, mo: Motor, d: DepsFlyer, ahora = Date.now()): Promise<string | null> {
   const S = mo.S, M = mo.M, t = e164(tel), iso = new Date(ahora).toISOString();

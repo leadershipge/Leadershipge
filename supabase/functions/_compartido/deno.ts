@@ -8,7 +8,7 @@ import { crearMotor } from './motor.ts';
 import { almacenSupabase, motorCompartido, type Ctx } from './servidor.ts';
 import Anthropic from 'npm:@anthropic-ai/sdk@1.25.0';
 import { responderIA, fotoPerfil } from './asistente.ts';
-import { armarFlyer } from './flyer.ts';
+import { armarFlyer, dibujarFlyer } from './flyer.ts';
 import type { DepsFlyer } from './flyer-servicio.ts';
 
 const env = (k: string) => Deno.env.get(k) || '';
@@ -62,6 +62,12 @@ export function contexto(): Ctx {
     },
     guardarFoto: (user, url) => rpcS('perfil_guardar', { p_user: user, p_foto: url, p_edificacion: null }),
   });
+  const piezas = new Map<string, Uint8Array>();
+  const pieza = async (ruta: string) => {
+    let b = piezas.get(ruta);
+    if (!b) { const r = await fetch(app.replace(/\/?$/, '/') + ruta); if (!r.ok) throw new Error('No se pudo bajar ' + ruta); b = new Uint8Array(await r.arrayBuffer()); piezas.set(ruta, b); }
+    return b;
+  };
   const flyer: DepsFlyer = {
     armar: async (fondo, foto, d) => { const k = await kitFlyer(); return armarFlyer(k.lib, k.fuentes, fondo, foto, d); },
     subir: async (ruta, bytes, mime) => {
@@ -70,6 +76,13 @@ export function contexto(): Ctx {
       return sb.storage.from('flyers').getPublicUrl(ruta).data.publicUrl;
     },
     bajar: async url => { const r = await fetch(url); return r.ok ? new Uint8Array(await r.arrayBuffer()) : null; },
+    // Fondos, pines y letras del diseño original: los publica el portal en /flyer/ (se guardan mientras viva la instancia)
+    dibujar: async (receta, ay) => { const k = await kitFlyer(); return dibujarFlyer(k.lib, receta, pieza, flyer.bajar, ay); },
+    perfil: async tel => {
+      const p = await rpcS('asistente_perfil', { p_tel: tel }) as any; if (!p?.user_id) return null;
+      const r = await sb.from('perfiles').select('foto').eq('user_id', p.user_id).maybeSingle(); if (r.error) throw r.error;
+      return { foto: r.data?.foto || '', rango: p.rango || '' };
+    },
   };
   ctx = { almacen, motor, meta: { token: env('WA_TOKEN'), phoneId: env('WA_PHONE_ID') }, fetch, app, ia, fotoPerfil: fp, flyer };
   return ctx;

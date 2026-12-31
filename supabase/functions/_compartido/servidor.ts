@@ -3,7 +3,7 @@
 import { avisoApagado, aGraph, bajarMedia, e164, enviar, leerWebhook, puedeEnviar, type Entrante, type Plantilla } from './meta.ts';
 import type { Escritura } from './motor.ts';
 import { textoConfirmado, textoCiudad } from './registro.ts';
-import { flyersPendientes, recibirImagen, type DepsFlyer } from './flyer-servicio.ts';
+import { flyersAlConfirmar, flyersPendientes, recibirImagen, type DepsFlyer } from './flyer-servicio.ts';
 
 type Fila = { col: string; id: string; mesa_id: string | null; data: any; actualizado?: string };
 export type Almacen = {
@@ -227,6 +227,8 @@ export function procesarCron(ctx: Ctx) {
     const mo = await ctx.motor();
     // Flyers de los eventos semanales que ya tienen orador con foto (el motor los manda a aprobar en esta misma vuelta)
     if (ctx.flyer) { try { await flyersPendientes(mo as any, ctx.flyer, (ctx.ahora || Date.now)()); } catch (err) { console.error('flyers', err); } }
+    // Flyers de los eventos de las mesas: apenas el orador confirma
+    if (ctx.flyer) { try { await flyersAlConfirmar(mo as any, ctx.flyer, (ctx.ahora || Date.now)()); } catch (err) { console.error('flyers al confirmar', err); } }
     const r = await mo.sync();
     // Respaldo: plantillas que el servidor marcó como enviadas pero no alcanzó a enviar (caída entre pasos)
     const ahora = (ctx.ahora || Date.now)();

@@ -3089,7 +3089,9 @@ const PAISES_OR=['Colombia','México','Perú','Ecuador','Panamá','República Do
 const oraPct=o=>{const k=['nombre','pais','ciudad','rango','whatsapp','correo','foto','edificacion','temas','productos','redes'];return Math.round(k.filter(x=>{const v=x==='redes'?(o.instagram||o.facebook||o.tiktok||o.youtube):o[x];return Array.isArray(v)?v.length:!!v}).length/k.length*100)};
 const oraNombre=o=>o.nombreFlyer||o.nombre||'';
 const oraPorNombre=n=>{if(!n)return null;const k=String(n).toLowerCase().replace(/^(diamante( ejecutivo| premier| royal)?|platino|oro)\s+/,'').trim();return S.oradores.find(o=>[o.nombre,o.nombreFlyer].some(x=>x&&x.toLowerCase().trim()===k)||(o.nombre&&String(n).toLowerCase().includes(o.nombre.toLowerCase())))||null};
-const oraFoto=o=>o?.foto&&String(o.foto).startsWith('data:image/')?o.foto:'';
+// Foto incrustada o guardada en la carpeta pública de la plataforma (así quedan las que llegan por WhatsApp o por el registro)
+const FOTO_OK=/^(data:image\/|https:\/\/[\w-]+\.supabase\.co\/storage\/v1\/object\/public\/)/;
+const oraFoto=o=>o?.foto&&FOTO_OK.test(String(o.foto))?o.foto:'';
 const ini=n=>String(n||'?').split(/\s+/).filter(Boolean).slice(0,2).map(w=>w[0]).join('').toUpperCase();
 const avOra=(o,sz=56)=>oraFoto(o)?`<img alt="" src="${esc(oraFoto(o))}" style="width:${sz}px;height:${sz}px;border-radius:50%;object-fit:cover;flex:none;border:2px solid var(--bg2)">`:`<span class="av" style="width:${sz}px;height:${sz}px;font-size:${Math.round(sz/3)}px;flex:none;border:1px solid var(--bg2);color:var(--g3)">${esc(ini(o.nombre))}</span>`;
 // Recorte centrado en retrato 4:5 (sirve para flyer y avatar)
@@ -3810,7 +3812,7 @@ function flyQRfake(t){const c=document.createElement('canvas');const n=25;c.widt
 const FLY_QR={};
 function flyQR(t){if(FLY_QR[t])return FLY_QR[t];let c=null;try{if(window.QRCode){const dv=document.createElement('div');new QRCode(dv,{text:t,width:256,height:256});c=dv.querySelector('canvas')}}catch(_){c=null}return FLY_QR[t]=c||flyQRfake(t)}
 const FLY_IMG=new Map();
-function flyImg(src){if(!src)return Promise.resolve(null);if(FLY_IMG.has(src))return FLY_IMG.get(src);const p=new Promise(r=>{const im=new Image();im.onload=()=>r(im.naturalWidth?im:null);im.onerror=()=>r(null);im.src=src});FLY_IMG.set(src,p);return p}
+function flyImg(src){if(!src)return Promise.resolve(null);if(FLY_IMG.has(src))return FLY_IMG.get(src);const p=new Promise(r=>{const im=new Image();im.onload=()=>r(im.naturalWidth?im:null);im.onerror=()=>r(null);if(/^https:/.test(src))im.crossOrigin='anonymous';im.src=src});FLY_IMG.set(src,p);return p}
 async function flyAssets(d){const lg=document.querySelector('img.logo');const [logo,...fotos]=await Promise.all([flyImg(lg?lg.src:''),...d.spk.map(s=>flyImg(s.foto))]);return{logo,fotos,qr:flyQR(d.link)}}
 
 // ---------- fondos (se dibujan una vez por familia y tamaño) ----------
@@ -3932,8 +3934,105 @@ function flyPaint(x,F,t,anim){const {W,H}=F;x.save();x.fillStyle='#000';x.fillRe
   if(p<1){if(o.fx&&o.fx.z){const [cx,cy]=o.fx.z,s=.8+.2*q;x.translate(cx,cy);x.scale(s,s);x.translate(-cx,-cy)}else if(o.fx&&o.fx.l)x.translate(-(1-q)*70,0);else x.translate(0,(1-q)*40)}o.fn(x);x.restore()}
  if(anim&&t>6.2&&t<7.8){const p=(t-6.2)/1.6,bx=-W*.4+p*W*1.8;const g=x.createLinearGradient(bx-W*.15,0,bx+W*.15,H*.3);g.addColorStop(0,'rgba(255,255,255,0)');g.addColorStop(.5,'rgba(255,255,255,.22)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,W,H)}
  x.restore()}
+// ---------- diseño original (Canva) por evento: la MISMA receta la dibujan el portal (canvas) y el servidor (flyer.ts) ----------
+// flyOps(e) devuelve { bg, ops }: qué va en cada lugar del flyer de 1080 × 1350. Fondos, pines de rango y letras: public/flyer/.
+// Si esos archivos no cargan (copia suelta del portal), flyRender usa el dibujo de respaldo de siempre.
+const FLY_DIR='flyer/';
+const FLY_PIN=[[/corona|crown/,'corona'],[/royal/,'royal'],[/premier/,'premier'],[/ejecutivo/,'ejecutivo'],[/diamante/,'diamante'],[/platino/,'platino'],[/oro/,'oro'],[/plata/,'plata'],[/bronce/,'bronce'],[/elite/,'elite']];
+const flyPin=r=>{const n=flyNorm(r);const p=n&&FLY_PIN.find(([re])=>re.test(n));return p?FLY_DIR+'pin-'+p[1]+'.png':''};
+const flyEsp=s=>String(s||'').toUpperCase().split(/\s+/).map(w=>[...w].join(' ')).join('   ');
+const FLY_MESL=['ENERO','FEBRERO','MARZO','ABRIL','MAYO','JUNIO','JULIO','AGOSTO','SEPTIEMBRE','OCTUBRE','NOVIEMBRE','DICIEMBRE'];
+function flyOps(e){const d=flyData(e),fam=d.fam,sp=d.spk,n=Math.max(1,sp.length),ops=[];
+ const T=(s,x,y,f,sz,c,o)=>{if(s)ops.push(Object.assign({k:'t',s:String(s),x,y,f,sz,c},o||{}))};
+ // columna de textos: cada renglón baja según lo que ocupó el anterior
+ const Col=(x,y,w,al,items)=>ops.push({k:'col',x,y,w,al,items:items.filter(i=>i&&i.s)});
+ const Img=(src,x,y,w,h)=>{if(src)ops.push({k:'img',src,x,y,w,h})};
+ const lug=d.lugar||'Por confirmar',ini=d.ini.t||'Por confirmar',ap=d.ap.t,bol=d.bol;const precio=bol.modo==='gratis'?'GRATIS':bol.v.replace(/ COP$/,'');
+ const lbl=s=>s.fem?'SPEAKER INVITADA':'SPEAKER INVITADO';
+ if(fam==='meeting'&&n===1){const R='#C80000',K='#222222',s=sp[0];
+  T(flyEsp(d.ciudad),540,90,'montserrat-700',29,R,{al:'c',w:600});T(d.dia,72,160,'antonio-400',81,R);T(d.mes,68,234,'antonio-700',78,R,{w:130});
+  T(d.tit[0],240,447,'antonio-700',240,R,{w:500});T(d.tit[1],236,529,'montserrat-300',101,K,{w:545});T(flyEsp(d.tit[2]),253,566,'montserrat-500',23.6,K,{w:510});
+  if(s){ops.push({k:'foto',i:0,src:s.foto,ini:s.ini,cx:705,base:1350,w:640,h:770,aro:R});
+   Col(240,716,370,'c',[{s:lbl(s),f:'montserrat-700',sz:21,c:K,gap:12},{s:s.nombre,f:'montserrat-700',sz:40,c:R,n:2,gap:8},{s:s.rango,f:'montserrat-500',sz:24,c:K}]);Img(flyPin(s.rango),177,848,126,126)}
+  Col(140,1006,215,'l',[{s:'APERTURA',f:'montserrat-700',sz:23,c:R,gap:5},{s:ap||'Por confirmar',f:'montserrat-500',sz:22,c:R}]);
+  Col(140,1084,215,'l',[{s:'INICIO',f:'montserrat-700',sz:22,c:R,gap:5},{s:ini,f:'montserrat-500',sz:22,c:R}]);
+  Col(140,1166,215,'l',[{s:bol.l,f:'montserrat-700',sz:20,c:R,gap:5},{s:precio,f:'montserrat-700',sz:23,c:R}]);
+  Col(140,1254,215,'l',[{s:lug.toUpperCase(),f:'montserrat-700',sz:19,c:R,n:2,gap:3},{s:d.dir,f:'montserrat-500',sz:17,c:R,n:2}]);
+  return{bg:FLY_DIR+'meeting.jpg',ops}}
+ if(fam==='meeting'){const R='#C40000',K='#222222';
+  T(flyEsp(d.ciudad),540,97,'montserrat-700',32,R,{al:'c',w:560});T(d.dia,76,112,'big-700',81,R);T(d.mes,72,176,'big-700',69,R,{w:130});
+  T(d.tit[0],527,332,'big-700',234,R,{al:'c',w:560});T(d.tit[1],527,446,'montserrat-500',92,K,{al:'c',w:470});T(flyEsp(d.tit[2]),529,478,'montserrat-500',19.5,K,{al:'c',w:400});
+  const W=940/n;sp.forEach((s,i)=>{const cx=50+W*(i+.5);ops.push({k:'foto',i,src:s.foto,ini:s.ini,cx,base:1000,w:W*(n===2?.92:1.25),h:n===2?500:470,aro:R,fade:'#F7F7F8'})});
+  sp.forEach((s,i)=>{const cx=50+W*(i+.5),P=n===2?112:92;Img(flyPin(s.rango),cx-W*.44,1000-P,P,P);Col(cx,1026,W-14,'c',[{s:lbl(s),f:'montserrat-700',sz:n===2?17:14,c:K,gap:5},{s:s.nombre,f:'montserrat-700',sz:n===2?30:23,c:R,n:n===2?1:2,gap:3},{s:s.rango,f:'montserrat-500',sz:n===2?18:15,c:K}])});
+  [[174,'APERTURA',ap||'Por confirmar'],[384,'INICIO',ini],[598,bol.l,precio]].forEach(([x,l,v])=>Col(x,1228,190,'c',[{s:l,f:'montserrat-700',sz:17.5,c:K,gap:6},{s:v,f:'montserrat-700',sz:20,c:R}]));
+  Col(864,1222,290,'c',[{s:lug.toUpperCase(),f:'montserrat-700',sz:18,c:K,n:2,gap:4},{s:d.dir,f:'montserrat-700',sz:16,c:R,n:2}]);
+  return{bg:FLY_DIR+'grupo.jpg',ops}}
+ const sem=fam==='seminario',ac=sem?'#4DB8FF':'#2EE6C5',base=sem?1090:1148;
+ if(sem){T(flyEsp(d.ciudad),540,122,'poppins-700',34,'#FFFFFF',{al:'c',w:560});T(d.dia,50,228,'big-700',81,'#FFFFFF');T(d.mes,48,298,'big-700',69,'#EBEBEB',{w:130});
+  T(d.tit[0],203,232,'montserrat-700',45,'#00254D',{w:680});T(d.tit[1],203,401,'bebas-400',220,'#1870B9',{w:710});T(d.tit[2],913,455,'montserrat-700',58,'#00254D',{al:'r',w:680})}
+ else{T(flyEsp(d.ciudad),527,86,'poppins-700',37,'#0090A1',{al:'c',w:600});const una=!d.tit[1];
+  if(!una){T(d.tit[0],527,241,'bebas-400',124,'rgba(0,50,66,.6)',{al:'c',w:620});T(d.tit[0],523,236,'bebas-400',124,'#FFFFFF',{al:'c',w:620})}
+  T(una?d.tit[0]:d.tit[1],527,425,'bebas-400',240,'#00D6B0',{al:'c',w:770,g:['#0AD9B4','#00809E']});
+  ops.push({k:'t',x:527,y:480,al:'c',w:760,sz:38,runs:[{s:[d.sem,d.dia].filter(Boolean).join(' ')+' ',f:'poppins-400',c:'#003F4D'},{s:d.dia?'DE '+FLY_MESL[+String(e.fecha).split('-')[1]-1]:'',f:'poppins-700',c:'#1B8C99'}]})}
+ {const W=(n===1?700:1000)/n,x0=(1080-W*n)/2,H=n===1?(sem?590:620):n===2?560:480,fh=n>2?78:92,P=n>2?96:118;
+  sp.forEach((s,i)=>ops.push({k:'foto',i,src:s.foto,ini:s.ini,cx:x0+W*(i+.5),base,w:W*(n>2?1.25:1),h:H,aro:ac}));
+  if(sem)Img(FLY_DIR+'seminario-frente.png',0,968,1080,382);
+  sp.forEach((s,i)=>{const fw=Math.min(W-16,460),x=x0+W*(i+.5)-fw/2,y=base-fh-(sem?62:14),pin=flyPin(s.rango);const dx=pin?P+8:18;
+   ops.push({k:'caja',x:x+(pin?P/2:0),y,w:fw-(pin?P/2:0),h:fh,r:fh/2,c:sem?'rgba(4,24,56,.78)':'rgba(4,44,54,.78)'});Img(pin,x,y+fh/2-P/2,P,P);
+   Col(x+dx,y+(n>2?24:29),fw-dx-22,'l',[{s:'Speaker:',f:'montserrat-700',sz:n>2?15:20,c:ac,gap:n>2?3:4},{s:s.nombre,f:'montserrat-700',sz:n>2?20:26,c:'#FFFFFF',gap:n>2?1:2},{s:s.rango,f:'montserrat-500',sz:n>2?14:18,c:'#FFFFFF'}])})}
+ if(sem){Col(171,1216,130,'l',[{s:bol.l,f:'montserrat-500',sz:17,c:'#FFFFFF',gap:9},{s:precio,f:'montserrat-800',sz:26,c:'#FFFFFF'}]);
+  Col(440,1210,250,'l',[{s:lug.toUpperCase(),f:'montserrat-800',sz:18,c:'#FFFFFF',n:2,gap:4},{s:d.dir,f:'montserrat-500',sz:16,c:'#FFFFFF',n:2}]);
+  Col(844,1214,215,'l',[{s:ap?'APERTURA':'INICIO',f:'montserrat-700',sz:22,c:'#FFFFFF',gap:5},{s:ap||ini,f:'montserrat-500',sz:22,c:'#FFFFFF',gap:5},{s:ap?'INICIO '+ini:'',f:'montserrat-500',sz:22,c:'#FFFFFF'}])}
+ else{Col(136,1204,410,'l',[{s:lug.toUpperCase(),f:'poppins-700',sz:22,c:'#FFFFFF',n:2,gap:4},{s:d.dir,f:'poppins-400',sz:19,c:'#FFFFFF',n:2}]);
+  Col(724,1212,320,'l',[{s:ap?'APERTURA '+ap:'INICIO',f:'montserrat-700',sz:25,c:'#FFFFFF',gap:9},{s:ap?'INICIO '+ini:ini,f:'montserrat-500',sz:25,c:'#FFFFFF'}]);
+  T(bol.l+': '+precio,540,1330,'montserrat-700',24,'#0B3F4D',{al:'c',w:900})}
+ return{bg:FLY_DIR+(sem?'seminario':'academia')+'.jpg',ops}}
+// Con qué datos se armó: si cambia algo (orador, foto, rango, fecha, hora, lugar, precio), el servidor lo vuelve a armar
+const flyListo=e=>e.flyerListo?.url&&e.flyerListo.clave===flyClave(e)?e.flyerListo:null;
+const flyClave=e=>{const d=flyData(e);return waHash(JSON.stringify([e.tipo,e.fecha,d.ciudad,d.ap.t,d.ini.t,d.lugar,d.dir,d.bol.l,d.bol.v,d.spk.map(s=>[s.nombre,s.rango,s.fem,s.foto])]))};
+// Recorte: quita el fondo de la foto. 'ya' si venía recortada, 'si' si el fondo era de un solo color, 'no' si toca ponerla en círculo.
+function flyCut(p,w,h){const N=w*h;let tr=0;for(let i=3;i<N*4;i+=4)if(p[i]<40)tr++;if(tr>N*.06)return'ya';
+ const B=[];for(let x=0;x<w;x++)B.push(x);for(let y=0;y<h*.6;y++)B.push(y*w,y*w+w-1);const med=c=>B.map(i=>p[i*4+c]).sort((a,b)=>a-b)[B.length>>1];const m=[med(0),med(1),med(2)];
+ const df=(i,a)=>Math.max(Math.abs(p[i*4]-a[0]),Math.abs(p[i*4+1]-a[1]),Math.abs(p[i*4+2]-a[2]));if(B.filter(i=>df(i,m)<34).length<B.length*.86)return'no';
+ const v=new Uint8Array(N),q=new Int32Array(N);let a=0,b=0;const ent=(i,j)=>{if(v[i]||df(i,m)>=40)return;if(j>=0&&df(i,[p[j*4],p[j*4+1],p[j*4+2]])>12)return;v[i]=1;q[b++]=i};
+ for(const i of B)ent(i,-1);while(a<b){const i=q[a++],x=i%w;if(x)ent(i-1,i);if(x<w-1)ent(i+1,i);if(i>=w)ent(i-w,i);if(i<N-w)ent(i+w,i)}
+ // si el recorte se metió en la persona (camisa del color del fondo), no se usa
+ let c=0,t=0;for(let y=h*.45|0;y<h;y++)for(let x=w*.4|0;x<w*.6;x++){t++;c+=v[y*w+x]}if(c>t*.06||b<N*.08)return'no';
+ for(let i=0;i<N;i++)if(v[i])p[i*4+3]=0;else{const x=i%w;const k=(x&&v[i-1])+(x<w-1&&v[i+1])+(i>=w&&v[i-w])+(i<N-w&&v[i+w]);if(k)p[i*4+3]=k>1?70:140}
+ return'si'}
+const FLY_LETRA=new Map();
+function flyLetra(f){if(!FLY_LETRA.has(f))FLY_LETRA.set(f,(async()=>{const x=new FontFace('fo-'+f,`url(${FLY_DIR}${f}.ttf)`);await x.load();document.fonts.add(x)})());return FLY_LETRA.get(f)}
+const FLY_REC=new Map();
+// Foto ya recortada (canvas) o null si va en círculo
+function flyRecorte(im){if(!FLY_REC.has(im.src)){let r=null;try{const k=Math.min(1,1000/im.naturalHeight,1000/im.naturalWidth);const c=document.createElement('canvas');c.width=Math.round(im.naturalWidth*k);c.height=Math.round(im.naturalHeight*k);const x=c.getContext('2d');x.drawImage(im,0,0,c.width,c.height);const D=x.getImageData(0,0,c.width,c.height);
+  if(flyCut(D.data,c.width,c.height)!=='no'){let x0=c.width,x1=0,y0=c.height,y1=0;for(let y=0;y<c.height;y++)for(let X=0;X<c.width;X++)if(D.data[(y*c.width+X)*4+3]>60){if(X<x0)x0=X;if(X>x1)x1=X;if(y<y0)y0=y;if(y>y1)y1=y}
+   x.putImageData(D,0,0);r=document.createElement('canvas');r.width=x1-x0+1;r.height=y1-y0+1;r.getContext('2d').drawImage(c,-x0,-y0)}}catch(_){r=null}FLY_REC.set(im.src,r)}return FLY_REC.get(im.src)}
+let FLY_SIN=location.protocol==='file:'&&!/\/public\//.test(location.pathname);// sin la carpeta flyer/ al lado: dibujo de respaldo
+async function flyOriginal(e,x){if(FLY_SIN)return false;const {bg,ops}=flyOps(e);const letras=new Set();for(const o of ops)for(const t of o.items||o.runs||[o])if(t.f)letras.add(t.f);
+ const im=new Map();const src=[bg,...ops.filter(o=>o.k==='img').map(o=>o.src)];
+ try{await Promise.all([...letras].map(flyLetra));for(const s of src){const i=await flyImg(s);if(!i)throw new Error('falta '+s);im.set(s,i)}}catch(err){console.warn('flyer original',err);FLY_SIN=true;return false}
+ for(const o of ops)if(o.k==='foto')im.set(o.src,await flyImg(o.src));
+ const run=(t,sz)=>{x.font=`${sz}px "fo-${t.f}"`;return x.measureText(t.s).width};
+ const linea=(o,X,Y)=>{const rs=o.runs||[o];let sz=o.sz,w=rs.reduce((a,t)=>a+run(t,sz),0);if(o.w&&w>o.w){sz*=o.w/w;w=o.w}let px=o.al==='c'?X-w/2:o.al==='r'?X-w:X;
+  for(const t of rs){const a=run(t,sz);if(o.g){const g=x.createLinearGradient(px,0,px+w,0);g.addColorStop(0,o.g[0]);g.addColorStop(1,o.g[1]);x.fillStyle=g}else x.fillStyle=t.c;x.fillText(t.s,px,Y);px+=a}};
+ x.textAlign='left';x.textBaseline='alphabetic';x.drawImage(im.get(bg),0,0,1080,1350);
+ for(const o of ops){
+  if(o.k==='t')linea(o,o.x,o.y);
+  else if(o.k==='img')x.drawImage(im.get(o.src),o.x,o.y,o.w,o.h);
+  else if(o.k==='caja'){x.fillStyle=o.c;flyRR(x,o.x,o.y,o.w,o.h,o.r);x.fill()}
+  else if(o.k==='col'){let y=o.y;for(const t of o.items){const L=flyLineas(t,o.w,s=>run({s,f:t.f},t.sz));L.forEach((s,i)=>linea({s,f:t.f,sz:t.sz,c:t.c,w:o.w,al:o.al},o.x,y+i*t.sz*1.12));const k=o.items[o.items.indexOf(t)+1];y+=(L.length-1)*t.sz*1.12+(t.gap||0)+(k?k.sz*1.02:0)}}
+  else if(o.k==='foto'){const f=im.get(o.src),r=f&&flyRecorte(f);
+   if(r){const k=Math.min(o.w/r.width,o.h/r.height),w=r.width*k,h=r.height*k;const c=document.createElement('canvas');c.width=Math.ceil(w);c.height=Math.ceil(h);const z=c.getContext('2d');z.drawImage(r,0,0,w,h);
+    if(o.fade){const g=z.createLinearGradient(0,h*.72,0,h);g.addColorStop(0,'rgba(0,0,0,1)');g.addColorStop(1,'rgba(0,0,0,0)');z.globalCompositeOperation='destination-in';z.fillStyle=g;z.fillRect(0,0,w,h)}
+    x.drawImage(c,o.cx-w/2,o.base-h)}
+   else{const D=Math.min(o.w,o.h)*.82,cy=o.base-D/2-o.h*.13;x.save();x.beginPath();x.arc(o.cx,cy,D/2+9,0,7);x.fillStyle=o.aro;x.fill();x.beginPath();x.arc(o.cx,cy,D/2,0,7);x.clip();
+    if(f){const k=Math.max(D/f.width,D/f.height);x.drawImage(f,o.cx-f.width*k/2,cy-D/2-(f.height*k-D)*.18,f.width*k,f.height*k)}else{x.fillStyle='#F1F3F5';x.fillRect(o.cx-D/2,cy-D/2,D,D);linea({s:o.ini||'?',f:'montserrat-700',sz:D*.34,c:o.aro,al:'c'},o.cx,cy+D*.12)}x.restore()}}}
+ return true}
+// Reparte un texto en hasta t.n renglones (el servidor usa esta misma función); el último se encoge si no cabe
+function flyLineas(t,w,mide){const n=t.n||1;if(n<2||mide(t.s)<=w)return[t.s];const L=[];let l='';for(const p of t.s.split(/\s+/)){const z=l?l+' '+p:p;if(l&&L.length<n-1&&mide(z)>w){L.push(l);l=p}else l=z}L.push(l);return L}
 async function flyRender(e,sz,k=1,cv,t=99){sz=FLY_SIZES[sz]?sz:'feed';const d=flyData(e);const C=await flyFont();const A=await flyAssets(d);const [W,H]=FLY_SIZES[sz];cv=cv||document.createElement('canvas');cv.width=Math.round(W*k);cv.height=Math.round(H*k);
- const x=cv.getContext('2d');const F=flyBuild(x,d,sz,A,C);x.setTransform(k,0,0,k,0,0);flyPaint(x,F,t,t<99);x.setTransform(1,0,0,1,0,0);return cv}
+ const x=cv.getContext('2d');x.setTransform(k,0,0,k,0,0);if(sz==='feed'&&t>=99&&await flyOriginal(e,x)){x.setTransform(1,0,0,1,0,0);return cv}
+ const F=flyBuild(x,d,sz,A,C);x.setTransform(k,0,0,k,0,0);flyPaint(x,F,t,t<99);x.setTransform(1,0,0,1,0,0);return cv}
 const flyFile=(e,s)=>String(e.nombre||'flyer').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^\w\-]+/g,'-').replace(/-+/g,'-').toLowerCase()+'-'+s;
 async function flyerPNG(e,sz){sz=FLY_SIZES[sz]?sz:'feed';try{const cv=await flyRender(e,sz,1);cv.toBlob(b=>guardar(flyFile(e,sz)+'.png',b),'image/png')}catch(err){toast('No se pudo generar el flyer')}}
 
@@ -5125,7 +5224,10 @@ function waGenerar(now){const out=[];const tNow=+now;const desde=tNow-WA.ventana
    if(enc){add(Object.assign({},base,or,{clave:'ora03|'+e.id+'|'+e.orador,codigo:'ORA-03',cuando:tc,texto:`Hola, ${waFirst(or.paraNombre)}. Tu encargado de Atención al orador es ${enc.paraNombre}${enc.telefono?' (WhatsApp '+enc.telefono+')':''}. Coordina tu llegada, transporte y hospedaje. Lo que pidan los demás comités te llega por este chat, en un solo mensaje al día.`}));
     add(Object.assign({},base,enc,{clave:'ora03e|'+e.id+'|'+e.orador,codigo:'ORA-03',cuando:tc,texto:`Hola, ${waFirst(enc.paraNombre)}. ${or.paraNombre} confirmó para «${ev}». Eres su encargado: escríbele para coordinar llegada y hospedaje. Su WhatsApp: ${or.telefono||'está en la plataforma'}. Los demás comités le piden cosas solo por el asistente (ventanilla única).`}))}
    add(Object.assign({},base,{para:'sala:'+e.id,paraNombre:'Sala · '+ev,rol:'sala',clave:'salora|'+e.id+'|'+e.orador,codigo:'SAL-01',cuando:tc,texto:`Orador confirmado: ${or.paraNombre}. Comunicaciones ya puede armar el flyer.`}));
-   if(comitesEv(e).includes('Comunicaciones')&&!flyerOK(e)){const d=waDelegados(e,'Comunicaciones')[0];if(d)add(Object.assign({},base,d,{clave:'com01|'+e.id+'|'+e.orador,codigo:'COM-01',cuando:tc,texto:`Hola, ${waFirst(d.paraNombre)}. ${or.paraNombre} confirmó y el flyer de «${ev}» está listo para revisar. ¿Lo apruebas para publicarlo en la Cartelera?`}))}
+   if(comitesEv(e).includes('Comunicaciones')&&!flyerOK(e)){const d=waDelegados(e,'Comunicaciones')[0];const fl=flyListo(e);
+    // En la plataforma real el servidor arma el flyer al confirmar: el aviso sale con la imagen; si en 2 horas no se pudo (falta la foto), sale sin ella
+    const espera=S.db&&!isDemo(e.id)&&!e.serieId&&!fl&&+now-+tc<2*36e5;
+    if(d&&!espera)add(Object.assign({},base,d,{clave:'com01|'+e.id+'|'+e.orador+(fl?'|'+fl.version:''),imagen:fl?.url,codigo:'COM-01',cuando:fl?clamp(fl.cuando):tc,texto:`Hola, ${waFirst(d.paraNombre)}. ${or.paraNombre} confirmó y el flyer de «${ev}» está listo para revisar. ¿Lo apruebas para publicarlo en la Cartelera?`}))}
    if(e.visita){const t5=waAt(addDays(e.fecha,-10),'10:00',tz);add(Object.assign({},base,or,{clave:'ora05|'+e.id+'|'+e.orador,codigo:'ORA-05',cuando:new Date(Math.max(+tc,+t5)),texto:`Hola, ${waFirst(or.paraNombre)}. Este es tu itinerario para la Visita a ${ms.ciudad||ms.nombre}:\n• ${waDiaTxt(addDays(e.fecha,-1))}: llegada y recogida por ${enc?enc.paraNombre:'Atención al orador'}\n• ${fch}, ${h12(e.horaApertura)||'1 hora antes'}: prueba de sonido\n• ${fch}, ${waHoraEv(e)}: ${ev}${e.lugar?' en '+e.lugar:''}\n• ${waDiaTxt(addDays(e.fecha,1))}: regreso\nCada cambio te llega por aquí.`}))}
    const t4a=waAt(addDays(e.fecha,-1),'10:00',tz),t4b=waAt(e.fecha,'08:00',tz);
    if(enVentana(+t4a))add(Object.assign({},base,or,{clave:'ora04a|'+e.id+'|'+e.orador,codigo:'ORA-04',cuando:t4a,texto:`Hola, ${waFirst(or.paraNombre)}. Mañana es «${ev}». Apertura ${h12(e.horaApertura)||'—'}, tu intervención ${waHoraEv(e)}. Lugar: ${e.lugar||'por confirmar'}${e.direccion?', '+e.direccion:''}. ${enc?enc.paraNombre+' te espera.':''} Avísame cuando vayas en camino.`}));
