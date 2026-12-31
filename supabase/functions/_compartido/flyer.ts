@@ -55,7 +55,12 @@ export async function armarFlyer(lib: LibImagen, f: Fuentes, fondo: Uint8Array, 
 // ---------- Diseño original (Super Meeting, Academia, Seminario) ----------
 // El portal (flyOps en src27.html) dice qué va en cada lugar y aquí se dibuja con imagescript. El navegador dibuja lo mismo con canvas.
 export type Receta = { bg: string; ops: any[] };
-export type Ayudas = { flyCut: (p: Uint8ClampedArray, w: number, h: number) => 'ya' | 'si' | 'no'; flyEncaja: (o: any, p: Uint8ClampedArray, w: number, h: number) => { x: number; y: number; w: number; h: number }; flyLineas: (t: any, w: number, mide: (s: string) => number) => string[] };
+export type Ayudas = { flyCut: (p: Uint8ClampedArray, w: number, h: number) => 'ya' | 'si' | 'no'; flyEncaja: (o: any, p: Uint8ClampedArray, w: number, h: number) => { x: number; y: number; w: number; h: number }; flyLineas: (t: any, w: number, mide: (s: string) => number) => string[]; flyMedio?: (p: Uint8ClampedArray, w: number, h: number) => boolean | null; alMedir?: (src: string, medio: boolean | null) => void };
+// ¿La foto llega a medio cuerpo? (para responderle al orador apenas la manda)
+export async function fotoMedioCuerpo(Image: any, bytes: Uint8Array, ay: Ayudas): Promise<boolean | null> {
+  let f = await Image.decode(bytes); const k = Math.min(1, 1000 / Math.max(f.width, f.height)); if (k < 1) f = f.resize(Math.round(f.width * k), Math.round(f.height * k));
+  ay.flyCut(f.bitmap, f.width, f.height); return ay.flyMedio ? ay.flyMedio(f.bitmap, f.width, f.height) : null;
+}
 
 export async function dibujarFlyer(lib: LibImagen, r: Receta, pieza: (ruta: string) => Promise<Uint8Array>, bajar: (url: string) => Promise<Uint8Array | null>, ay: Ayudas): Promise<Uint8Array> {
   const { Image, TextLayout } = lib;
@@ -110,11 +115,11 @@ export async function dibujarFlyer(lib: LibImagen, r: Receta, pieza: (ruta: stri
     } else if (o.k === 'foto') {
       const b = o.src ? await bajar(o.src) : null; let ft = b ? await Image.decode(b) : null;
       if (ft) { const k = Math.min(1, 1000 / Math.max(ft.width, ft.height)); if (k < 1) ft = ft.resize(Math.round(ft.width * k), Math.round(ft.height * k)); }
-      const rec = ft ? ft.clone() : null;
+      const rec = ft ? ft.clone() : null; if (ft && ay.alMedir && ay.flyMedio) { const m = ft.clone(); ay.flyCut(m.bitmap, m.width, m.height); ay.alMedir(o.src, ay.flyMedio(m.bitmap, m.width, m.height)); }
       if (rec && !o.cir && ay.flyCut(rec.bitmap, rec.width, rec.height) !== 'no') {
         let x0 = rec.width, x1 = 1, y0 = rec.height, y1 = 1;
         for (let y = 1; y <= rec.height; y++) for (let x = 1; x <= rec.width; x++) if (rec.bitmap[((y - 1) * rec.width + x - 1) * 4 + 3] > 60) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
-        let c = rec.crop(x0 - 1, y0 - 1, x1 - x0 + 1, y1 - y0 + 1); const z = ay.flyEncaja(o, c.bitmap, c.width, c.height); c = c.resize(Math.round(z.w), Math.round(z.h)); if (o.fade && o.cara) { const alto = Math.round(Math.min(z.h, o.base + (o.dy || 0) - z.y)); if (alto > 0 && alto < c.height) c = c.crop(0, 0, c.width, alto); }
+        let c = rec.crop(x0 - 1, y0 - 1, x1 - x0 + 1, y1 - y0 + 1); const z = ay.flyEncaja(o, c.bitmap, c.width, c.height); c = c.resize(Math.round(z.w), Math.round(z.h)); if (o.cara) { const alto = Math.round(Math.min(z.h, o.base + (o.dy || 0) - z.y)); if (alto > 0 && alto < c.height) c = c.crop(0, 0, c.width, alto); }
         if (o.fade) { const d = c.height * .72; for (let y = Math.floor(d); y < c.height; y++) { const q = 1 - (y - d) / (c.height - d); for (let x = 0; x < c.width; x++) c.bitmap[(y * c.width + x) * 4 + 3] *= q; } }
         lienzo.composite(c, Math.round(z.x), Math.round(z.y));
       } else {

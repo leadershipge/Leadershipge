@@ -8,7 +8,7 @@ import { crearMotor } from './motor.ts';
 import { almacenSupabase, motorCompartido, type Ctx } from './servidor.ts';
 import Anthropic from 'npm:@anthropic-ai/sdk@1.25.0';
 import { responderIA, fotoPerfil } from './asistente.ts';
-import { armarFlyer, dibujarFlyer } from './flyer.ts';
+import { armarFlyer, dibujarFlyer, fotoMedioCuerpo } from './flyer.ts';
 import type { DepsFlyer } from './flyer-servicio.ts';
 
 const env = (k: string) => Deno.env.get(k) || '';
@@ -77,6 +77,7 @@ export function contexto(): Ctx {
     },
     bajar: async url => { const r = await fetch(url); return r.ok ? new Uint8Array(await r.arrayBuffer()) : null; },
     // Fondos, pines y letras del diseño original: los publica el portal en /flyer/ (se guardan mientras viva la instancia)
+    medir: async (bytes, ay) => { const k = await kitFlyer(); return fotoMedioCuerpo(k.lib.Image, bytes, ay); },
     dibujar: async (receta, ay) => { const k = await kitFlyer(); return dibujarFlyer(k.lib, receta, pieza, flyer.bajar, ay); },
     perfil: async tel => {
       const p = await rpcS('asistente_perfil', { p_tel: tel }) as any; if (!p?.user_id) return null;

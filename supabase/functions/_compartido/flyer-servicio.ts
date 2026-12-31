@@ -12,8 +12,10 @@ export type DepsFlyer = {
   subir: (ruta: string, bytes: Uint8Array, mime: string) => Promise<string>;   // link público
   bajar: (url: string) => Promise<Uint8Array | null>;
   dibujar?: (r: Receta, ay: Ayudas) => Promise<Uint8Array>;                    // diseño original (eventos de las mesas)
+  medir?: (bytes: Uint8Array, ay: Ayudas) => Promise<boolean | null>;          // ¿la foto llega a medio cuerpo?
   perfil?: (tel: string) => Promise<{ foto?: string; rango?: string } | null>; // foto y rango que la persona subió al registrarse
 };
+const ayudas = (M: any): Ayudas => ({ flyCut: M.flyCut, flyLineas: M.flyLineas, flyEncaja: M.flyEncaja, flyMedio: M.flyMedio });
 type Motor = { S: any; M: any; esperar: () => Promise<void> };
 
 const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
@@ -87,7 +89,11 @@ export async function flyersAlConfirmar(mo: Motor, d: DepsFlyer, ahora = Date.no
       }
       e = S.eventos.find((x: any) => x.id === e0.id) || e;
       const sp = M.flySpeakers(e); if (!sp.length || !sp[0].foto) continue;
-      const jpg = await d.dibujar(M.flyOps(e), { flyCut: M.flyCut, flyLineas: M.flyLineas, flyEncaja: M.flyEncaja });
+      const medidas = new Map<string, boolean | null>();
+      const jpg = await d.dibujar(M.flyOps(e), { ...ayudas(M), alMedir: (src, m) => medidas.set(src, m) });
+      // Si una foto solo trae cara y hombros queda anotado y el motor (ORA-02) le pide al orador una de medio cuerpo
+      for (const { o } of M.flySpeakers(e)) if (o?.foto && typeof medidas.get(o.foto) === 'boolean' && o.fotoMedio?.de !== M.flyHuella(o.foto))
+        await M.upd('oradores', o.id, { fotoMedio: { de: M.flyHuella(o.foto), ok: medidas.get(o.foto), cuando: new Date(ahora).toISOString() } });
       const version = (e.flyerListo?.version || 0) + 1, clave = M.flyClave(e);
       const url = await d.subir(`${e.mesaId}/${e.id}-v${version}-${clave}.jpg`, jpg, 'image/jpeg');
       await M.upd('eventos', e.id, { flyerListo: { url, clave, version, cuando: new Date(ahora).toISOString() }, ...(fallo ? { flyerFallo: null } : {}) });
@@ -112,8 +118,8 @@ export async function recibirImagen(tel: string, bajarMedia: () => Promise<{ byt
   const evEstilo = !evPropio && S.eventos.find((e: any) => e.flyerAuto?.estado === 'otro_estilo' && reciente(e.flyerAuto.esperaFondo, 48));
   const pedido = !evPropio && !evEstilo && S.mensajes.filter((m: any) => m.dir === 'out' && m.codigo === 'SER-05' && e164(m.telefono) === t && m.enviado && ahora - Date.parse(m.enviado) < 72 * H)
     .find((m: any) => !S.mesas.find((x: any) => x.id === m.mesaId)?.flyer?.fondo);
-  // 3) la foto del orador que todavía no la tenía
-  const orador = !evPropio && !evEstilo && !pedido && S.oradores.find((o: any) => e164(o.whatsapp || '') === t && !o.foto);
+  // 3) la foto del orador que todavía no la tenía, o la de medio cuerpo que se le pidió
+  const orador = !evPropio && !evEstilo && !pedido && S.oradores.find((o: any) => e164(o.whatsapp || '') === t && (!o.foto || M.flySoloCara(o)));
   if (!evPropio && !evEstilo && !pedido && !orador) return null;
   const b = await bajarMedia();
   const mime = b ? String(b.mime || '').split(';')[0] : '';
@@ -138,7 +144,9 @@ export async function recibirImagen(tel: string, bajarMedia: () => Promise<{ byt
     return '¡Recibido el diseño! Con este estilo armo los flyers de la mesa. En unos minutos te mando el primero para que lo apruebes.';
   }
   const url = await d.subir(`oradores/${orador.id}-${rnd}.${EXT[mime]}`, b.bytes, mime);
-  await M.upd('oradores', orador.id, { foto: url, fotoCuando: iso });
+  const medio = d.medir ? await d.medir(b.bytes, ayudas(M)).catch(() => null) : null;
+  await M.upd('oradores', orador.id, { foto: url, fotoCuando: iso, fotoMedio: medio === null ? null : { de: M.flyHuella(url), ok: medio, cuando: iso, dicho: true } });
   await mo.esperar();
+  if (medio === false) return `¡Gracias, ${String(orador.nombre || '').split(' ')[0]}! La guardé, pero solo se ven cara y hombros. ¿Me mandas una de medio cuerpo? De frente, de la cabeza a la cintura, con buena luz y fondo liso.`;
   return `¡Gracias, ${String(orador.nombre || '').split(' ')[0]}! Con esta foto armamos el flyer del evento.`;
 }

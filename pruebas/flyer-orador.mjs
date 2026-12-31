@@ -6,7 +6,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { Image, TextLayout } from 'imagescript';
 import { MARCADO, CODIGO } from '../supabase/functions/_compartido/portal.js';
 import { crearMotor } from '../supabase/functions/_compartido/motor.ts';
-import { dibujarFlyer } from '../supabase/functions/_compartido/flyer.ts';
+import { dibujarFlyer, fotoMedioCuerpo } from '../supabase/functions/_compartido/flyer.ts';
 import { flyersAlConfirmar, recibirImagen } from '../supabase/functions/_compartido/flyer-servicio.ts';
 import { aGraph } from '../supabase/functions/_compartido/meta.ts';
 
@@ -20,6 +20,7 @@ nube.set(SB + 'oradores/ana.png', await persona(0xf4f4f4ff, 0x1c2f6bff)); nube.s
 const deps = {
   subir: async (ruta, b) => { const u = SB + 'flyers/' + ruta; nube.set(u, b); return u; }, bajar: async u => nube.get(u) || null, armar: async () => { throw new Error('no se usa'); },
   dibujar: async (r, ay) => { if (fallar) throw new Error('sin red'); recetas.push(r); return dibujarFlyer({ Image, TextLayout }, r, async p => new Uint8Array(readFileSync(new URL(p, PUB))), deps.bajar, ay); },
+  medir: (b, ay) => fotoMedioCuerpo(Image, b, ay),
   perfil: async t => t === '573000000512' ? { foto: SB + 'oradores/perfil.png', rango: 'Platino' } : null,
 };
 const COM = '+573000000501', T = { ana: '+573000000511', beto: '+573000000512', caro: '+573000000513', dani: '+573000000514' };
@@ -46,8 +47,8 @@ check((await vuelta()).join() === 'A' && nube.has(E('A').flyerListo?.url), 'al c
 const ra = recetas.at(-1), ta = textos(ra), im = await Image.decode(nube.get(E('A').flyerListo.url));
 check(im.width === 1080 && im.height === 1350, 'el flyer es de 1080 × 1350');
 check(ra.ops.find(o => o.k === 'foto').src === SB + 'oradores/ana.png', 'usa la foto del banco de oradores');
-check(ta.includes('Ana Pérez') && ta.includes('Diamante Royal'), 'lleva el nombre y el rango', ta);
-check(ra.ops.some(o => o.src === 'flyer/pin-royal.png'), 'lleva el pin del rango (Royal)');
+check(ta.includes('Ana Pérez') && !/diamante/i.test(ta.join(' ')), 'la Super Meeting lleva el nombre, sin rango', ta);
+check(!ra.ops.some(o => /pin-/.test(o.src || '')), 'y sin pin');
 check(ta.includes('1:45 PM') && ta.includes('2:00 PM') && ta.includes('$25.000') && ta.includes('AUDITORIO CENTRAL') && ta.includes('P E R E I R A'), 'lleva ciudad, horas con AM/PM, precio y lugar', ta);
 const c1 = msgs('COM-01', 'A');
 check(c1.length === 1 && c1[0].telefono === COM && c1[0].imagen === E('A').flyerListo.url, 'Comunicaciones recibe el flyer para aprobar', c1);
@@ -91,7 +92,7 @@ check((await vuelta()).join() === 'A', 'después lo arma con los cambios hechos 
 const re = recetas.at(-1), te = textos(re), f2 = re.ops.find(o => o.id === 'foto:o-dani');
 check(te.includes('NOCHE VIP') && te.includes('Traje formal') && te.includes('2:00 en punto') && !re.ops.some(o => o.id === 'tit2'), 'salen los textos cambiados y agregados, y no lo que se ocultó', te);
 check(f2.cx === base.cx + 40 && f2.dy === -30 && f2.esc === 1.2, 'la foto queda donde la movieron y del tamaño que le dieron', [base, f2]);
-check(te.includes('Eva Invitada') && re.ops.some(o => o.src === foto2) && re.ops.filter(o => /pin-plata/.test(o.src || '')).length === 1, 'sale quien no estaba en el banco, con su foto y su pin');
+check(te.includes('Eva Invitada') && re.ops.some(o => o.src === foto2) && mo.M.flyOps({ ...E('A'), tipo: 'academia' }).ops.filter(o => /pin-plata/.test(o.src || '')).length === 1, 'sale quien no estaba en el banco, con su foto (y su pin donde va)');
 await mo.M.upd('eventos', 'A', { horaInicio: '15:00', hora: '3:00 PM' });
 check(textos(mo.M.flyOps(E('A'))).includes('3:00 PM') && !textos(mo.M.flyOps(E('A'))).includes('2:00 en punto'), 'si cambia la hora del evento, manda la hora nueva y no la escrita a mano');
 check(mo.M.flyOps({ ...E('A'), flyerEd: { ov: {}, bg: 'https://otro-sitio.com/x.jpg' } }).bg === 'flyer/grupo.jpg', 'no usa imágenes de sitios ajenos');
@@ -101,7 +102,7 @@ await mo.M.upd('eventos', 'A', { flyerEd: null, flyerOradores: [], horaInicio: '
   // el de Sala VIP que mandó Hernán lleva el rango escrito, sin pin
   for (const [tipo, x] of [['super-meeting'], ['academia'], ['seminario'], ['basicos'], ['panel-salud'], ['coffee'], ['master-wellness'], ['master-financiera'], ['sala-vip', V], ['liderazgo-global', V], ['jueves-bienestar', V]]) {
     const e = { ...E('A'), tipo, tema: 'Un tema de prueba', ...x }, r = M.flyOps(e), t = textos(r), falta = [r.bg, ...r.ops.filter(o => o.k === 'img').map(o => o.src), ...r.ops.flatMap(o => o.items || o.runs || [o]).filter(o => o.f).map(o => `flyer/${o.f}.ttf`)].filter(f => /^flyer\//.test(f) && !existsSync('public/' + f));
-    fondos.add(r.bg); check(M.flyHace(e) && !falta.length && r.ops.some(o => o.k === 'foto') && (tipo === 'sala-vip' || r.ops.some(o => /pin-/.test(o.src || ''))) && !/undefined|NaN/.test(JSON.stringify(r)), 'flyer de ' + tipo + ': diseño, foto y pin completos', falta);
+    fondos.add(r.bg); check(M.flyHace(e) && !falta.length && r.ops.some(o => o.k === 'foto') && r.ops.some(o => /pin-/.test(o.src || '')) === !['super-meeting', 'master-wellness', 'master-financiera', 'sala-vip'].includes(tipo) && !/undefined|NaN/.test(JSON.stringify(r)), 'flyer de ' + tipo + ': diseño completo, con pin solo donde va', falta);
     if (x) check(!t.includes('Edificio') && !t.includes('BOLETERÍA'), tipo + ' es virtual: sin salón ni boletería');
   }
   check(fondos.size === 11, 'los once fondos son distintos', [...fondos]);
@@ -111,11 +112,29 @@ await mo.M.upd('eventos', 'A', { flyerEd: null, flyerOradores: [], horaInicio: '
   check(en['5:00 PM'] === 'us' && en['7:00 PM'] === 'us mx sv gt' && en['8:00 PM'] === 'pa ec pe us ca' && en['9:00 PM'] === 'pr do' && en['10:00 PM'] === 'cl br', 'horarios por país en enero, iguales a los del flyer de Hernán', en);
   check(ju['6:00 PM'] === 'us' && ju['9:00 PM'] === 'us ca pr do cl' && ju['10:00 PM'] === 'br', 'en julio se corren solos con el horario de verano', ju);
 }
+// Masterclass: es para invitados, así que nada de rangos, pines ni negocio
+{ const M = mo.M; await M.upd('oradores', 'o-ana', { nombreFlyer: 'Diamante Ana Pérez' });
+  for (const [tipo, base] of [['master-wellness', 'Educación en bienestar'], ['master-financiera', 'Educación financiera']]) {
+    const t = textos(M.flyOps({ ...E('A'), tipo, orador: 'Diamante Ana Pérez' }));
+    check(t.includes(base) && t.includes('Ana Pérez') && !/diamante|royal|negocio/i.test(t.join(' ')), tipo + ': sin tema dice «' + base + '» y no menciona rangos', t); }
+}
+// Medio cuerpo: si la foto solo trae cara y hombros se usa mientras tanto y se le pide otra al orador, una sola vez
+{ const im = new Image(400, 300).fill(0xf4f4f4ff); im.composite(new Image(320, 90).fill(0x1c2f6bff), 40, 210); im.composite(new Image(140, 170).fill(0xc98a5fff), 130, 40); const cerca = new Uint8Array(await im.encode()); nube.set(SB + 'oradores/cerca.png', cerca);
+  await mo.M.upd('oradores', 'o-caro', { foto: SB + 'oradores/cerca.png', fotoMedio: null }); await vuelta();
+  const pide = () => msgs('ORA-02', 'C').filter(m => /solo muestra cara y hombros/.test(m.texto));
+  check(pide().length === 1 && pide()[0].telefono === T.caro, 'si la foto solo trae cara y hombros, le pide una de medio cuerpo', [mo.S.oradores.find(o => o.id === 'o-caro').fotoMedio, msgs('ORA-02', 'C').map(m => m.texto)]);
+  check(aGraph(pide()[0], { plantillas: mo.M.WA27.CAT27, app: 'https://app.ejemplo/', ventana: false }).plantilla === 'la_orador_foto', 'fuera de las 24 horas sale con su plantilla');
+  const otra = await recibirImagen(T.caro, async () => ({ bytes: cerca, mime: 'image/png' }), mo, deps);
+  check(/medio cuerpo/.test(otra || ''), 'si manda otra igual, se lo dice de una vez', otra);
+  const buena = await recibirImagen(T.caro, async () => ({ bytes: await persona(0xffffffff, 0x223344ff), mime: 'image/png' }), mo, deps); await vuelta();
+  check(/Con esta foto/.test(buena || '') && pide().length === 1 && mo.S.oradores.find(o => o.id === 'o-caro').fotoMedio?.ok === true, 'con la de medio cuerpo da las gracias y no insiste', buena);
+  check((await recibirImagen(T.caro, async () => ({ bytes: cerca, mime: 'image/png' }), mo, deps)) === null, 'después de eso, otra imagen suya no reemplaza la buena');
+}
 // Pines y recorte
 // Dos fotos con encuadres distintos: las caras quedan del mismo ancho y arrancan a la misma altura
 { const M = mo.M, fig = async (W, H, cara) => { const i = new Image(W, H); i.composite(new Image(Math.round(cara * 2.2), H - Math.round(cara * 1.4)).fill(0x223344ff), Math.round(W / 2 - cara * 1.1), Math.round(cara * 1.4)); i.composite(new Image(cara, Math.round(cara * 1.4)).fill(0xc98a5fff), Math.round((W - cara) / 2), 0); return M.flyEncaja({ cx: 270, base: 1075, top: 578, min: 1005, w: 634, h: 497, cara: 190 }, i.bitmap, W, H).w / W * cara; };
   const a = await fig(603, 744, 220), b = await fig(376, 500, 150); check(Math.abs(a - b) < 6, 'dos fotos con encuadre distinto quedan con la cara del mismo tamaño', [a, b]); }
-for (const r of ['Bronce', 'Plata', 'Oro', 'Platino', 'Diamante', 'Diamante Ejecutivo', 'Diamante Premier', 'Diamante Royal']) { await mo.M.upd('oradores', 'o-ana', { rango: r }); const p = mo.M.flyOps(E('A')).ops.find(o => /pin-/.test(o.src || ''))?.src; check(p && existsSync(new URL(p, PUB)) && p.includes(r.split(' ').pop().toLowerCase()), 'pin de ' + r, p); }
+for (const r of ['Bronce', 'Plata', 'Oro', 'Platino', 'Diamante', 'Diamante Ejecutivo', 'Diamante Premier', 'Diamante Royal']) { await mo.M.upd('oradores', 'o-ana', { rango: r }); const p = mo.M.flyOps({ ...E('A'), tipo: 'academia' }).ops.find(o => /pin-/.test(o.src || ''))?.src; check(p && existsSync(new URL(p, PUB)) && p.includes(r.split(' ').pop().toLowerCase()), 'pin de ' + r, p); }
 const corte = async b => { const i = await Image.decode(b); return mo.M.flyCut(i.bitmap, i.width, i.height); };
 check(await corte(nube.get(SB + 'oradores/ana.png')) === 'si', 'recorta la foto con fondo liso');
 check(await corte(await persona(0xf4f4f4ff, 0xf4f4f4ff)) === 'no', 'si la ropa se confunde con el fondo, no la recorta (va en círculo)');
