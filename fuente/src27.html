@@ -629,6 +629,24 @@ dialog.wzd form{max-height:92vh;min-height:min(640px,92vh)}
 .fy-sp:first-child{border-top:0;padding-top:0}
 .fy-sp .mn{flex:1;min-width:0}.fy-sp .mn b{display:block;font-weight:500}
 .fy-add{display:flex;gap:8px;margin-top:12px}.fy-add select{flex:1;min-width:0;height:38px}
+/* Editor del flyer */
+.fe-on{overflow:hidden}.fe-on .toast{z-index:950}#fyed{position:fixed;inset:0;z-index:900;background:var(--bg);color:var(--t1);display:flex;flex-direction:column}
+#fyed header{display:flex;align-items:center;gap:12px;padding:10px 16px;border-bottom:1px solid var(--b2);background:var(--s1)}#fyed .fe-ev{color:var(--t2);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0}
+#fyed .fe-ac{display:flex;gap:8px;flex:none}#fyed .btn[disabled]{opacity:.4;pointer-events:none}
+#fyed main{flex:1;min-height:0;width:100%;max-width:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 360px}
+#fyed .fe-esc{min-height:0;min-width:0;display:flex;align-items:center;justify-content:center;padding:20px;container-type:size}
+#fyed .fe-hoja{position:relative;width:min(100cqw,80cqh);aspect-ratio:4/5;box-shadow:0 20px 50px -20px rgba(0,0,0,.6);touch-action:none;user-select:none;cursor:pointer}#fyed .fe-hoja canvas{width:100%;height:100%;display:block}
+#fyed .fe-caja{position:absolute;border:2px solid #E9B949;border-radius:4px;box-shadow:0 0 0 1px rgba(0,0,0,.45);cursor:move;pointer-events:none}#fyed .fe-caja[hidden],#fyed .fe-guia[hidden]{display:none}
+#fyed .fe-asa{position:absolute;right:-13px;bottom:-13px;width:24px;height:24px;border-radius:50%;background:#E9B949;border:3px solid #14110A;cursor:nwse-resize;pointer-events:auto;touch-action:none}#fyed .fe-asa:after{content:'';position:absolute;inset:-12px}
+#fyed .fe-guia{position:absolute;left:50%;top:0;bottom:0;border-left:2px dashed #E9B949;pointer-events:none}
+#fyed .fe-pan>*{flex-shrink:0}#fyed .fe-pan{min-height:0;overflow:auto;padding:18px;border-left:1px solid var(--b2);background:var(--s1);display:flex;flex-direction:column;gap:12px}
+#fyed h3{font-size:14px;font-weight:600;margin:10px 0 0;display:flex;justify-content:space-between}#fyed h3 span,#fyed small,#fyed .fe-ay{color:var(--t2);font-weight:400;font-size:13px}#fyed .fe-ay{margin:0;line-height:1.45}
+#fyed .fe-t{display:flex;align-items:center;justify-content:space-between;gap:10px}#fyed .fe-c{display:grid;gap:6px;font-size:13px;color:var(--t2)}#fyed .fe-c .osel{width:100%;height:44px;font-size:16px}#fyed input[type=range]{width:100%;accent-color:#C9A24E;height:28px}
+#fyed .fe-chk{display:flex;align-items:center;gap:10px;min-height:44px;font-size:14px}#fyed .fe-chk input{width:20px;height:20px;accent-color:#C9A24E}
+#fyed .fe-col{display:flex;gap:8px;flex-wrap:wrap}#fyed .fe-col button,#fyed .fe-col input{width:40px;height:40px;border-radius:10px;border:1px solid var(--b2);padding:0;cursor:pointer;background:none}#fyed .fe-col button[aria-pressed=true]{outline:2px solid #E9B949;outline-offset:2px}
+#fyed .fe-b{display:flex;gap:8px;flex-wrap:wrap}#fyed .fe-or{display:flex;align-items:center;gap:10px}#fyed .fe-or>span:nth-child(2){flex:1;min-width:0}#fyed .fe-or b{display:block;font-weight:500;font-size:14px}
+#fyed .fe-nue{display:grid;gap:10px;padding:12px;border:1px solid var(--b2);border-radius:12px}#fyed .fe-nue img{height:90px;border-radius:8px;justify-self:start}
+@media(max-width:860px){#fyed header{flex-wrap:wrap;padding:8px 12px;gap:6px}#fyed header>b{display:none}#fyed .fe-ev{flex-basis:100%;order:-1}#fyed .fe-ac{width:100%}#fyed .fe-ac .btn{flex:1;padding:0 6px;min-height:44px}#fyed main{grid-template-columns:1fr;grid-template-rows:minmax(0,54fr) minmax(0,46fr)}#fyed .fe-esc{padding:10px 18px}#fyed .fe-pan{border-left:0;border-top:1px solid var(--b2);padding:14px}#fyed .fe-pan .btn{min-height:44px}}
 .fy-comc{max-width:300px;margin-top:12px}
 /* Fix17 */
 .cpub{padding:20px max(5vw,16px) 48px;max-width:1240px;margin:0 auto}
@@ -3716,9 +3734,11 @@ const flySinRango=n=>String(n||'').replace(/^(diamante( ejecutivo| premier| roya
 const flyEv=el=>S.eventos.find(x=>x.id===el?.dataset?.id);
 const flyTask=e=>S.tareas.find(x=>x.eventoId===e.id&&x.titulo===FLY_TASK);
 function flySpk(o,nombre){const nm=o?.nombre||flySinRango(nombre)||nombre||'';const g=flyNorm(o?.genero);
- return{o,nombre:nm,rango:o?.rango||flyRangoTxt(nombre)||'',foto:oraFoto(o),ini:ini(nm),fem:/^(f|mujer)/.test(g)}}
+ return{o,id:o?.id||flyNorm(nm),nombre:nm,rango:o?.rango||flyRangoTxt(nombre)||'',foto:oraFoto(o),ini:ini(nm),fem:/^(f|mujer)/.test(g)}}
 function flySpeakers(e){const out=[];if(e.orador){const o=(e.oradorId&&S.oradores.find(x=>x.id===e.oradorId))||oraPorNombre(e.orador);out.push(flySpk(o,e.orador))}
  for(const id of e.flyerOradores||[]){const o=S.oradores.find(x=>x.id===id);if(o&&!out.some(s=>s.o&&s.o.id===o.id))out.push(flySpk(o,oraNombre(o)))}
+ // personas agregadas en el editor que no están en el banco: solo van en este flyer
+ for(const x of e.flyerEd?.spk||[])out.push(Object.assign(flySpk({nombre:x.nombre,rango:x.rango,genero:x.genero,foto:x.foto},x.nombre),{o:null,id:x.id,suelto:true}));
  return out.slice(0,4)}
 const flyLabel=sp=>sp.length>1?(sp.every(s=>s.fem)?'SPEAKERS INVITADAS':'SPEAKERS INVITADOS'):(sp[0]?.fem?'SPEAKER INVITADA':'SPEAKER INVITADO');
 // Hora con AM/PM. ok=false cuando el texto no deja claro si es mañana o tarde.
@@ -3739,15 +3759,17 @@ function flyData(e){const ms=S.mesas.find(m=>m.id===e.mesaId)||{};const [Y,M,D]=
   bol:flyBol(e),spk:flySpeakers(e),link:pagURL(e)}}
 // Lo que se compara para "cambió después de aprobar" (no depende de S: sirve también en demoFlyers)
 function flyDatos(e){const ap=flyHora(e.horaApertura),ini=flyHora(e.horaInicio,e.hora);
- const ex=(e.flyerOradores||[]).map(id=>{const o=(S.oradores.length?S.oradores:D.oradores).find(x=>x.id===id);return o?oraNombre(o):''}).filter(Boolean);
+ const ex=(e.flyerOradores||[]).map(id=>{const o=(S.oradores.length?S.oradores:D.oradores).find(x=>x.id===id);return o?oraNombre(o):''}).concat((e.flyerEd?.spk||[]).map(x=>x.nombre)).filter(Boolean);
  return{orador:[e.orador||'',...ex].filter(Boolean).join(' · '),lugar:[e.lugar,e.direccion,e.piso?'piso '+e.piso:''].filter(Boolean).join(', '),hora:[ap.t?'Apertura '+ap.t:'',ini.t?'Inicio '+ini.t:''].filter(Boolean).join(' · '),fecha:e.fecha?fdate(e.fecha):''}}
 // Re-aprobación: el orador cambió (Sprint 2 marca flyerRehacer) o los speakers no son los aprobados
-function flyPend(e){if(!e)return false;if(e.flyerRehacer)return true;const a=e.flyerAprob?.datos;return !!a&&a.orador!==flyDatos(e).orador}
+function flyPend(e){if(!e)return false;if(e.flyerRehacer)return true;const a=e.flyerAprob?.datos;return !!a&&(a.orador!==flyDatos(e).orador||(e.flyerAprob.ed||'')!==flyEdH(e))}
+// Huella de lo editado a mano: si se edita después de aprobar, toca aprobar otra vez
+const flyEdH=e=>e?.flyerEd?waHash(JSON.stringify(Object.assign({},e.flyerEd,{cuando:0,por:0}))):'';
 function flyCambios(e){const a=e?.flyerPub;if(!a)return[];const n=flyDatos(e);return FLY_KEYS.filter(([k])=>(a[k]||'')!==(n[k]||'')).map(([k,l])=>({k,l,antes:a[k]||'',ahora:n[k]||''}))}
 // Reemplaza flyerOK de Sprint 1 (compuerta de Venta): tarea aprobada y sin cambio de orador pendiente
 const flyerOK=e=>!comitesEv(e).includes('Comunicaciones')||(tareaHecha(e,FLY_TASK)&&!flyPend(e));
 function flyAprobado(e){const t=flyTask(e);return (t?t.estado==='hecho':!!e.flyerAprob)&&!flyPend(e)}
-function flyEstado(e){if(flyPend(e))return['v','Rehacer: cambió el orador'];const t=flyTask(e);if(flyAprobado(e))return['h','Aprobado'];if(t&&t.estado==='revision')return['r','Por aprobar'];return['p','Sin aprobar']}
+function flyEstado(e){if(flyPend(e))return['v',e.flyerRehacer?'Rehacer: cambió el orador':'Cambió: aprobar otra vez'];const t=flyTask(e);if(flyAprobado(e))return['h','Aprobado'];if(t&&t.estado==='revision')return['r','Por aprobar'];return['p','Sin aprobar']}
 function flyVenueCity(e){const v=(S.lugares||[]).find(l=>l.id&&l.id===e.lugarId);if(v&&v.ciudad)return v.ciudad;if(e.lugarCiudad)return e.lugarCiudad;
  const txt=' '+flyNorm((e.lugar||'')+' '+(e.direccion||'')).replace(/[^a-z0-9]+/g,' ')+' ';const own=flyNorm(S.mesas.find(m=>m.id===e.mesaId)?.ciudad);if(own&&txt.includes(' '+own+' '))return '';
  return [...new Set(S.mesas.map(m=>m.ciudad).filter(Boolean))].find(c=>{const n=flyNorm(c);return n&&n!==own&&txt.includes(' '+n.replace(/[^a-z0-9]+/g,' ')+' ')})||''}
@@ -3942,56 +3964,90 @@ const FLY_PIN=[[/corona|crown/,'corona'],[/royal/,'royal'],[/premier/,'premier']
 const flyPin=r=>{const n=flyNorm(r);const p=n&&FLY_PIN.find(([re])=>re.test(n));return p?FLY_DIR+'pin-'+p[1]+'.png':''};
 const flyEsp=s=>String(s||'').toUpperCase().split(/\s+/).map(w=>[...w].join(' ')).join('   ');
 const FLY_MESL=['ENERO','FEBRERO','MARZO','ABRIL','MAYO','JUNIO','JULIO','AGOSTO','SEPTIEMBRE','OCTUBRE','NOVIEMBRE','DICIEMBRE'];
-function flyOps(e){const d=flyData(e),fam=d.fam,sp=d.spk,n=Math.max(1,sp.length),ops=[];
- const T=(s,x,y,f,sz,c,o)=>{if(s)ops.push(Object.assign({k:'t',s:String(s),x,y,f,sz,c},o||{}))};
+function flyOps(e){return flyAplicar(e,flyOps0(e))}
+function flyOps0(e){const d=flyData(e),fam=d.fam,sp=d.spk,n=Math.max(1,sp.length),ops=[];
+ // cada pieza lleva un nombre (id) para poder editarla: ver flyAplicar
+ const T=(id,s,x,y,f,sz,c,o)=>{if(s)ops.push(Object.assign({id,k:'t',s:o?.esp?flyEsp(s):String(s),raw:String(s),x,y,f,sz,c},o||{}))};
  // columna de textos: cada renglón baja según lo que ocupó el anterior
- const Col=(x,y,w,al,items)=>ops.push({k:'col',x,y,w,al,items:items.filter(i=>i&&i.s)});
- const Img=(src,x,y,w,h)=>{if(src)ops.push({k:'img',src,x,y,w,h})};
+ const Col=(id,x,y,w,al,items)=>ops.push({id,k:'col',x,y,w,al,items:items.map((i,j)=>Object.assign({j},i)).filter(i=>i.s)});
+ const Img=(id,src,x,y,w,h)=>{if(src)ops.push({id,k:'img',src,x,y,w,h})};
  const lug=d.lugar||'Por confirmar',ini=d.ini.t||'Por confirmar',ap=d.ap.t,bol=d.bol;const precio=bol.modo==='gratis'?'GRATIS':bol.v.replace(/ COP$/,'');
  const lbl=s=>s.fem?'SPEAKER INVITADA':'SPEAKER INVITADO';
  if(fam==='meeting'&&n===1){const R='#C80000',K='#222222',s=sp[0];
-  T(flyEsp(d.ciudad),540,90,'montserrat-700',29,R,{al:'c',w:600});T(d.dia,72,160,'antonio-400',81,R);T(d.mes,68,234,'antonio-700',78,R,{w:130});
-  T(d.tit[0],240,447,'antonio-700',240,R,{w:500});T(d.tit[1],236,529,'montserrat-300',101,K,{w:545});T(flyEsp(d.tit[2]),253,566,'montserrat-500',23.6,K,{w:510});
-  if(s){ops.push({k:'foto',i:0,src:s.foto,ini:s.ini,cx:705,base:1350,w:640,h:770,aro:R});
-   Col(240,716,370,'c',[{s:lbl(s),f:'montserrat-700',sz:21,c:K,gap:12},{s:s.nombre,f:'montserrat-700',sz:40,c:R,n:2,gap:8},{s:s.rango,f:'montserrat-500',sz:24,c:K}]);Img(flyPin(s.rango),177,848,126,126)}
-  Col(140,1006,215,'l',[{s:'APERTURA',f:'montserrat-700',sz:23,c:R,gap:5},{s:ap||'Por confirmar',f:'montserrat-500',sz:22,c:R}]);
-  Col(140,1084,215,'l',[{s:'INICIO',f:'montserrat-700',sz:22,c:R,gap:5},{s:ini,f:'montserrat-500',sz:22,c:R}]);
-  Col(140,1166,215,'l',[{s:bol.l,f:'montserrat-700',sz:20,c:R,gap:5},{s:precio,f:'montserrat-700',sz:23,c:R}]);
-  Col(140,1254,215,'l',[{s:lug.toUpperCase(),f:'montserrat-700',sz:19,c:R,n:2,gap:3},{s:d.dir,f:'montserrat-500',sz:17,c:R,n:2}]);
+  T('ciudad',d.ciudad,540,90,'montserrat-700',29,R,{esp:1,al:'c',w:600});T('dia',d.dia,72,160,'antonio-400',81,R);T('mes',d.mes,68,234,'antonio-700',78,R,{w:130});
+  T('tit0',d.tit[0],240,447,'antonio-700',240,R,{w:500});T('tit1',d.tit[1],236,529,'montserrat-300',101,K,{w:545});T('tit2',d.tit[2],253,566,'montserrat-500',23.6,K,{esp:1,w:510});
+  if(s){ops.push({id:'foto:'+s.id,k:'foto',i:0,src:s.foto,ini:s.ini,cx:705,base:1350,w:640,h:770,aro:R});
+   Col('nom:'+s.id,240,716,370,'c',[{s:lbl(s),f:'montserrat-700',sz:21,c:K,gap:12},{s:s.nombre,f:'montserrat-700',sz:40,c:R,n:2,gap:8},{s:s.rango,f:'montserrat-500',sz:24,c:K}]);Img('pin:'+s.id,flyPin(s.rango),177,848,126,126)}
+  Col('apertura',140,1006,215,'l',[{s:'APERTURA',f:'montserrat-700',sz:23,c:R,gap:5},{s:ap||'Por confirmar',f:'montserrat-500',sz:22,c:R}]);
+  Col('inicio',140,1084,215,'l',[{s:'INICIO',f:'montserrat-700',sz:22,c:R,gap:5},{s:ini,f:'montserrat-500',sz:22,c:R}]);
+  Col('boleta',140,1166,215,'l',[{s:bol.l,f:'montserrat-700',sz:20,c:R,gap:5},{s:precio,f:'montserrat-700',sz:23,c:R}]);
+  Col('lugar',140,1254,215,'l',[{s:lug.toUpperCase(),f:'montserrat-700',sz:19,c:R,n:2,gap:3},{s:d.dir,f:'montserrat-500',sz:17,c:R,n:2}]);
   return{bg:FLY_DIR+'meeting.jpg',ops}}
  if(fam==='meeting'){const R='#C40000',K='#222222';
-  T(flyEsp(d.ciudad),540,97,'montserrat-700',32,R,{al:'c',w:560});T(d.dia,76,112,'big-700',81,R);T(d.mes,72,176,'big-700',69,R,{w:130});
-  T(d.tit[0],527,332,'big-700',234,R,{al:'c',w:560});T(d.tit[1],527,446,'montserrat-500',92,K,{al:'c',w:470});T(flyEsp(d.tit[2]),529,478,'montserrat-500',19.5,K,{al:'c',w:400});
-  const W=940/n;sp.forEach((s,i)=>{const cx=50+W*(i+.5);ops.push({k:'foto',i,src:s.foto,ini:s.ini,cx,base:1000,w:W*(n===2?.92:1.25),h:n===2?500:470,aro:R,fade:'#F7F7F8'})});
-  sp.forEach((s,i)=>{const cx=50+W*(i+.5),P=n===2?112:92;Img(flyPin(s.rango),cx-W*.44,1000-P,P,P);Col(cx,1026,W-14,'c',[{s:lbl(s),f:'montserrat-700',sz:n===2?17:14,c:K,gap:5},{s:s.nombre,f:'montserrat-700',sz:n===2?30:23,c:R,n:n===2?1:2,gap:3},{s:s.rango,f:'montserrat-500',sz:n===2?18:15,c:K}])});
-  [[174,'APERTURA',ap||'Por confirmar'],[384,'INICIO',ini],[598,bol.l,precio]].forEach(([x,l,v])=>Col(x,1228,190,'c',[{s:l,f:'montserrat-700',sz:17.5,c:K,gap:6},{s:v,f:'montserrat-700',sz:20,c:R}]));
-  Col(864,1222,290,'c',[{s:lug.toUpperCase(),f:'montserrat-700',sz:18,c:K,n:2,gap:4},{s:d.dir,f:'montserrat-700',sz:16,c:R,n:2}]);
+  T('ciudad',d.ciudad,540,97,'montserrat-700',32,R,{esp:1,al:'c',w:560});T('dia',d.dia,76,112,'big-700',81,R);T('mes',d.mes,72,176,'big-700',69,R,{w:130});
+  T('tit0',d.tit[0],527,332,'big-700',234,R,{al:'c',w:560});T('tit1',d.tit[1],527,446,'montserrat-500',92,K,{al:'c',w:470});T('tit2',d.tit[2],529,478,'montserrat-500',19.5,K,{esp:1,al:'c',w:400});
+  const W=940/n;sp.forEach((s,i)=>{const cx=50+W*(i+.5);ops.push({id:'foto:'+s.id,k:'foto',i,src:s.foto,ini:s.ini,cx,base:1000,w:W*(n===2?1.08:1.3),h:n===2?500:450,cara:[0,0,165,125,98][n],top:n===2?505:540,min:n===2?960:930,aro:R,fade:'#F7F7F8'})});
+  sp.forEach((s,i)=>{const cx=50+W*(i+.5),P=n===2?112:92;Img('pin:'+s.id,flyPin(s.rango),cx-W*.44,1000-P,P,P);Col('nom:'+s.id,cx,1026,W-14,'c',[{s:lbl(s),f:'montserrat-700',sz:n===2?17:14,c:K,gap:5},{s:s.nombre,f:'montserrat-700',sz:n===2?34:25,c:R,n:n===2?1:2,gap:4},{s:s.rango,f:'montserrat-500',sz:n===2?22:18,c:K}])});
+  [['apertura',174,'APERTURA',ap||'Por confirmar'],['inicio',384,'INICIO',ini],['boleta',598,bol.l,precio]].forEach(([id,x,l,v])=>Col(id,x,1228,190,'c',[{s:l,f:'montserrat-700',sz:20,c:K,gap:7},{s:v,f:'montserrat-700',sz:26,c:R}]));
+  Col('lugar',864,1222,290,'c',[{s:lug.toUpperCase(),f:'montserrat-700',sz:21,c:K,n:2,gap:5},{s:d.dir,f:'montserrat-700',sz:20,c:R,n:2}]);
   return{bg:FLY_DIR+'grupo.jpg',ops}}
- const sem=fam==='seminario',ac=sem?'#4DB8FF':'#2EE6C5',base=sem?1090:1148;
- if(sem){T(flyEsp(d.ciudad),540,122,'poppins-700',34,'#FFFFFF',{al:'c',w:560});T(d.dia,50,228,'big-700',81,'#FFFFFF');T(d.mes,48,298,'big-700',69,'#EBEBEB',{w:130});
-  T(d.tit[0],203,232,'montserrat-700',45,'#00254D',{w:680});T(d.tit[1],203,401,'bebas-400',220,'#1870B9',{w:710});T(d.tit[2],913,455,'montserrat-700',58,'#00254D',{al:'r',w:680})}
- else{T(flyEsp(d.ciudad),527,86,'poppins-700',37,'#0090A1',{al:'c',w:600});const una=!d.tit[1];
-  if(!una){T(d.tit[0],527,241,'bebas-400',124,'rgba(0,50,66,.6)',{al:'c',w:620});T(d.tit[0],523,236,'bebas-400',124,'#FFFFFF',{al:'c',w:620})}
-  T(una?d.tit[0]:d.tit[1],527,425,'bebas-400',240,'#00D6B0',{al:'c',w:770,g:['#0AD9B4','#00809E']});
-  ops.push({k:'t',x:527,y:480,al:'c',w:760,sz:38,runs:[{s:[d.sem,d.dia].filter(Boolean).join(' ')+' ',f:'poppins-400',c:'#003F4D'},{s:d.dia?'DE '+FLY_MESL[+String(e.fecha).split('-')[1]-1]:'',f:'poppins-700',c:'#1B8C99'}]})}
- {const W=(n===1?700:1000)/n,x0=(1080-W*n)/2,H=n===1?(sem?590:620):n===2?560:480,fh=n>2?78:92,P=n>2?96:118;
-  sp.forEach((s,i)=>ops.push({k:'foto',i,src:s.foto,ini:s.ini,cx:x0+W*(i+.5),base,w:W*(n>2?1.25:1),h:H,aro:ac}));
-  if(sem)Img(FLY_DIR+'seminario-frente.png',0,968,1080,382);
-  sp.forEach((s,i)=>{const fw=Math.min(W-16,460),x=x0+W*(i+.5)-fw/2,y=base-fh-(sem?62:14),pin=flyPin(s.rango);const dx=pin?P+8:18;
-   ops.push({k:'caja',x:x+(pin?P/2:0),y,w:fw-(pin?P/2:0),h:fh,r:fh/2,c:sem?'rgba(4,24,56,.78)':'rgba(4,44,54,.78)'});Img(pin,x,y+fh/2-P/2,P,P);
-   Col(x+dx,y+(n>2?24:29),fw-dx-22,'l',[{s:'Speaker:',f:'montserrat-700',sz:n>2?15:20,c:ac,gap:n>2?3:4},{s:s.nombre,f:'montserrat-700',sz:n>2?20:26,c:'#FFFFFF',gap:n>2?1:2},{s:s.rango,f:'montserrat-500',sz:n>2?14:18,c:'#FFFFFF'}])})}
- if(sem){Col(171,1216,130,'l',[{s:bol.l,f:'montserrat-500',sz:17,c:'#FFFFFF',gap:9},{s:precio,f:'montserrat-800',sz:26,c:'#FFFFFF'}]);
-  Col(440,1210,250,'l',[{s:lug.toUpperCase(),f:'montserrat-800',sz:18,c:'#FFFFFF',n:2,gap:4},{s:d.dir,f:'montserrat-500',sz:16,c:'#FFFFFF',n:2}]);
-  Col(844,1214,215,'l',[{s:ap?'APERTURA':'INICIO',f:'montserrat-700',sz:22,c:'#FFFFFF',gap:5},{s:ap||ini,f:'montserrat-500',sz:22,c:'#FFFFFF',gap:5},{s:ap?'INICIO '+ini:'',f:'montserrat-500',sz:22,c:'#FFFFFF'}])}
- else{Col(136,1204,410,'l',[{s:lug.toUpperCase(),f:'poppins-700',sz:22,c:'#FFFFFF',n:2,gap:4},{s:d.dir,f:'poppins-400',sz:19,c:'#FFFFFF',n:2}]);
-  Col(724,1212,320,'l',[{s:ap?'APERTURA '+ap:'INICIO',f:'montserrat-700',sz:25,c:'#FFFFFF',gap:9},{s:ap?'INICIO '+ini:ini,f:'montserrat-500',sz:25,c:'#FFFFFF'}]);
-  T(bol.l+': '+precio,540,1330,'montserrat-700',24,'#0B3F4D',{al:'c',w:900})}
+ // Academia y Seminario: título, personas grandes a la misma altura, y abajo una franja oscura con nombres y datos que se leen de lejos
+ const sem=fam==='seminario',ac=sem?'#6FC1FF':'#2EE6C5',osc=sem?'#FFFFFF':'#00323D',B='#FFFFFF';
+ T('ciudad',d.ciudad,540,92,'poppins-700',40,sem?B:'#007C8C',{esp:1,al:'c',w:640});
+ const fecha=[[d.sem,d.dia].filter(Boolean).join(' ')+' ',d.dia?'DE '+FLY_MESL[+String(e.fecha).split('-')[1]-1]:''];let cab;
+ if(sem){T('tit0',d.tit[0],540,192,'montserrat-700',56,B,{al:'c',w:760});T('tit1',d.tit[1],540,396,'bebas-400',236,B,{al:'c',w:900,g:['#FFFFFF','#9AD4FF']});T('tit2',d.tit[2],540,452,'montserrat-700',52,B,{al:'c',w:760});cab=478}
+ else{const una=!d.tit[1];if(!una)T('tit0',d.tit[0],540,234,'bebas-400',128,osc,{al:'c',w:700});T('tit1',una?d.tit[0]:d.tit[1],540,una?380:444,'bebas-400',268,'#00B8A9',{al:'c',w:900,g:['#00B79F','#006E8C']});cab=una?420:472}
+ if(fecha[1]){ops.push({id:'fecha',k:'caja',x:250,y:cab,w:580,h:70,r:35,c:sem?'rgba(255,255,255,.96)':'rgba(0,50,61,1)'});
+  ops.push({id:'fecha',k:'t',x:540,y:cab+49,al:'c',w:520,sz:38,runs:[{s:fecha[0],f:'poppins-400',c:sem?'#0A2C66':B},{s:fecha[1],f:'poppins-700',c:sem?'#0A2C66':B}]})}
+ {const W=n===1?900:1040/n,x0=(1080-W*n)/2,top=cab+(n===1?92:n===2?106:150),cara=[0,205,190,142,112][n];
+  // las fotos se acomodan por el tamaño de la cara (flyEncaja), así nadie sale más grande ni más abajo que otro
+  sp.forEach((s,i)=>ops.push({id:'foto:'+s.id,k:'foto',i,src:s.foto,ini:s.ini,cx:x0+W*(i+.5),base:1075,w:W*(n===1?1:1.22),h:1075-top,cara,top,min:1005,aro:ac,fade:1}));
+  Img('fijo',FLY_DIR+(sem?'seminario':'academia')+'-frente.png',0,0,1080,1350);
+  sp.forEach((s,i)=>{const cx=x0+W*(i+.5),pin=flyPin(s.rango),nm='nom:'+s.id;
+   if(n<3){const P=pin?124:0,sz=n===1?46:34,an=Math.min(W-P-34,n===1?640:372),tw=Math.min(an,s.nombre.length*sz*.6),x=cx-(P+16+tw)/2;Img(nm,pin,x,1040,P,P);
+    Col(nm,x+P+16,n===1?1096:1092,an,'l',[{s:s.nombre,f:'montserrat-700',sz,c:B,gap:n===1?12:9},{s:s.rango||lbl(s),f:'montserrat-700',sz:n===1?28:24,c:ac}])}
+   else{const P=n===3?96:84;Img(nm,pin,cx-P/2,978,P,P);Col(nm,cx,pin?1102:1070,W-14,'c',[{s:s.nombre,f:'montserrat-700',sz:n===3?27:23,c:B,n:2,gap:5},{s:s.rango,f:'montserrat-700',sz:n===3?20:18,c:ac}])}})}
+ Col('lugar',122,1238,360,'l',[{s:lug.toUpperCase(),f:'montserrat-700',sz:27,c:B,n:2,gap:7},{s:d.dir,f:'montserrat-500',sz:23,c:B,n:2}]);
+ Col('horas',574,1238,190,'l',[{s:ap?'APERTURA':'INICIO',f:'montserrat-500',sz:21,c:ac,gap:5},{s:ap||ini,f:'montserrat-700',sz:29,c:B,gap:9},{s:ap?'INICIO '+ini:'',f:'montserrat-500',sz:21,c:B}]);
+ Col('boleta',850,1238,190,'l',[{s:bol.l,f:'montserrat-500',sz:21,c:ac,gap:7},{s:precio,f:'montserrat-700',sz:36,c:B}]);
  return{bg:FLY_DIR+(sem?'seminario':'academia')+'.jpg',ops}}
+// Dónde y de qué tamaño va una foto recortada (p, w, h: sus pixeles). Busca el ancho de la cara por el tono de la piel para que todas
+// queden parejas; si no la encuentra, usa el alto. Lo usan el navegador y el servidor.
+function flyCara(p,w,h){const f=[];for(let y=0;y<h*.75;y++){let r=0,m=0;for(let x=0;x<w;x++){const i=(y*w+x)*4,R=p[i],G=p[i+1],B=p[i+2];const cb=128-.169*R-.331*G+.5*B,cr=128+.5*R-.419*G-.081*B;
+   if(p[i+3]>200&&R>50&&cr>136&&cr<175&&cb>75&&cb<127){r++;if(r>m)m=r}else if(r)r=Math.max(0,r-3)}f.push(m)}
+ let y0=f.findIndex((m,y)=>m>w*.07&&f[y+4]>w*.07);if(y0<0)return 0;const max=(a,b)=>Math.max(...f.slice(a,Math.max(a+1,b)));let F=max(y0,y0+h*.16|0);F=max(y0,y0+F*1.1|0);return F>w*.1&&F<w*.6?F:0}
+function flyEncaja(o,p,w,h){let k=Math.min(o.w/w,o.h/h);if(o.cara){const c=flyCara(p,w,h),lleno=((o.min||o.base)-o.top)/h;k=c?Math.min(o.cara/c,o.w/w*1.3):lleno;k=Math.min(Math.max(k,lleno),lleno*2.4);
+  const W=w*k,H=h*k,z=o.esc||1,x=o.cx-W/2,y=o.top;return{x:o.cx+(x-o.cx)*z,y:o.base+(y-o.base)*z+(o.dy||0),w:W*z,h:H*z}}
+ return{x:o.cx-w*k/2,y:o.base-h*k,w:w*k,h:h*k}}
+// ---------- lo editado a mano: evento.flyerEd ----------
+// { ov:{ <pieza>:{ p:{<diseño>:{dx,dy,k}}, t:{<renglón>:{de,a}}, c, f, src, cir, h } }, mas:[piezas agregadas], bg, spk:[personas], por, cuando }
+// · La posición se guarda por diseño (familia y número de speakers), porque cada uno acomoda las piezas distinto.
+// · Un texto cambiado a mano vale mientras el dato del evento sea el mismo («de»): si luego cambia la hora o el lugar, manda el dato nuevo.
+const flyDis=e=>(FLY_FAM[e.tipo]||'academia')+Math.max(1,flySpeakers(e).length);
+function flyAplicar(e,r){const ed=e.flyerEd;if(!ed)return r;const D=flyDis(e),ov=ed.ov||{};if(FOTO_OK.test(ed.bg||''))r.bg=ed.bg;
+ r.ops.push(...(ed.mas||[]).filter(m=>m.k!=='img'||FOTO_OK.test(m.src||'')).map(m=>JSON.parse(JSON.stringify(m))));
+ const piv={};r.ops=r.ops.filter(o=>!ov[o.id]?.h);
+ for(const o of r.ops){const v=ov[o.id];if(!v)continue;const p=v.p?.[/^mas/.test(o.id)?'*':D]||{},k=p.k||1,dx=p.dx||0,dy=p.dy||0;
+  const c=piv[o.id]=piv[o.id]||(o.k==='foto'?[o.cx,o.base]:o.k==='img'||o.k==='caja'?[o.x+o.w/2,o.y+o.h/2]:[o.x,o.y]);
+  if(o.k==='foto'){o.cx+=dx;if(o.cara){o.esc=k;o.dy=dy}else{o.base+=dy;o.w*=k;o.h*=k}if(FOTO_OK.test(v.src||''))o.src=v.src;if(v.cir)o.cir=1}
+  else{o.x=c[0]+(o.x-c[0])*k+dx;o.y=c[1]+(o.y-c[1])*k+dy;for(const q of ['w','h','r','sz'])if(o[q])o[q]*=k;
+   if(o.k==='img'&&FOTO_OK.test(v.src||''))o.src=v.src}
+  const ts=o.k==='col'?o.items:o.k==='t'?o.runs||[o]:[];
+  ts.forEach((t,i)=>{const j=t.j??i,x=v.t?.[j],raw=t.raw??t.s;t.raw=raw;if(o.k==='col'){t.sz*=k;if(t.gap)t.gap*=k}
+   if(x&&x.de===raw){t.s=t.esp?flyEsp(x.a):x.a}if(v.f&&FLY_LETRAS.some(l=>l[0]===v.f))t.f=v.f;if(v.c&&/^#[0-9a-f]{6}$/i.test(v.c)&&t.c&&!/^rgba/.test(t.c)){t.c=v.c}});
+  if(v.c&&o.g)delete o.g;if(o.items)o.items=o.items.filter(t=>t.s)}
+ return r}
+const FLY_LETRAS=[['antonio-700','Alta y gruesa'],['big-700','Alta ancha'],['bebas-400','Cartel'],['montserrat-700','Montserrat gruesa'],['montserrat-500','Montserrat'],['poppins-700','Redonda gruesa'],['poppins-400','Redonda']];
 // Con qué datos se armó: si cambia algo (orador, foto, rango, fecha, hora, lugar, precio), el servidor lo vuelve a armar
 const flyListo=e=>e.flyerListo?.url&&e.flyerListo.clave===flyClave(e)?e.flyerListo:null;
-const flyClave=e=>{const d=flyData(e);return waHash(JSON.stringify([e.tipo,e.fecha,d.ciudad,d.ap.t,d.ini.t,d.lugar,d.dir,d.bol.l,d.bol.v,d.spk.map(s=>[s.nombre,s.rango,s.fem,s.foto])]))};
+const flyClave=e=>{const d=flyData(e);return waHash(JSON.stringify([e.tipo,e.fecha,d.ciudad,d.ap.t,d.ini.t,d.lugar,d.dir,d.bol.l,d.bol.v,d.spk.map(s=>[s.nombre,s.rango,s.fem,s.foto])].concat(e.flyerEd?[flyEdH(e)]:[])))};
 // Recorte: quita el fondo de la foto. 'ya' si venía recortada, 'si' si el fondo era de un solo color, 'no' si toca ponerla en círculo.
-function flyCut(p,w,h){const N=w*h;let tr=0;for(let i=3;i<N*4;i+=4)if(p[i]<40)tr++;if(tr>N*.06)return'ya';
+function flyCut(p,w,h){const r=flyCut0(p,w,h);if(r!=='no')flyBorde(p,w,h);return r}
+// Si a la persona la cortaba el borde de la foto (un brazo, un hombro), ese lado se desvanece para que no quede una línea recta
+function flyBorde(p,w,h){let x0=w,x1=0,y0=h,y1=0;for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(p[(y*w+x)*4+3]>60){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
+ if(x1<=x0)return;const z=Math.max(2,Math.round((x1-x0)*.07));for(const [b,d] of [[x0,1],[x1,-1]]){let c=0;for(let y=y0;y<=y1;y++)if(p[(y*w+b+d)*4+3]>150)c++;if(c<(y1-y0)*.12)continue;
+  for(let i=0;i<z;i++)for(let y=y0;y<=y1;y++)p[(y*w+b+d*i)*4+3]*=i/z}}
+function flyCut0(p,w,h){const N=w*h;let tr=0;for(let i=3;i<N*4;i+=4)if(p[i]<40)tr++;if(tr>N*.06)return'ya';
  const B=[];for(let x=0;x<w;x++)B.push(x);for(let y=0;y<h*.6;y++)B.push(y*w,y*w+w-1);const med=c=>B.map(i=>p[i*4+c]).sort((a,b)=>a-b)[B.length>>1];const m=[med(0),med(1),med(2)];
  const df=(i,a)=>Math.max(Math.abs(p[i*4]-a[0]),Math.abs(p[i*4+1]-a[1]),Math.abs(p[i*4+2]-a[2]));if(B.filter(i=>df(i,m)<34).length<B.length*.86)return'no';
  const v=new Uint8Array(N),q=new Int32Array(N);let a=0,b=0;const ent=(i,j)=>{if(v[i]||df(i,m)>=40)return;if(j>=0&&df(i,[p[j*4],p[j*4+1],p[j*4+2]])>12)return;v[i]=1;q[b++]=i};
@@ -4001,31 +4057,34 @@ function flyCut(p,w,h){const N=w*h;let tr=0;for(let i=3;i<N*4;i+=4)if(p[i]<40)tr
  for(let i=0;i<N;i++)if(v[i])p[i*4+3]=0;else{const x=i%w;const k=(x&&v[i-1])+(x<w-1&&v[i+1])+(i>=w&&v[i-w])+(i<N-w&&v[i+w]);if(k)p[i*4+3]=k>1?70:140}
  return'si'}
 const FLY_LETRA=new Map();
-function flyLetra(f){if(!FLY_LETRA.has(f))FLY_LETRA.set(f,(async()=>{const x=new FontFace('fo-'+f,`url(${FLY_DIR}${f}.ttf)`);await x.load();document.fonts.add(x)})());return FLY_LETRA.get(f)}
+function flyLetra(f){if(!FLY_LETRA.has(f))FLY_LETRA.set(f,(async()=>{const x=new FontFace('fo-'+f,`url(${flyRuta(FLY_DIR+f+'.ttf')})`);await x.load();document.fonts.add(x)})());return FLY_LETRA.get(f)}
 const FLY_REC=new Map();
 // Foto ya recortada (canvas) o null si va en círculo
 function flyRecorte(im){if(!FLY_REC.has(im.src)){let r=null;try{const k=Math.min(1,1000/im.naturalHeight,1000/im.naturalWidth);const c=document.createElement('canvas');c.width=Math.round(im.naturalWidth*k);c.height=Math.round(im.naturalHeight*k);const x=c.getContext('2d');x.drawImage(im,0,0,c.width,c.height);const D=x.getImageData(0,0,c.width,c.height);
   if(flyCut(D.data,c.width,c.height)!=='no'){let x0=c.width,x1=0,y0=c.height,y1=0;for(let y=0;y<c.height;y++)for(let X=0;X<c.width;X++)if(D.data[(y*c.width+X)*4+3]>60){if(X<x0)x0=X;if(X>x1)x1=X;if(y<y0)y0=y;if(y>y1)y1=y}
    x.putImageData(D,0,0);r=document.createElement('canvas');r.width=x1-x0+1;r.height=y1-y0+1;r.getContext('2d').drawImage(c,-x0,-y0)}}catch(_){r=null}FLY_REC.set(im.src,r)}return FLY_REC.get(im.src)}
-let FLY_SIN=location.protocol==='file:'&&!/\/public\//.test(location.pathname);// sin la carpeta flyer/ al lado: dibujo de respaldo
-async function flyOriginal(e,x){if(FLY_SIN)return false;const {bg,ops}=flyOps(e);const letras=new Set();for(const o of ops)for(const t of o.items||o.runs||[o])if(t.f)letras.add(t.f);
+// FLY_PIEZAS: fondos, pines y letras incrustados, para una muestra de un solo archivo
+const flyRuta=s=>window.FLY_PIEZAS?.[s]||s;
+let FLY_SIN=!window.FLY_PIEZAS&&location.protocol==='file:'&&!/\/public\//.test(location.pathname);// sin la carpeta flyer/ al lado: dibujo de respaldo
+// zonas (opcional): Map donde queda el rectángulo que ocupa cada pieza, para el editor
+async function flyOriginal(e,x,zonas){if(FLY_SIN)return false;const {bg,ops}=flyOps(e);const letras=new Set();for(const o of ops)for(const t of o.items||o.runs||[o])if(t.f)letras.add(t.f);
  const im=new Map();const src=[bg,...ops.filter(o=>o.k==='img').map(o=>o.src)];
- try{await Promise.all([...letras].map(flyLetra));for(const s of src){const i=await flyImg(s);if(!i)throw new Error('falta '+s);im.set(s,i)}}catch(err){console.warn('flyer original',err);FLY_SIN=true;return false}
+ try{await Promise.all([...letras].map(flyLetra));for(const s of src){const i=await flyImg(flyRuta(s));if(!i){if(s.startsWith(FLY_DIR))throw new Error('falta '+s);continue}im.set(s,i)}}catch(err){console.warn('flyer original',err);FLY_SIN=true;return false}
  for(const o of ops)if(o.k==='foto')im.set(o.src,await flyImg(o.src));
  const run=(t,sz)=>{x.font=`${sz}px "fo-${t.f}"`;return x.measureText(t.s).width};
- const linea=(o,X,Y)=>{const rs=o.runs||[o];let sz=o.sz,w=rs.reduce((a,t)=>a+run(t,sz),0);if(o.w&&w>o.w){sz*=o.w/w;w=o.w}let px=o.al==='c'?X-w/2:o.al==='r'?X-w:X;
+ const linea=(o,X,Y)=>{const rs=o.runs||[o];let sz=o.sz,w=rs.reduce((a,t)=>a+run(t,sz),0);if(o.w&&w>o.w){sz*=o.w/w;w=o.w}let px=o.al==='c'?X-w/2:o.al==='r'?X-w:X;zona(px,Y-sz*.86,w,sz*1.02);
   for(const t of rs){const a=run(t,sz);if(o.g){const g=x.createLinearGradient(px,0,px+w,0);g.addColorStop(0,o.g[0]);g.addColorStop(1,o.g[1]);x.fillStyle=g}else x.fillStyle=t.c;x.fillText(t.s,px,Y);px+=a}};
- x.textAlign='left';x.textBaseline='alphabetic';x.drawImage(im.get(bg),0,0,1080,1350);
- for(const o of ops){
+ x.textAlign='left';x.textBaseline='alphabetic';if(im.get(bg))x.drawImage(im.get(bg),0,0,1080,1350);let act='';const zona=(X,Y,w,h)=>{if(!zonas||!act)return;const z=zonas.get(act);zonas.set(act,z?[Math.min(z[0],X),Math.min(z[1],Y),Math.max(z[2],X+w),Math.max(z[3],Y+h)]:[X,Y,X+w,Y+h])};
+ for(const o of ops){act=o.id;
   if(o.k==='t')linea(o,o.x,o.y);
-  else if(o.k==='img')x.drawImage(im.get(o.src),o.x,o.y,o.w,o.h);
-  else if(o.k==='caja'){x.fillStyle=o.c;flyRR(x,o.x,o.y,o.w,o.h,o.r);x.fill()}
+  else if(o.k==='img'){if(im.get(o.src)){x.drawImage(im.get(o.src),o.x,o.y,o.w,o.h);zona(o.x,o.y,o.w,o.h)}}
+  else if(o.k==='caja'){x.fillStyle=o.c;flyRR(x,o.x,o.y,o.w,o.h,o.r);x.fill();zona(o.x,o.y,o.w,o.h)}
   else if(o.k==='col'){let y=o.y;for(const t of o.items){const L=flyLineas(t,o.w,s=>run({s,f:t.f},t.sz));L.forEach((s,i)=>linea({s,f:t.f,sz:t.sz,c:t.c,w:o.w,al:o.al},o.x,y+i*t.sz*1.12));const k=o.items[o.items.indexOf(t)+1];y+=(L.length-1)*t.sz*1.12+(t.gap||0)+(k?k.sz*1.02:0)}}
-  else if(o.k==='foto'){const f=im.get(o.src),r=f&&flyRecorte(f);
-   if(r){const k=Math.min(o.w/r.width,o.h/r.height),w=r.width*k,h=r.height*k;const c=document.createElement('canvas');c.width=Math.ceil(w);c.height=Math.ceil(h);const z=c.getContext('2d');z.drawImage(r,0,0,w,h);
-    if(o.fade){const g=z.createLinearGradient(0,h*.72,0,h);g.addColorStop(0,'rgba(0,0,0,1)');g.addColorStop(1,'rgba(0,0,0,0)');z.globalCompositeOperation='destination-in';z.fillStyle=g;z.fillRect(0,0,w,h)}
-    x.drawImage(c,o.cx-w/2,o.base-h)}
-   else{const D=Math.min(o.w,o.h)*.82,cy=o.base-D/2-o.h*.13;x.save();x.beginPath();x.arc(o.cx,cy,D/2+9,0,7);x.fillStyle=o.aro;x.fill();x.beginPath();x.arc(o.cx,cy,D/2,0,7);x.clip();
+  else if(o.k==='foto'){const f=im.get(o.src),r=f&&!o.cir&&flyRecorte(f);
+   if(r){r.px=r.px||(o.cara?r.getContext('2d').getImageData(0,0,r.width,r.height).data:0);const {x:X,y:Y,w,h}=flyEncaja(o,r.px,r.width,r.height);const c=document.createElement('canvas');const h2=o.fade&&o.cara?Math.min(h,o.base+(o.dy||0)-Y):h;c.width=Math.max(1,Math.ceil(w));c.height=Math.max(1,Math.ceil(h2));const z=c.getContext('2d');z.drawImage(r,0,0,w,h);
+    if(o.fade){const h=h2,g=z.createLinearGradient(0,h*.72,0,h);g.addColorStop(0,'rgba(0,0,0,1)');g.addColorStop(1,'rgba(0,0,0,0)');z.globalCompositeOperation='destination-in';z.fillStyle=g;z.fillRect(0,0,w,h)}
+    x.drawImage(c,X,Y);zona(X,Y,w,o.cara?Math.min(h2,Math.max(60,1060-Y)):h2)}
+   else{const D=Math.min(o.w,o.h)*(o.esc||1)*(o.cara?.76:.82),cy=(o.cara?o.top+Math.min(o.h,D/(o.esc||1)*1.3)/2:o.base-D/2-o.h*.13)+(o.dy||0);zona(o.cx-D/2-9,cy-D/2-9,D+18,D+18);x.save();x.beginPath();x.arc(o.cx,cy,D/2+9,0,7);x.fillStyle=o.aro;x.fill();x.beginPath();x.arc(o.cx,cy,D/2,0,7);x.clip();
     if(f){const k=Math.max(D/f.width,D/f.height);x.drawImage(f,o.cx-f.width*k/2,cy-D/2-(f.height*k-D)*.18,f.width*k,f.height*k)}else{x.fillStyle='#F1F3F5';x.fillRect(o.cx-D/2,cy-D/2,D,D);linea({s:o.ini||'?',f:'montserrat-700',sz:D*.34,c:o.aro,al:'c'},o.cx,cy+D*.12)}x.restore()}}}
  return true}
 // Reparte un texto en hasta t.n renglones (el servidor usa esta misma función); el último se encoge si no cabe
@@ -4074,7 +4133,7 @@ async function flyWebm(e){if(!flyRecOK()){toast('Este navegador no exporta video
 
 // ---------- pintar los <canvas data-fly> después de cada render ----------
 const FLY_CACHE=new Map();
-const flyKey=e=>JSON.stringify([e.tipo,e.fecha,e.horaApertura,e.horaInicio,e.hora,e.lugar,e.direccion,e.piso,e.modo,e.precio,e.moneda,e.formato,e.orador,e.oradorId,e.flyerOradores,(e.entradas||[]).map(t=>t.precio),S.mesas.find(m=>m.id===e.mesaId)?.ciudad,flySpeakers(e).map(s=>[s.rango,s.fem,s.foto.length,s.foto.slice(-24)])]);
+const flyKey=e=>JSON.stringify([e.tipo,e.fecha,e.horaApertura,e.horaInicio,e.hora,e.lugar,e.direccion,e.piso,e.modo,e.precio,e.moneda,e.formato,e.orador,e.oradorId,e.flyerOradores,flyEdH(e),(e.entradas||[]).map(t=>t.precio),S.mesas.find(m=>m.id===e.mesaId)?.ciudad,flySpeakers(e).map(s=>[s.rango,s.fem,s.foto.length,s.foto.slice(-24)])]);
 async function flyPaintCanvas(cv){const e=S.eventos.find(x=>x.id===cv.dataset.fly);if(!e)return;const k=+cv.dataset.k||.5;
  if(cv.dataset.com){await flyComRender(e,cv,k);return}const sz=FLY_SIZES[cv.dataset.s]?cv.dataset.s:'feed';const key=flyKey(e)+sz+k;const hit=FLY_CACHE.get(key);
  if(hit){cv.width=hit.width;cv.height=hit.height;cv.getContext('2d').drawImage(hit,0,0);return}
@@ -4090,9 +4149,9 @@ function flySync(e){if(!flyPend(e))return;const t=flyTask(e);if(!t||t.estado!=='
 function flyerTab(e){const t=flyTask(e),ch=flyChecks(e),blk=ch.filter(c=>c[0]==='v'),pend=flyPend(e),com=flyCambios(e),est=flyEstado(e),ok=flyAprobado(e);const del=encargados(e,'Comunicaciones')[0];const me=yo();const puedeAp=!me||me.comite==='Comunicaciones'||LIDER.includes(me.rol);const id=esc(e.id);flySync(e);
  const fig=(s,cls)=>{const [W,H,l,dim]=FLY_SIZES[s];const k=s==='pantalla'?.4:.5;return `<figure class="fy-fig ${cls||''}"><canvas data-fly="${id}" data-s="${s}" data-k="${k}" width="${Math.round(W*k)}" height="${Math.round(H*k)}" role="img" aria-label="Flyer ${esc(l.toLowerCase())} de ${esc(e.nombre)}"></canvas><figcaption class="fy-cap"><span><b>${esc(l)}</b> <span class="t3 xs">${esc(dim)}</span></span><button class="btn s" data-a="flyDesc" data-id="${id}" data-s="${s}">Descargar PNG</button></figcaption></figure>`};
  const sp=flySpeakers(e),extra=e.flyerOradores||[];const opts=S.oradores.filter(o=>esOradorL(o)&&o.id!==e.oradorId&&!extra.includes(o.id)&&!sp.some(s=>s.o&&s.o.id===o.id)).sort((a,b)=>String(a.nombre).localeCompare(String(b.nombre)));
- const spRow=(s,i)=>`<div class="fy-sp">${avOra(s.o||{nombre:s.nombre},40)}<span class="mn"><b>${esc(s.nombre)}</b><span class="t2 xs">${esc([s.rango||'Sin rango',i?'invitado al flyer':'orador titular',s.foto?'':'sin foto'].filter(Boolean).join(' · '))}</span></span>${i&&s.o?`<button class="btn s gh" data-a="flySpkDel" data-id="${id}" data-o="${esc(s.o.id)}">Quitar</button>`:''}</div>`;
+ const spRow=(s,i)=>`<div class="fy-sp">${avOra(s.o||{nombre:s.nombre,foto:s.foto},40)}<span class="mn"><b>${esc(s.nombre)}</b><span class="t2 xs">${esc([s.rango||'Sin rango',i?'invitado al flyer':'orador titular',s.foto?'':'sin foto'].filter(Boolean).join(' · '))}</span></span>${i?`<button class="btn s gh" data-a="flySpkDel" data-id="${id}" data-o="${esc(s.id)}">Quitar</button>`:''}</div>`;
  return `<div class="fy-w"><div class="fy-l">
- ${pend?`<div class="wwarn fy-al"><b>El orador cambió: flyer regenerado.</b> ${e.orador?'Ahora sale '+esc(e.orador)+'. ':'Falta elegir el orador nuevo. '}Revísalo y apruébalo otra vez.</div>`:''}
+ ${pend?`<div class="wwarn fy-al">${e.flyerRehacer?`<b>El orador cambió: flyer regenerado.</b> ${e.orador?'Ahora sale '+esc(e.orador)+'. ':'Falta elegir el orador nuevo. '}`:'<b>El flyer cambió después de aprobarlo.</b> '}Revísalo y apruébalo otra vez.</div>`:''}
  <div class="fy-sizes">${fig('feed')}${fig('historia')}${fig('pantalla','fy-wide')}</div>
  <section class="card" style="margin-top:16px"><div class="ch"><h2>Vista previa de video</h2><span class="t2 sm">10 segundos · formato feed</span></div><div class="cpad fy-vw"><div class="fy-vid"><canvas id="flyVid" data-fly="${id}" data-s="feed" data-k=".5" width="540" height="675" role="img" aria-label="Vista previa de video del flyer"></canvas></div>
  <div><div class="t2 sm">Los elementos entran en orden: fondo, título, fecha, speakers, datos y código de compra.</div><div class="fy-btns"><button class="btn s pri" data-a="flyPlay" data-id="${id}">Reproducir</button>${DEBUG26&&flyRecOK()?`<button class="btn s" data-a="flyWebm" data-id="${id}">Exportar WebM</button>`:''}</div>${DEBUG26?'<div class="t3 xs" style="margin-top:10px">Es una vista previa. El video final se hace en Remotion.</div>':''}</div></div></section>
@@ -4102,11 +4161,11 @@ function flyerTab(e){const t=flyTask(e),ch=flyChecks(e),blk=ch.filter(c=>c[0]===
  <div class="eb" style="margin-top:16px">Revisión antes de aprobar</div><ul class="fy-chk">${ch.length?ch.map(([k,m])=>`<li class="${k}"><i aria-hidden="true"></i><span>${esc(m)}</span></li>`).join(''):'<li class="ok"><i aria-hidden="true"></i><span>Todo en orden.</span></li>'}</ul>
  ${ok&&e.flyerAprob?`<div class="t2 xs" style="margin-top:10px">Aprobado por ${esc(e.flyerAprob.por)} ${esc(hace(e.flyerAprob.cuando))}.</div>`:''}
  <div class="t2 sm" style="margin-top:10px">Encargado: <b style="color:var(--t1);font-weight:500">${del?esc(del.nombre):'sin delegado de Comunicaciones'}</b></div>
- <div class="fy-btns">${puedeAp&&!ok?`<button class="btn pri s" data-a="flyAprobar" data-id="${id}"${blk.length?' disabled':''}>${ch.length&&!blk.length?'Aprobar con '+pl(ch.length,'aviso','avisos'):'Aprobar flyer'}</button>`:''}${t&&t.estado==='pendiente'&&!ok?`<button class="btn s" data-a="flyListo" data-id="${id}">Marcar listo</button>`:''}<label class="btn s" style="cursor:pointer">Subir flyer propio<input type="file" accept="image/*" id="upFly" style="position:absolute;opacity:0;width:1px;height:1px"></label>${e.flyer?'<button class="btn s gh" data-a="quitarFlyer">Usar el automático</button>':''}</div>
+ <div class="fy-btns">${e.flyer?'':`<button class="btn s" data-a="flyEditar" data-id="${id}">Editar flyer</button>`}${puedeAp&&!ok?`<button class="btn pri s" data-a="flyAprobar" data-id="${id}"${blk.length?' disabled':''}>${ch.length&&!blk.length?'Aprobar con '+pl(ch.length,'aviso','avisos'):'Aprobar flyer'}</button>`:''}${t&&t.estado==='pendiente'&&!ok?`<button class="btn s" data-a="flyListo" data-id="${id}">Marcar listo</button>`:''}<label class="btn s" style="cursor:pointer">Subir flyer propio<input type="file" accept="image/*" id="upFly" style="position:absolute;opacity:0;width:1px;height:1px"></label>${e.flyer?'<button class="btn s gh" data-a="quitarFlyer">Usar el automático</button>':''}</div>
  ${blk.length?'<div class="t3 xs" style="margin-top:8px">Completa lo marcado en rojo en la ficha del evento para aprobar.</div>':''}${!puedeAp?'<div class="t3 xs" style="margin-top:8px">Lo aprueban Comunicaciones o el capitán.</div>':''}</div></section>
  <section class="card"><div class="ch"><h2>Speakers en el flyer</h2><span class="t2 sm">${sp.length} de 4</span></div><div class="cpad">${sp.length?sp.map(spRow).join(''):'<div class="t2 sm">Aún no hay orador titular.</div>'}
- ${sp.length&&sp.length<4&&opts.length?`<div class="fy-add"><select id="flySpkSel" class="osel" aria-label="Agregar speaker del banco"><option value="">Agregar speaker del banco…</option>${opts.map(o=>`<option value="${esc(o.id)}">${esc(o.nombre)}${o.rango?' · '+esc(o.rango):''}</option>`).join('')}</select><button class="btn s" data-a="flySpkAdd" data-id="${id}">Agregar</button></div>`:''}
- <div class="t3 xs" style="margin-top:10px">El diseño se ajusta a 1, 2 o 4 speakers. Foto, rango y género salen del banco de líderes.</div></div></section>
+ ${sp.length&&sp.length<4&&opts.length?`<div class="fy-add"><select id="flySpkSel" class="osel" data-ev="${id}" aria-label="Agregar speaker del banco"><option value="">Agregar speaker del banco…</option>${opts.map(o=>`<option value="${esc(o.id)}"${S.flySel&&S.flySel[0]===e.id&&S.flySel[1]===o.id?' selected':''}>${esc(o.nombre)}${o.rango?' · '+esc(o.rango):''}</option>`).join('')}</select><button class="btn s" data-a="flySpkAdd" data-id="${id}">Agregar</button></div>`:''}
+ <div class="t3 xs" style="margin-top:10px">El diseño se ajusta de 1 a 4 speakers. Foto, rango y género salen del banco de líderes. Si alguien no está en el banco, agrégalo con «Editar flyer».</div></div></section>
  ${com.length?`<section class="card fy-com"><div class="ch"><h2>Comunicado oficial</h2><span class="pill p-w">Por publicar</span></div><div class="cpad"><div class="t2 sm">Cambió después de publicar el flyer:</div><ul class="fy-chk">${com.map(c=>`<li class="w"><i aria-hidden="true"></i><span><b>${esc(c.l)}:</b> ${esc(c.antes||'—')} → ${esc(c.ahora||'—')}</span></li>`).join('')}</ul>
  <canvas class="fy-comc" data-fly="${id}" data-com="1" data-k=".4" width="432" height="540" role="img" aria-label="Comunicado oficial"></canvas><div class="fy-btns"><button class="btn pri s" data-a="flyCom" data-id="${id}">Descargar comunicado</button><button class="btn s gh" data-a="flyComOk" data-id="${id}">Ya lo publicamos</button></div></div></section>`:''}
  </div></div>`}
@@ -4131,11 +4190,14 @@ const AFLY={
  flyDesc:el=>{const e=flyEv(el);if(e)flyerPNG(e,el.dataset.s)},
  flyAprobar:async el=>{const e=flyEv(el);if(!puede(e))return;const ch=flyChecks(e);if(ch.some(c=>c[0]==='v')){toast('Completa lo que falta antes de aprobar');return}
   const now=new Date().toISOString();const por=yo()?.nombre||capEv(e)?.nombre||'Capitán';const datos=flyDatos(e);const t=flyTask(e);if(S.flyS&&t)delete S.flyS[t.id];
-  const o={flyerRehacer:false,flyerAprob:{cuando:now,por,datos,avisos:ch.map(c=>c[1])}};if(!e.flyerPub)o.flyerPub=datos;await upd('eventos',e.id,o);
+  const o={flyerRehacer:false,flyerAprob:{cuando:now,por,datos,avisos:ch.map(c=>c[1]),ed:flyEdH(e)}};if(!e.flyerPub)o.flyerPub=datos;await upd('eventos',e.id,o);
   if(t&&t.estado!=='hecho')await upd('tareas',t.id,{estado:'hecho',cambio:now,por});toast(flyCambios(Object.assign({},e,o)).length?'Flyer aprobado. Falta publicar el comunicado oficial':'Flyer aprobado')},
  flyListo:async el=>{const e=flyEv(el);if(!puede(e))return;if(!oradorOK(e)){toast('Primero tiene que confirmar el orador');return}const t=flyTask(e);if(t)await upd('tareas',t.id,{estado:'revision',cambio:new Date().toISOString(),por:delegado(e.mesaId,'Comunicaciones')?.nombre||'Comunicaciones'});toast('Enviado al capitán para aprobar')},
- flySpkAdd:async el=>{const e=flyEv(el);const v=$('#flySpkSel')?.value;if(!v){toast('Elige un speaker del banco');return}if(!puede(e))return;await upd('eventos',e.id,{flyerOradores:[...(e.flyerOradores||[]),v].slice(0,3)});toast('Speaker agregado al flyer')},
- flySpkDel:async el=>{const e=flyEv(el);if(!puede(e))return;await upd('eventos',e.id,{flyerOradores:(e.flyerOradores||[]).filter(x=>x!==el.dataset.o)});toast('Speaker quitado del flyer')},
+ flySpkAdd:async el=>{const e=flyEv(el);const v=$('#flySpkSel')?.value||(S.flySel?.[0]===e?.id&&S.flySel[1]);if(!v){toast('Elige un speaker del banco');return}if(!puede(e))return;if(flySpeakers(e).length>3){toast('El flyer lleva máximo 4 speakers');return}
+  try{await upd('eventos',e.id,{flyerOradores:[...(e.flyerOradores||[]).filter(x=>x!==v),v]});S.flySel=null;toast('Speaker agregado al flyer')}catch(err){console.warn('flyer speaker',err);toast('No se pudo guardar. Revisa tu conexión e intenta otra vez.')}},
+ flySpkDel:async el=>{const e=flyEv(el);if(!puede(e))return;const q=el.dataset.o,ed=e.flyerEd;const c={flyerOradores:(e.flyerOradores||[]).filter(x=>x!==q)};if(ed?.spk?.some(x=>x.id===q))c.flyerEd=Object.assign({},ed,{spk:ed.spk.filter(x=>x.id!==q)});
+  try{await upd('eventos',e.id,c);toast('Speaker quitado del flyer')}catch(err){console.warn('flyer speaker',err);toast('No se pudo guardar. Revisa tu conexión e intenta otra vez.')}},
+ flyEditar:el=>{const e=flyEv(el);if(e&&puede(e))flyEditor(e)},
  flyPlay:el=>{const e=flyEv(el);const cv=$('#flyVid');if(e&&cv)flyAnim(cv,e)},
  flyWebm:el=>{const e=flyEv(el);if(e)flyWebm(e)},
  flyCom:el=>{const e=flyEv(el);if(e)flyComPNG(e)},
@@ -4143,6 +4205,132 @@ const AFLY={
  flyIr:el=>{const e=flyEv(el);if(!e)return;eventoId=e.id;ls.set('la-evento',e.id);mesaId=e.mesaId;ls.set('la-mesa',e.mesaId);S.evTab='flyer';location.hash='evento';window.scrollTo(0,0);render()}
 };
 Object.assign(A,AFLY);
+// La lista se vuelve a pintar con cada cambio de la base (otra persona, el bot): sin esto se perdía lo elegido antes de tocar «Agregar»
+document.addEventListener('change',ev=>{if(ev.target.id==='flySpkSel')S.flySel=[ev.target.dataset.ev,ev.target.value]});
+// ===== Editor del flyer: tocar, mover, agrandar, cambiar textos, fotos, colores y fondo =====
+// Va en su propia capa sobre la página (fuera de #app), así un cambio de la base no borra lo que se está editando.
+// Trabaja sobre una copia (FE.e) y solo guarda flyerEd y flyerOradores. El servidor dibuja lo mismo con flyOps → flyAplicar.
+const FE={};
+const FE_N={ciudad:'Ciudad',dia:'Día',mes:'Mes',fecha:'Fecha',tit0:'Título',tit1:'Título, segunda línea',tit2:'Título, tercera línea',apertura:'Apertura',inicio:'Inicio',horas:'Horario',boleta:'Boletería',lugar:'Lugar'};
+const feNombre=id=>{const m=/^(foto|nom|pin):(.*)$/.exec(id);if(m){const s=flySpeakers(FE.e).find(x=>x.id===m[2]);return({foto:'Foto',nom:'Nombre',pin:'Pin'})[m[1]]+(s?' de '+s.nombre:'')}
+ if(/^mas/.test(id)){const o=(FE.e.flyerEd.mas||[]).find(x=>x.id===id);return o?.k==='img'?'Imagen agregada':'Texto agregado'}return FE_N[id]||'Elemento'};
+const feP=id=>/^mas/.test(id)?'*':flyDis(FE.e);
+const feOv=id=>{const ov=FE.e.flyerEd.ov;return ov[id]=ov[id]||{}};
+const fePos=id=>{const v=feOv(id),d=feP(id);v.p=v.p||{};return v.p[d]=v.p[d]||{dx:0,dy:0,k:1}};
+const feFoto=()=>JSON.stringify([FE.e.flyerEd,FE.e.flyerOradores]);
+// Deja un paso en «Deshacer». Con la misma marca (arrastrar, escribir) no repite pasos.
+function fePaso(marca){if(marca&&FE.marca===marca)return;FE.marca=marca||'';FE.atras.push(feFoto());if(FE.atras.length>60)FE.atras.shift();FE.adel=[]}
+function feIr(de,a){if(!de.length)return;a.push(feFoto());const [ed,or]=JSON.parse(de.pop());FE.e.flyerEd=ed;FE.e.flyerOradores=or;FE.marca='';if(FE.sel&&!feHay(FE.sel))FE.sel='';fePinta();fePanel()}
+const feHay=id=>flyOps(FE.e).ops.some(o=>o.id===id);
+// Imagen elegida → texto listo para guardar, liviana. Conserva la transparencia si la trae (el servidor lee JPG y PNG).
+async function feImagen(file,o={}){if(!file)return null;const u=URL.createObjectURL(file);try{const im=await new Promise((r,x)=>{const i=new Image();i.onload=()=>r(i);i.onerror=x;i.src=u});
+  let k=Math.min(1,(o.max||900)/Math.max(im.naturalWidth,im.naturalHeight));const c=document.createElement('canvas'),x=c.getContext('2d');
+  if(o.fondo){c.width=1080;c.height=1350;const q=Math.max(1080/im.naturalWidth,1350/im.naturalHeight),w=im.naturalWidth*q,h=im.naturalHeight*q;x.fillStyle='#fff';x.fillRect(0,0,1080,1350);x.drawImage(im,(1080-w)/2,(1350-h)/2,w,h);return c.toDataURL('image/jpeg',.82)}
+  for(;;k*=.82){c.width=Math.max(1,Math.round(im.naturalWidth*k));c.height=Math.max(1,Math.round(im.naturalHeight*k));x.drawImage(im,0,0,c.width,c.height);const p=x.getImageData(0,0,c.width,c.height).data;let t=false;for(let i=3;i<p.length;i+=16)if(p[i]<250){t=true;break}
+   const d=t?c.toDataURL('image/png'):c.toDataURL('image/jpeg',.86);if(d.length<340000||k<.1)return d}}catch(_){return null}finally{URL.revokeObjectURL(u)}}
+const feElige=(cb,o)=>{const i=document.createElement('input');i.type='file';i.accept='image/*';i.onchange=async()=>{const d=await feImagen(i.files[0],o);if(!d){toast('No se pudo leer la imagen');return}if(FE.el)cb(d)};i.click()};
+
+function flyEditor(e){if(FE.el)return;if(e.flyer){toast('Este evento usa un flyer propio. Toca «Usar el automático» para editarlo aquí.');return}
+ if(FLY_SIN){toast('El editor se abre desde la plataforma en línea');return}
+ FE.id=e.id;FE.e=JSON.parse(JSON.stringify(e));FE.e.flyerEd=Object.assign({ov:{},mas:[],spk:[]},FE.e.flyerEd||{});FE.e.flyerOradores=FE.e.flyerOradores||[];
+ FE.atras=[];FE.adel=[];FE.sel='';FE.marca='';FE.zonas=new Map();FE.ini=feFoto();FE.nuevo=null;FE.foco=document.activeElement;
+ const el=FE.el=document.createElement('div');el.id='fyed';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label','Editar flyer');
+ el.innerHTML=`<header><b>Editar flyer</b><span class="fe-ev">${esc(e.nombre)}</span><span class="fe-ac"><button type="button" class="btn s gh" data-f="atras">Deshacer</button><button type="button" class="btn s gh" data-f="adel">Rehacer</button><button type="button" class="btn s gh" data-f="cerrar">Cancelar</button><button type="button" class="btn s pri" data-f="guardar">Guardar</button></span></header>
+ <main><div class="fe-esc"><div class="fe-hoja"><canvas width="1080" height="1350" role="img" aria-label="Flyer que estás editando"></canvas><i class="fe-guia" hidden></i><div class="fe-caja" hidden><span class="fe-asa" aria-hidden="true"></span></div></div></div><aside class="fe-pan"></aside></main>`;
+ document.body.appendChild(el);document.documentElement.classList.add('fe-on');
+ el.addEventListener('click',ev=>{const b=ev.target.closest('[data-f]');if(b){ev.preventDefault();ev.stopPropagation();(FEA[b.dataset.f]||(()=>{}))(b)}});
+ el.addEventListener('input',feEscribe);el.addEventListener('change',ev=>{FE.marca='';if(ev.target.dataset.c==='letra')feEscribe(ev)});
+ document.addEventListener('keydown',feTecla,true);window.addEventListener('resize',feMarco);feArrastre(el.querySelector('.fe-hoja'));fePinta();fePanel();el.querySelector('[data-f=guardar]').focus()}
+function feCierra(){document.removeEventListener('keydown',feTecla,true);window.removeEventListener('resize',feMarco);FE.el.remove();FE.el=null;document.documentElement.classList.remove('fe-on');try{FE.foco?.focus()}catch(_){}}
+
+// Pinta de a una vez: si llegan varios cambios mientras dibuja, solo hace el último
+async function fePinta(){if(FE.pinta){FE.otra=true;return}FE.pinta=true;try{do{FE.otra=false;const c=document.createElement('canvas');c.width=1080;c.height=1350;const z=new Map();const ok=await flyOriginal(FE.e,c.getContext('2d'),z);if(!FE.el)return;
+   if(!ok){toast('No se pudo cargar el diseño. Revisa tu conexión.');feCierra();return}z.delete('fijo');FE.zonas=z;const v=FE.el.querySelector('canvas').getContext('2d');v.clearRect(0,0,1080,1350);v.drawImage(c,0,0);feMarco()}while(FE.otra)}finally{FE.pinta=false}}
+function feMarco(){if(!FE.el)return;const b=FE.el.querySelector('.fe-caja'),z=FE.zonas.get(FE.sel);b.hidden=!z;if(!z)return;const k=FE.el.querySelector('canvas').clientWidth/1080;b.style.left=z[0]*k-4+'px';b.style.top=z[1]*k-4+'px';b.style.width=(z[2]-z[0])*k+8+'px';b.style.height=(z[3]-z[1])*k+8+'px'}
+// Lo más pequeño que esté bajo el dedo (un nombre encima de una foto gana)
+function feToca(x,y,m){let r='',a=1e12;for(const [id,z] of FE.zonas)if(x>=z[0]-m&&x<=z[2]+m&&y>=z[1]-m&&y<=z[3]+m){const s=(z[2]-z[0])*(z[3]-z[1]);if(s<a){a=s;r=id}}return r}
+function feArrastre(h){const cv=h.querySelector('canvas'),guia=h.querySelector('.fe-guia');let d=null;
+ const pt=ev=>{const r=cv.getBoundingClientRect();return[(ev.clientX-r.left)*1080/r.width,(ev.clientY-r.top)*1350/r.height]};
+ h.addEventListener('pointerdown',ev=>{if(ev.button)return;const [x,y]=pt(ev),asa=ev.target.closest('.fe-asa');
+  if(!asa){const id=feToca(x,y,ev.pointerType==='touch'?18:6);if(id!==FE.sel){FE.sel=id;feMarco();fePanel()}if(!id)return}
+  ev.preventDefault();const z=FE.zonas.get(FE.sel);if(!z)return;const v=FE.e.flyerEd.ov[FE.sel]?.p?.[feP(FE.sel)]||{dx:0,dy:0,k:1};
+  d={id:FE.sel,x,y,asa:!!asa,z,v:Object.assign({},v),cx:(z[0]+z[2])/2,cy:(z[1]+z[3])/2,mov:false};try{h.setPointerCapture(ev.pointerId)}catch(_){}});
+ h.addEventListener('pointermove',ev=>{if(!d)return;const [x,y]=pt(ev);if(!d.mov&&Math.hypot(x-d.x,y-d.y)<5)return;if(!d.mov){d.mov=true;fePaso()}const p=fePos(d.id);
+  if(d.asa){const a=Math.max(20,Math.hypot(d.x-d.cx,d.y-d.cy));p.k=Math.min(4,Math.max(.25,d.v.k*Math.hypot(x-d.cx,y-d.cy)/a))}
+  else{let dx=x-d.x;const c=d.cx+dx-540;const im=Math.abs(c)<9;if(im)dx-=c;guia.hidden=!im;p.dx=Math.round(d.v.dx+Math.max(-d.z[2]+30,Math.min(1050-d.z[0],dx)));p.dy=Math.round(d.v.dy+Math.max(-d.z[3]+30,Math.min(1320-d.z[1],y-d.y)))}fePinta()});
+ const fin=()=>{if(d?.mov)fePanel();d=null;guia.hidden=true};h.addEventListener('pointerup',fin);h.addEventListener('pointercancel',fin)}
+function feTecla(ev){if(!FE.el)return;const esc1=/^(INPUT|TEXTAREA|SELECT)$/.test(ev.target.tagName);const z=(ev.ctrlKey||ev.metaKey)&&ev.key.toLowerCase()==='z';
+ if(ev.key==='Escape'){ev.preventDefault();ev.stopPropagation();if(FE.sel){FE.sel='';feMarco();fePanel()}else FEA.cerrar();return}
+ if(ev.key==='Tab'){const f=[...FE.el.querySelectorAll('button,input,select')].filter(x=>x.offsetParent&&!x.disabled);const a=f[0],b=f[f.length-1];if(ev.shiftKey&&document.activeElement===a){ev.preventDefault();b.focus()}else if(!ev.shiftKey&&document.activeElement===b){ev.preventDefault();a.focus()}return}
+ if(esc1)return;if(z){ev.preventDefault();ev.shiftKey?FEA.adel():FEA.atras();return}
+ const m={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[ev.key];if(m&&FE.sel){ev.preventDefault();fePaso('tecla'+FE.sel);const p=fePos(FE.sel),q=ev.shiftKey?20:4;p.dx+=m[0]*q;p.dy+=m[1]*q;fePinta()}
+ if((ev.key==='Delete'||ev.key==='Backspace')&&FE.sel){ev.preventDefault();FEA.quitar()}}
+
+const feColores=['#FFFFFF','#111111','#C80000','#00809E','#1870B9','#C9A24E'];
+function fePanel(){if(!FE.el)return;const P=FE.el.querySelector('.fe-pan'),e=FE.e,ed=e.flyerEd;FE.el.querySelector('[data-f=atras]').disabled=!FE.atras.length;FE.el.querySelector('[data-f=adel]').disabled=!FE.adel.length;
+ if(FE.sel&&feHay(FE.sel)){const id=FE.sel,ops=flyOps(e).ops.filter(o=>o.id===id),v=ed.ov[id]||{},p=v.p?.[feP(id)]||{k:1},foto=ops[0].k==='foto',img=ops.every(o=>o.k==='img');
+  const ts=ops.flatMap(o=>o.items||(o.k==='t'?o.runs||[o]:[])).filter((t,i,a)=>a.findIndex(q=>(q.j||0)===(t.j||0)&&q.raw===t.raw)===i);
+  // renglones que se dejaron vacíos: se pueden volver a escribir
+  const vac=Object.entries(v.t||{}).filter(([,x])=>x.a==='').map(([j,x])=>({j:+j,raw:x.de,s:''}));const T=[...ts.map((t,i)=>({j:t.j??i,raw:t.raw??t.s,s:v.t?.[t.j??i]&&v.t[t.j??i].de===(t.raw??t.s)?v.t[t.j??i].a:t.raw??t.s})),...vac].sort((a,b)=>a.j-b.j);FE.T=T;
+  P.innerHTML=`<div class="fe-t"><b>${esc(feNombre(id))}</b><button type="button" class="btn s gh" data-f="listo">Listo</button></div>
+  ${T.map((t,i)=>`<label class="fe-c"><span>${T.length>1?'Texto '+(i+1):'Texto'}</span><input class="osel" type="text" maxlength="120" data-c="txt" data-i="${i}" value="${esc(t.s)}"></label>`).join('')}
+  ${foto||img&&!/^pin/.test(id)?`<button type="button" class="btn s" data-f="foto">${foto?'Cambiar foto en este flyer':'Cambiar imagen'}</button>`:''}
+  ${foto?`<label class="fe-chk"><input type="checkbox" data-c="cir"${v.cir?' checked':''}> Mostrar en círculo</label>`:''}
+  <label class="fe-c"><span>Tamaño <output>${Math.round(p.k*100)} %</output></span><input type="range" min="25" max="300" step="1" data-c="tam" value="${Math.round(p.k*100)}"></label>
+  ${T.length?`<div class="fe-c"><span>Color</span><div class="fe-col">${feColores.map(c=>`<button type="button" data-f="color" data-v="${c}" style="background:${c}" aria-label="Color ${c}" aria-pressed="${v.c===c}"></button>`).join('')}<input type="color" data-c="color" value="${/^#[0-9a-f]{6}$/i.test(v.c||'')?v.c:'#C80000'}" aria-label="Otro color"></div></div>
+  <label class="fe-c"><span>Letra</span><select class="osel" data-c="letra"><option value="">La del diseño</option>${FLY_LETRAS.map(([k,n])=>`<option value="${k}"${v.f===k?' selected':''}>${n}</option>`).join('')}</select></label>`:''}
+  <div class="fe-b"><button type="button" class="btn s gh" data-f="quitar">${/^mas/.test(id)?'Eliminar':'Ocultar'}</button>${ed.ov[id]&&!/^mas/.test(id)?'<button type="button" class="btn s gh" data-f="original">Dejar como estaba</button>':''}</div>`;return}
+ const sp=flySpeakers(e),op=S.oradores.filter(o=>esOradorL(o)&&!sp.some(s=>s.id===o.id)).sort((a,b)=>String(a.nombre).localeCompare(String(b.nombre)));const oc=Object.keys(ed.ov).filter(id=>ed.ov[id].h&&!/^(foto|nom|pin):/.test(id)||ed.ov[id].h&&sp.some(s=>id.endsWith(':'+s.id)));const n=FE.nuevo;
+ P.innerHTML=`<p class="fe-ay">Toca cualquier parte del flyer para cambiarla. Arrástrala para moverla y usa la esquina dorada para el tamaño.</p>
+ <h3>Oradores <span>${sp.length} de 4</span></h3>${sp.map((s,i)=>`<div class="fe-or">${avOra({nombre:s.nombre,foto:s.foto},36)}<span><b>${esc(s.nombre)}</b><small>${esc([s.rango||'Sin rango',s.foto?'':'sin foto'].filter(Boolean).join(' · '))}</small></span>${i||!e.orador?`<button type="button" class="btn s gh" data-f="menos" data-v="${esc(s.id)}">Quitar</button>`:''}</div>`).join('')}
+ ${sp.length>3?'':n?`<div class="fe-nue"><label class="fe-c"><span>Nombre</span><input class="osel" type="text" maxlength="60" data-c="nnom" value="${esc(n.nombre)}"></label><label class="fe-c"><span>Rango</span><select class="osel" data-c="nran"><option value="">Sin rango</option>${RANGOS.map(r=>`<option${n.rango===r?' selected':''}>${r}</option>`).join('')}</select></label>
+  <label class="fe-c"><span>Se presenta como</span><select class="osel" data-c="ngen"><option value="M">Speaker invitado</option><option value="F"${n.genero==='F'?' selected':''}>Speaker invitada</option></select></label>
+  <button type="button" class="btn s" data-f="nfoto">${n.foto?'Cambiar foto':'Elegir foto'}</button>${n.foto?`<img src="${n.foto}" alt="Foto elegida">`:''}<div class="fe-b"><button type="button" class="btn s pri" data-f="nok">Agregar al flyer</button><button type="button" class="btn s gh" data-f="nno">Cancelar</button></div></div>`
+ :`${op.length?`<label class="fe-c"><span>Agregar del banco de líderes</span><select class="osel" data-c="mas"><option value="">Elige a la persona…</option>${op.map(o=>`<option value="${esc(o.id)}">${esc(o.nombre)}${o.rango?' · '+esc(o.rango):''}${oraFoto(o)?'':' · sin foto'}</option>`).join('')}</select></label>`:''}<button type="button" class="btn s" data-f="nuevo">Agregar a alguien que no está en el banco</button>`}
+ <h3>Agregar</h3><div class="fe-b"><button type="button" class="btn s" data-f="texto">Texto</button><button type="button" class="btn s" data-f="logo">Imagen o logo</button></div>
+ <h3>Fondo</h3><div class="fe-b"><button type="button" class="btn s" data-f="fondo">Cambiar fondo</button>${ed.bg?'<button type="button" class="btn s gh" data-f="fondo0">Volver al fondo original</button>':''}</div>
+ ${oc.length?`<h3>Ocultos</h3><div class="fe-b">${oc.map(id=>`<button type="button" class="btn s gh" data-f="mostrar" data-v="${esc(id)}">Mostrar ${esc(feNombre(id).toLowerCase())}</button>`).join('')}</div>`:''}
+ <h3>Terminar</h3><div class="fe-b"><button type="button" class="btn s" data-f="bajar">Descargar imagen</button><button type="button" class="btn s gh" data-f="cero">Volver al flyer automático</button></div>`}
+function feEscribe(ev){const t=ev.target,c=t.dataset.c;if(!c)return;ev.stopPropagation();const id=FE.sel,ed=FE.e.flyerEd;
+ if(c==='nnom'){FE.nuevo.nombre=t.value;return}if(c==='nran'){FE.nuevo.rango=t.value;return}if(c==='ngen'){FE.nuevo.genero=t.value;return}
+ if(c==='mas'){if(!t.value||flySpeakers(FE.e).length>3)return;fePaso();FE.e.flyerOradores=[...FE.e.flyerOradores.filter(x=>x!==t.value),t.value];fePinta();fePanel();return}
+ if(!id)return;
+ if(c==='txt'){const q=FE.T[+t.dataset.i];fePaso('txt'+id+q.j);const v=feOv(id);v.t=v.t||{};if(t.value===q.raw)delete v.t[q.j];else v.t[q.j]={de:q.raw,a:t.value}}
+ else if(c==='tam'){fePaso('tam'+id);fePos(id).k=+t.value/100;t.parentElement.querySelector('output').textContent=t.value+' %'}
+ else if(c==='color'){fePaso('color'+id);feOv(id).c=t.value.toUpperCase()}
+ else if(c==='letra'){if((ed.ov[id]?.f||'')===t.value)return;fePaso();if(t.value)feOv(id).f=t.value;else delete feOv(id).f}
+ else if(c==='cir'){fePaso();if(t.checked)feOv(id).cir=1;else delete feOv(id).cir}
+ FE.el.querySelector('[data-f=atras]').disabled=false;fePinta()}
+const feAgrega=o=>{fePaso();const ed=FE.e.flyerEd;o.id='mas'+Date.now().toString(36);ed.mas=[...(ed.mas||[]),o];FE.sel=o.id;fePinta();fePanel()};
+// Lo que no se puede deshacer pide un segundo toque en el mismo botón
+function feSeguro(b,txt,fn){if(b.dataset.ok){fn();return}const t=b.textContent;b.dataset.ok='1';b.textContent=txt;setTimeout(()=>{delete b.dataset.ok;b.textContent=t},4000)}
+const FEA={
+ atras:()=>feIr(FE.atras,FE.adel),adel:()=>feIr(FE.adel,FE.atras),
+ listo:()=>{FE.sel='';feMarco();fePanel()},
+ cerrar:()=>{if(feFoto()===FE.ini)feCierra();else feSeguro(FE.el.querySelector('[data-f=cerrar]'),'¿Salir sin guardar?',feCierra)},
+ color:b=>{fePaso();feOv(FE.sel).c=b.dataset.v;fePinta();fePanel()},
+ quitar:()=>{const id=FE.sel;if(!id)return;fePaso();const ed=FE.e.flyerEd;if(/^mas/.test(id)){ed.mas=ed.mas.filter(x=>x.id!==id);delete ed.ov[id]}else feOv(id).h=1;FE.sel='';fePinta();fePanel()},
+ mostrar:b=>{fePaso();delete feOv(b.dataset.v).h;FE.sel=b.dataset.v;fePinta();fePanel()},
+ original:()=>{fePaso();delete FE.e.flyerEd.ov[FE.sel];fePinta();fePanel()},
+ foto:()=>{const id=FE.sel;feElige(d=>{fePaso();const m=FE.e.flyerEd.mas.find(x=>x.id===id);if(m)m.src=d;else feOv(id).src=d;fePinta();fePanel()})},
+ menos:b=>{fePaso();const q=b.dataset.v;FE.e.flyerOradores=FE.e.flyerOradores.filter(x=>x!==q);FE.e.flyerEd.spk=(FE.e.flyerEd.spk||[]).filter(x=>x.id!==q);fePinta();fePanel()},
+ nuevo:()=>{FE.nuevo={nombre:'',rango:'',genero:'M',foto:''};fePanel();FE.el.querySelector('[data-c=nnom]').focus()},nno:()=>{FE.nuevo=null;fePanel()},
+ nfoto:()=>feElige(d=>{if(FE.nuevo){FE.nuevo.foto=d;fePanel()}}),
+ nok:()=>{const n=FE.nuevo;n.nombre=n.nombre.trim();if(!n.nombre){toast('Escribe el nombre');return}fePaso();const ed=FE.e.flyerEd;ed.spk=[...(ed.spk||[]),Object.assign({id:'solo'+Date.now().toString(36)},n)];FE.nuevo=null;fePinta();fePanel()},
+ texto:()=>feAgrega({k:'col',x:540,y:640,w:900,al:'c',items:[{j:0,s:'Escribe aquí',f:'montserrat-700',sz:44,c:'#C80000',n:4}]}),
+ logo:()=>feElige(async d=>{const i=await flyImg(d);if(!i||!FE.el)return;const k=Math.min(300/i.naturalWidth,300/i.naturalHeight),w=i.naturalWidth*k,h=i.naturalHeight*k;feAgrega({k:'img',src:d,x:540-w/2,y:600-h/2,w,h})}),
+ fondo:()=>feElige(d=>{fePaso();FE.e.flyerEd.bg=d;fePinta();fePanel()},{fondo:1}),fondo0:()=>{fePaso();delete FE.e.flyerEd.bg;fePinta();fePanel()},
+ cero:()=>{fePaso();FE.e.flyerEd={ov:{},mas:[],spk:[]};fePinta();fePanel();toast('Volvió al automático. «Deshacer» recupera tus cambios.')},
+ bajar:async()=>{const c=document.createElement('canvas');c.width=1080;c.height=1350;if(!await flyOriginal(FE.e,c.getContext('2d')))return;const b=await new Promise(r=>c.toBlob(r,'image/png'));bajar26(flyFile(FE.e,'feed')+'.png',b)},
+ guardar:async b=>{const e=S.eventos.find(x=>x.id===FE.id);if(!e){toast('Este evento ya no existe');return}if(feFoto()===FE.ini){feCierra();return}
+  const ed=JSON.parse(JSON.stringify(FE.e.flyerEd));for(const k of Object.keys(ed.ov))if(!Object.keys(ed.ov[k]).length)delete ed.ov[k];
+  const nada=!Object.keys(ed.ov).length&&!ed.mas?.length&&!ed.spk?.length&&!ed.bg;if(!nada){ed.por=yo()?.nombre||'Comunicaciones';ed.cuando=new Date().toISOString()}
+  if(JSON.stringify(ed).length>900000){toast('El flyer tiene demasiadas imágenes. Quita alguna para guardarlo.');return}
+  const ap=flyAprobado(e);b.disabled=true;b.textContent='Guardando…';
+  try{await upd('eventos',e.id,{flyerEd:nada?null:ed,flyerOradores:FE.e.flyerOradores});feCierra();toast(ap?'Flyer guardado. Falta aprobarlo otra vez':'Flyer guardado')}
+  catch(err){console.warn('editor flyer',err);b.disabled=false;b.textContent='Guardar';toast('No se pudo guardar. Revisa tu conexión e intenta otra vez.')}}
+};
+
 Object.assign(A,A2,A3,A4,A5,A6,A7);
 document.addEventListener('click',ev=>{const el=ev.target.closest('[data-a]');if(!el){if(!ev.target.closest('#pop,#swBtn'))closePop();return}const f=A[el.dataset.a];if(f){ev.preventDefault();f(el)}});
 document.addEventListener('input',ev=>{if(ev.target.id==='q'){S.q=ev.target.value;const e=evento();const box=$('#regs');if(e&&box)box.innerHTML=regRows(S.registros.filter(r=>r.eventoId===e.id))}if(ev.target.id==='popQ')renderPop();if(ev.target.id==='gq'){S.gq=ev.target.value;const sel=ev.target.selectionStart;$('#app').innerHTML=renderGate();const g=$('#gq');g.focus();g.setSelectionRange(sel,sel)}});
@@ -7175,7 +7363,8 @@ async function share26(e,b){if(b){b.classList.add('busy26');b.disabled=true}awai
  catch(err){console.warn('share26',err);toast('No se pudo compartir la imagen. Usa «Descargar».');return 'error'}
  finally{if(b){b.classList.remove('busy26');b.disabled=false}}}
 const puedeAprobarFly26=p=>!!p&&((p.comite==='Comunicaciones'&&p.rol==='Coordinador de comité')||LIDER.includes(p.rol));
-function flyBox26(e,p,soy){const ms=S.mesas.find(m=>m.id===e.mesaId);const id=esc(e.id);const ok=flyAprobado(e);const pub=publicable(e);
+function flyBox26(e,p,soy){const h=flyBox26b(e,p,soy);return h+(!e.flyer&&(!p||p.comite==='Comunicaciones'||LIDER.includes(p.rol))?`<div class="d24fb"><button type="button" class="d24b gh" data-a="flyEditar" data-id="${esc(e.id)}">Editar flyer</button></div>`:'')}
+function flyBox26b(e,p,soy){const ms=S.mesas.find(m=>m.id===e.mesaId);const id=esc(e.id);const ok=flyAprobado(e);const pub=publicable(e);
  const co=coords23(e.mesaId,'Comunicaciones').find(x=>x.id!==p?.id)||coords23(e.mesaId,'Comunicaciones')[0];const oc=coords23(e.mesaId,'Oradores')[0];
  const yoN=p?p.nombre:'el delegado de Comunicaciones';const ciu=ms?.ciudad||'';
  if(ok){return `<div class="d24fb"><button type="button" class="d24b" data-a="f26Share" data-id="${id}">${sv18('wa',18)} Compartir imagen del flyer</button>${pub?`<button type="button" class="d24b gh" data-a="copiar" data-id="${id}">Copiar enlace de compra</button>`:''}

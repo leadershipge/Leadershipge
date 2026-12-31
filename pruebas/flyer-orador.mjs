@@ -73,7 +73,33 @@ await mo.M.upd('eventos', 'A', { precio: 30000 }); fallar = true; await vuelta()
 check(E('A').flyerFallo && (await vuelta()).length === 0, 'si falla, no insiste cada minuto');
 await mo.M.upd('eventos', 'A', { flyerFallo: { ...E('A').flyerFallo, cuando: new Date(Date.now() - 2 * 3600e3).toISOString() } });
 check((await vuelta()).join() === 'A' && !E('A').flyerFallo, 'y lo reintenta a la hora');
+// Segundo orador: del banco, con la foto y el rango de su propio perfil; y alguien que no está en el banco
+nube.set(SB + 'oradores/otra.png', await persona(0xf4f4f4ff, 0x225522ff));
+await mo.M.upd('oradores', 'o-dani', { foto: '', rango: '', whatsapp: '+573000000599' });
+const perfil0 = deps.perfil; deps.perfil = async t => t === '573000000599' ? { foto: SB + 'oradores/otra.png', rango: 'Oro' } : perfil0(t);
+await mo.M.upd('eventos', 'A', { flyerOradores: ['o-dani'] });
+check((await vuelta()).includes('A') && recetas.find(r => r.bg === 'flyer/grupo.jpg')?.ops.filter(o => o.k === 'foto').map(o => o.src).join() === [SB + 'oradores/ana.png', SB + 'oradores/otra.png'].join(), 'con un segundo orador se rehace con los dos, y la foto del segundo sale de su perfil', E('A').flyerListo);
+// Lo que se cambia a mano en el editor también lo dibuja el servidor
+const foto2 = 'data:image/png;base64,' + Buffer.from(await persona(0xffffffff, 0x883311ff)).toString('base64'); nube.set(foto2, Buffer.from(foto2.split(',')[1], 'base64'));
+const hace = m => new Date(Date.now() - m * 6e4).toISOString();
+const ed = { ov: { tit1: { t: { 0: { de: 'MEETING', a: 'NOCHE VIP' } }, c: '#1870B9' }, inicio: { t: { 1: { de: '2:00 PM', a: '2:00 en punto' } } }, tit2: { h: 1 }, 'foto:o-dani': { p: { meeting3: { dx: 40, dy: -30, k: 1.2 } } } }, mas: [{ id: 'mas1', k: 'col', x: 540, y: 640, w: 900, al: 'c', items: [{ j: 0, s: 'Traje formal', f: 'montserrat-700', sz: 44, c: '#C80000', n: 4 }] }], spk: [{ id: 'solo1', nombre: 'Eva Invitada', rango: 'Plata', genero: 'F', foto: foto2 }], cuando: hace(1) };
+const base = mo.M.flyOps({ ...E('A'), flyerEd: { ov: {}, mas: [], spk: ed.spk } }).ops.find(o => o.id === 'foto:o-dani');
+await mo.M.upd('eventos', 'A', { flyerEd: ed });
+check((await vuelta()).length === 0, 'mientras lo están editando no lo manda: espera 10 minutos de quietud');
+await mo.M.upd('eventos', 'A', { flyerEd: { ...ed, cuando: hace(11) } });
+check((await vuelta()).join() === 'A', 'después lo arma con los cambios hechos a mano', E('A').flyerFallo);
+const re = recetas.at(-1), te = textos(re), f2 = re.ops.find(o => o.id === 'foto:o-dani');
+check(te.includes('NOCHE VIP') && te.includes('Traje formal') && te.includes('2:00 en punto') && !re.ops.some(o => o.id === 'tit2'), 'salen los textos cambiados y agregados, y no lo que se ocultó', te);
+check(f2.cx === base.cx + 40 && f2.dy === -30 && f2.esc === 1.2, 'la foto queda donde la movieron y del tamaño que le dieron', [base, f2]);
+check(te.includes('Eva Invitada') && re.ops.some(o => o.src === foto2) && re.ops.filter(o => /pin-plata/.test(o.src || '')).length === 1, 'sale quien no estaba en el banco, con su foto y su pin');
+await mo.M.upd('eventos', 'A', { horaInicio: '15:00', hora: '3:00 PM' });
+check(textos(mo.M.flyOps(E('A'))).includes('3:00 PM') && !textos(mo.M.flyOps(E('A'))).includes('2:00 en punto'), 'si cambia la hora del evento, manda la hora nueva y no la escrita a mano');
+check(mo.M.flyOps({ ...E('A'), flyerEd: { ov: {}, bg: 'https://otro-sitio.com/x.jpg' } }).bg === 'flyer/grupo.jpg', 'no usa imágenes de sitios ajenos');
+await mo.M.upd('eventos', 'A', { flyerEd: null, flyerOradores: [], horaInicio: '14:00', hora: '2:00 PM' });
 // Pines y recorte
+// Dos fotos con encuadres distintos: las caras quedan del mismo ancho y arrancan a la misma altura
+{ const M = mo.M, fig = async (W, H, cara) => { const i = new Image(W, H); i.composite(new Image(Math.round(cara * 2.2), H - Math.round(cara * 1.4)).fill(0x223344ff), Math.round(W / 2 - cara * 1.1), Math.round(cara * 1.4)); i.composite(new Image(cara, Math.round(cara * 1.4)).fill(0xc98a5fff), Math.round((W - cara) / 2), 0); return M.flyEncaja({ cx: 270, base: 1075, top: 578, min: 1005, w: 634, h: 497, cara: 190 }, i.bitmap, W, H).w / W * cara; };
+  const a = await fig(603, 744, 220), b = await fig(376, 500, 150); check(Math.abs(a - b) < 6, 'dos fotos con encuadre distinto quedan con la cara del mismo tamaño', [a, b]); }
 for (const r of ['Bronce', 'Plata', 'Oro', 'Platino', 'Diamante', 'Diamante Ejecutivo', 'Diamante Premier', 'Diamante Royal']) { await mo.M.upd('oradores', 'o-ana', { rango: r }); const p = mo.M.flyOps(E('A')).ops.find(o => /pin-/.test(o.src || ''))?.src; check(p && existsSync(new URL(p, PUB)) && p.includes(r.split(' ').pop().toLowerCase()), 'pin de ' + r, p); }
 const corte = async b => { const i = await Image.decode(b); return mo.M.flyCut(i.bitmap, i.width, i.height); };
 check(await corte(nube.get(SB + 'oradores/ana.png')) === 'si', 'recorta la foto con fondo liso');

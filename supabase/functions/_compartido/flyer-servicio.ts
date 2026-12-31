@@ -64,6 +64,7 @@ export async function flyersPendientes(mo: Motor, d: DepsFlyer, ahora = Date.now
 // original y el pin de su rango. Queda en evento.flyerListo = { url, clave, version, cuando } y COM-01 se lo manda a
 // Comunicaciones para aprobar. Si luego cambia el orador, la foto, la fecha, el lugar o el precio, se arma de nuevo.
 // Sin foto no se arma: ORA-02 ya se la pide al orador y, cuando la manda, sale en la vuelta siguiente.
+const REPOSO = 10 * 60e3;
 const DE_LA_CASA = /^(data:image\/|https:\/\/[\w-]+\.supabase\.co\/storage\/v1\/object\/public\/)/;
 export async function flyersAlConfirmar(mo: Motor, d: DepsFlyer, ahora = Date.now()): Promise<string[]> {
   const S = mo.S, M = mo.M, hoy = ymdBogota(ahora), hechos: string[] = [];
@@ -73,18 +74,20 @@ export async function flyersAlConfirmar(mo: Motor, d: DepsFlyer, ahora = Date.no
     let e = e0;
     if (e.serieId || e.demo || e.flyer || !e.orador || !e.fecha || e.fecha < hoy || e.estado === 'CANCELADO' || !M.aprobadoEv(e) || !M.oradorOK(e) || !M.comitesEv(e).includes('Comunicaciones')) continue;
     if (M.flyListo(e)) continue;
+    if (e.flyerEd?.cuando && ahora - Date.parse(e.flyerEd.cuando) < REPOSO) continue;   // lo están editando: se arma y se avisa una sola vez
     const fallo = e.flyerFallo; if (fallo && fallo.clave === M.flyClave(e) && ahora - Date.parse(fallo.cuando) < H) continue;   // si falló, reintenta cada hora
     try {
-      const o = M.flySpeakers(e)[0]?.o; if (!o || o.autoriza === false) continue;
-      if ((!o.foto || !o.rango) && d.perfil && e164(o.whatsapp || '') && !(o.perfilVisto && ahora - Date.parse(o.perfilVisto) < H)) {
+      const o1 = M.flySpeakers(e)[0]?.o; if (!o1 || o1.autoriza === false) continue;
+      // Foto y rango de todos los que salen en el flyer, no solo del titular
+      for (const { o } of M.flySpeakers(e)) if (o && (!o.foto || !o.rango) && d.perfil && e164(o.whatsapp || '') && !(o.perfilVisto && ahora - Date.parse(o.perfilVisto) < H)) {
         const p = await d.perfil(e164(o.whatsapp)); const c: any = { perfilVisto: new Date(ahora).toISOString() };
         if (!o.foto && DE_LA_CASA.test(p?.foto || '')) c.foto = p!.foto;
         if (!o.rango && p?.rango) c.rango = p.rango;
         await M.upd('oradores', o.id, c); await mo.esperar();
-        e = S.eventos.find((x: any) => x.id === e0.id) || e;
       }
+      e = S.eventos.find((x: any) => x.id === e0.id) || e;
       const sp = M.flySpeakers(e); if (!sp.length || !sp[0].foto) continue;
-      const jpg = await d.dibujar(M.flyOps(e), { flyCut: M.flyCut, flyLineas: M.flyLineas });
+      const jpg = await d.dibujar(M.flyOps(e), { flyCut: M.flyCut, flyLineas: M.flyLineas, flyEncaja: M.flyEncaja });
       const version = (e.flyerListo?.version || 0) + 1, clave = M.flyClave(e);
       const url = await d.subir(`${e.mesaId}/${e.id}-v${version}-${clave}.jpg`, jpg, 'image/jpeg');
       await M.upd('eventos', e.id, { flyerListo: { url, clave, version, cuando: new Date(ahora).toISOString() }, ...(fallo ? { flyerFallo: null } : {}) });
