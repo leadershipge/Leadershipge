@@ -67,7 +67,7 @@ const HERRAMIENTAS = [
     description: 'Crea un evento en la plataforma (queda en borrador para que el capitán lo complete). Solo el capitán de la mesa, su capitán de zona o la administración. Primero llámala SIN confirmado para obtener el resumen; muéstraselo y solo si dice que sí, vuelve a llamarla con confirmado: true.',
     input_schema: { type: 'object', properties: {
       mesa_id: { type: 'string', description: 'mesa_id de la mesa del evento (de sus cargos, o de perfil.mesas si es de la administración).' },
-      tipo: { type: 'string', enum: ['open', 'super-sabado', 'super-meeting', 'seminario', 'master-class', 'academia', 'basicos', 'coffee', 'panel-salud', 'master-wellness', 'master-financiera', 'sala-vip', 'liderazgo-global', 'jueves-bienestar', 'virtual'], description: 'Tipo de evento. En la mesa digital normalmente virtual.' },
+      tipo: { type: 'string', enum: ['open', 'super-sabado', 'super-meeting', 'seminario', 'master-class', 'academia', 'basicos', 'coffee', 'master-wellness', 'master-financiera', 'sala-vip', 'liderazgo-global', 'jueves-bienestar', 'virtual'], description: 'Tipo de evento. En la mesa digital normalmente virtual.' },
       nombre: { type: 'string', description: 'Nombre del evento, solo si la persona le dio uno.' },
       fecha: { type: 'string', description: 'Fecha AAAA-MM-DD (calcúlala con la fecha de hoy que está en tus datos).' },
       hora: { type: 'string', description: 'Hora de inicio en 24 h, HH:MM.' },
