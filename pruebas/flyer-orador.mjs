@@ -96,6 +96,21 @@ await mo.M.upd('eventos', 'A', { horaInicio: '15:00', hora: '3:00 PM' });
 check(textos(mo.M.flyOps(E('A'))).includes('3:00 PM') && !textos(mo.M.flyOps(E('A'))).includes('2:00 en punto'), 'si cambia la hora del evento, manda la hora nueva y no la escrita a mano');
 check(mo.M.flyOps({ ...E('A'), flyerEd: { ov: {}, bg: 'https://otro-sitio.com/x.jpg' } }).bg === 'flyer/grupo.jpg', 'no usa imágenes de sitios ajenos');
 await mo.M.upd('eventos', 'A', { flyerEd: null, flyerOradores: [], horaInicio: '14:00', hora: '2:00 PM' });
+// Los once eventos con flyer propio (Hernán, 31 dic): cada uno con su diseño, y los que no hacemos no se arman
+{ const { existsSync } = await import('node:fs'); const M = mo.M, V = { formato: 'Virtual', lugar: 'Zoom', direccion: '', horaInicio: '20:00', modo: 'gratis' }, fondos = new Set();
+  // el de Sala VIP que mandó Hernán lleva el rango escrito, sin pin
+  for (const [tipo, x] of [['super-meeting'], ['academia'], ['seminario'], ['basicos'], ['panel-salud'], ['coffee'], ['master-wellness'], ['master-financiera'], ['sala-vip', V], ['liderazgo-global', V], ['jueves-bienestar', V]]) {
+    const e = { ...E('A'), tipo, tema: 'Un tema de prueba', ...x }, r = M.flyOps(e), t = textos(r), falta = [r.bg, ...r.ops.filter(o => o.k === 'img').map(o => o.src), ...r.ops.flatMap(o => o.items || o.runs || [o]).filter(o => o.f).map(o => `flyer/${o.f}.ttf`)].filter(f => /^flyer\//.test(f) && !existsSync('public/' + f));
+    fondos.add(r.bg); check(M.flyHace(e) && !falta.length && r.ops.some(o => o.k === 'foto') && (tipo === 'sala-vip' || r.ops.some(o => /pin-/.test(o.src || ''))) && !/undefined|NaN/.test(JSON.stringify(r)), 'flyer de ' + tipo + ': diseño, foto y pin completos', falta);
+    if (x) check(!t.includes('Edificio') && !t.includes('BOLETERÍA'), tipo + ' es virtual: sin salón ni boletería');
+  }
+  check(fondos.size === 11, 'los once fondos son distintos', [...fondos]);
+  check(!M.flyHace({ tipo: 'super-sabado' }) && !M.flyHace({ tipo: 'open' }), 'Súper Sábado y Open no los armamos');
+  const husos = f => { const g = {}; for (const o of M.flyOps({ ...E('A'), tipo: 'jueves-bienestar', ...V, fecha: f }).ops) if (/^huso/.test(o.id)) { const k = g[o.id] = g[o.id] || { b: [] }; if (o.k === 't') k.t = o.s; if (o.k === 'img') k.b.push(o.src.slice(14, 16)); } return Object.fromEntries(Object.values(g).map(k => [k.t, k.b.join(' ')])); };
+  const en = husos('2027-01-14'), ju = husos('2027-07-15');
+  check(en['5:00 PM'] === 'us' && en['7:00 PM'] === 'us mx sv gt' && en['8:00 PM'] === 'pa ec pe us ca' && en['9:00 PM'] === 'pr do' && en['10:00 PM'] === 'cl br', 'horarios por país en enero, iguales a los del flyer de Hernán', en);
+  check(ju['6:00 PM'] === 'us' && ju['9:00 PM'] === 'us ca pr do cl' && ju['10:00 PM'] === 'br', 'en julio se corren solos con el horario de verano', ju);
+}
 // Pines y recorte
 // Dos fotos con encuadres distintos: las caras quedan del mismo ancho y arrancan a la misma altura
 { const M = mo.M, fig = async (W, H, cara) => { const i = new Image(W, H); i.composite(new Image(Math.round(cara * 2.2), H - Math.round(cara * 1.4)).fill(0x223344ff), Math.round(W / 2 - cara * 1.1), Math.round(cara * 1.4)); i.composite(new Image(cara, Math.round(cara * 1.4)).fill(0xc98a5fff), Math.round((W - cara) / 2), 0); return M.flyEncaja({ cx: 270, base: 1075, top: 578, min: 1005, w: 634, h: 497, cara: 190 }, i.bitmap, W, H).w / W * cara; };

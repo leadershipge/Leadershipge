@@ -2508,13 +2508,20 @@ const EMPRESA=['super-sabado','open'];
 const PARTE={'Oradores':'todo','Atención al orador':'todo','Logística':['Registro en puerta organizado','Check-in con QR listo'],'Audiovisuales':['Presentación del orador recibida','Fotos y video del evento']};
 const esEmpresa=e=>!!e&&(e.organizador?e.organizador==='Gano Excel':EMPRESA.includes(e.tipo));
 const comitesEv=e=>{const B=comitesM(e?.mesaId);return e&&Array.isArray(e.comites)?B.filter(c=>e.comites.includes(c)):esEmpresa(e)?B.filter(c=>PARTE[c]):B};
-const checkEv=(e,c)=>!CHECK[c]?[]:!esEmpresa(e)||(Array.isArray(e.comites)&&!Array.isArray(PARTE[c]))?CHECK[c]:PARTE[c]==='todo'?CHECK[c]:PARTE[c]?CHECK[c].filter(([t])=>PARTE[c].includes(t)):[];
+const checkEv=(e,c)=>checkEv0(e,c).filter(([t])=>t!==FLY_TASK||flyHace(e));
+const checkEv0=(e,c)=>!CHECK[c]?[]:!esEmpresa(e)||(Array.isArray(e.comites)&&!Array.isArray(PARTE[c]))?CHECK[c]:PARTE[c]==='todo'?CHECK[c]:PARTE[c]?CHECK[c].filter(([t])=>PARTE[c].includes(t)):[];
 const SEGMENTOS=['Mixta (diamantes, oros y platinos)','Diamantes','Oros y platinos'];
 const RANGOS=['Bronce','Plata','Oro','Platino','Diamante','Diamante Ejecutivo','Diamante Premier','Diamante Royal'];
 const RK={Bronce:['#B87333',''],Plata:['#C3C7CF',''],Oro:['#D4AF5F',''],Platino:['#E5E4E2',''],Diamante:['#B9E8F2','◆'],'Diamante Ejecutivo':['#B9E8F2','◆◆'],'Diamante Premier':['#B9E8F2','◆◆◆'],'Diamante Royal':['#B9E8F2','◆◆◆◆']};
 const LIDER=['Capitán','Subcapitán','Diamante responsable'];
 const ROLES=['Capitán','Subcapitán','Diamante responsable','Coordinador de comité','Miembro de comité'];
-const CATALOGO={'super-sabado':{n:'Súper Sábado',tipos:['A'],d:'Lo organiza Gano Excel. La mesa propone la malla de oradores, atiende al orador y apoya parte de logística y audiovisuales.'},'open':{n:'Open',tipos:['A'],d:'Lo organiza Gano Excel. La mesa propone oradores, atiende al orador y apoya parte de logística y audiovisuales.'},'super-meeting':{n:'Super Meeting',tipos:['B','C'],d:'El gran encuentro de la mesa en su ciudad.'},'coffee':{n:'Coffee grupal',tipos:['B','C'],d:'El open del liderazgo, en formato cercano.'},'academia':{n:'Academia de liderazgo',tipos:['B','C'],d:'Formación de líderes, presencial o virtual.'},'seminario':{n:'Seminario de inducción y bienvenida',tipos:['A','B','C'],d:'Bienvenida a los nuevos y cómo duplicar el negocio.'},'basicos':{n:'Básicos',tipos:['A','B','C'],d:'Lo esencial del negocio para quien empieza.'},'master-class':{n:'Master class',tipos:['A','B','C'],d:'Un tema a fondo con un líder que lo domina.'},'panel-salud':{n:'Charla de bienestar',tipos:['A','B','C'],d:'Bienestar y producto, con testimonios.'}};
+const CATALOGO={'super-sabado':{n:'Súper Sábado',tipos:['A'],d:'Lo organiza Gano Excel. La mesa propone la malla de oradores, atiende al orador y apoya parte de logística y audiovisuales.'},'open':{n:'Open',tipos:['A'],d:'Lo organiza Gano Excel. La mesa propone oradores, atiende al orador y apoya parte de logística y audiovisuales.'},'super-meeting':{n:'Super Meeting',tipos:['B','C'],d:'El gran encuentro de la mesa en su ciudad.'},'coffee':{n:'Coffee grupal',tipos:['B','C'],d:'El open del liderazgo, en formato cercano.'},'academia':{n:'Academia de liderazgo',tipos:['B','C'],d:'Formación de líderes, presencial o virtual.'},'seminario':{n:'Seminario de inducción y bienvenida',tipos:['A','B','C'],d:'Bienvenida a los nuevos y cómo duplicar el negocio.'},'basicos':{n:'Básicos',tipos:['A','B','C'],d:'Lo esencial del negocio para quien empieza.'},'master-class':{n:'Master class',tipos:['A','B','C'],d:'Un tema a fondo con un líder que lo domina.'},'panel-salud':{n:'Experiencia Wellness',tipos:['A','B','C'],d:'Bienestar y producto, con testimonios.'},
+ 'master-wellness':{n:'Masterclass Wellness',tipos:['A','B','C'],d:'Un tema de bienestar a fondo.'},'master-financiera':{n:'Masterclass Financiera',tipos:['A','B','C'],d:'Un tema de finanzas a fondo.'},
+ 'sala-vip':{n:'Sala VIP',tipos:['B','C'],d:'Mentoría por Zoom, de Oro en adelante.'},'liderazgo-global':{n:'Academia de Liderazgo Global',tipos:['B','C'],d:'Virtual, con horario por país.'},'jueves-bienestar':{n:'Jueves de Bienestar Global',tipos:['A','B','C'],d:'Virtual y abierto a todos.'}};
+// Eventos que siempre son virtuales: no piden salón ni capacidad, y la entrada nace gratis
+const VIRT={'sala-vip':'Zoom','liderazgo-global':'Zoom, YouTube y Facebook','jueves-bienestar':'YouTube y Facebook'};
+// Tipos que llevan un tema en el flyer
+const CON_TEMA=['liderazgo-global','jueves-bienestar','master-class','master-wellness','master-financiera'];
 const CHECK={'Oradores':[['Malla de oradores propuesta',-28],['Oradores confirmados',-21],['Tema y contexto enviados a cada orador',-10],['Orden y tiempos de intervención',-3]],'Atención al orador':[['Transporte y hospedaje del orador',-10],['Agenda del orador enviada',-3],['Recibimiento del orador',0],['Agradecimiento y despedida',1]],'Comunicaciones':[['Flyer del evento listo',-14],['Página del evento publicada',-12],['Piezas para redes',-10],['Recordatorio a asistentes',-1]],'Finanzas':[['Presupuesto aprobado',-21],['Cuenta de recaudo lista',-14],['Control de ventas al día',-3],['Cierre de caja',2]],'Logística':[['Lugar reservado',-21],['Montaje confirmado',-5],['Registro en puerta organizado',-2],['Check-in con QR listo',-1]],'Audiovisuales':[['Sonido y pantalla confirmados',-7],['Presentación del orador recibida',-3],['Transmisión configurada',-2],['Fotos y video del evento',3]],'Protocolo':[['Diamantes e invitados especiales confirmados',-14],['Maestro de ceremonias asignado',-7],['Orden del programa',-3],['Recepción de invitados',0]]};
 // Mesa digital (eventos virtuales cada semana): tareas por comité, contadas desde el día del evento.
 Object.assign(CHECK,{'Creativos':[['Flyer del evento listo',-5],['Flyer aprobado por la mesa',-4],['Piezas para historias y recordatorios',-2]],
@@ -3090,7 +3097,7 @@ const RANGOS_LID=['Oro','Platino','Diamante','Diamante Ejecutivo','Diamante Prem
 const NIVEL={A:4.3,B:3.5,minEval:2,ultimas:5,ventanaEval:30};
 const CRITERIOS=[['oratoria','Oratoria','Voz, claridad, manejo de tarima'],['contenido','Contenido','Aporta, está preparado'],['publico','Conexión con el público','Energía, la gente respondió'],['cumplimiento','Cumplimiento','Llegó a tiempo, respetó su tiempo'],['alineacion','Alineación','Mensaje de la compañía y la mesa']];
 // Nivel sugerido por tipo de evento (null = cualquiera)
-const NIVEL_PREF={'super-sabado':['A'],'super-meeting':['A'],academia:['A','B'],seminario:['A','B'],basicos:['A','B'],'master-class':['A','B'],'panel-salud':['A','B'],coffee:null,open:null};
+const NIVEL_PREF={'super-sabado':['A'],'super-meeting':['A'],academia:['A','B'],seminario:['A','B'],basicos:['A','B'],'master-class':['A','B'],'panel-salud':['A','B'],'master-wellness':['A','B'],'master-financiera':['A','B'],'sala-vip':['A'],'liderazgo-global':['A'],'jueves-bienestar':['A','B'],coffee:null,open:null};
 // Cadencia de invitación: días antes del evento
 const CADENCIA=[[-30,'Invitación','inv'],[-20,'Recordatorio','r20'],[-14,'Recordatorio','r14'],[-10,'Fecha límite','lim']];
 const VENTANA_CAMBIO_H=2;
@@ -3448,8 +3455,8 @@ document.addEventListener('input',e=>{const k=e.target.dataset?.ofil;if(k==='q')
 document.addEventListener('change',e=>{const k=e.target.dataset?.ofil;if(k&&k!=='q'){S.ofil[k]=e.target.value;render()}});
 
 // ===== Sprint 1: Ficha del evento (túnel tipo ERP), presupuesto, aprobación de Finanzas, estados y avisos =====
-const TIPOS_EV=['super-sabado','open','super-meeting','academia','seminario','basicos','master-class','panel-salud','coffee'];
-const MIN_DIAS={academia:7,open:7,coffee:7,seminario:14,basicos:14,'master-class':14,'panel-salud':14,'super-meeting':21};
+const TIPOS_EV=['super-sabado','open','super-meeting','academia','seminario','basicos','panel-salud','coffee','master-wellness','master-financiera','sala-vip','liderazgo-global','jueves-bienestar'];
+const MIN_DIAS={academia:7,open:7,coffee:7,seminario:14,basicos:14,'master-class':14,'panel-salud':14,'master-wellness':14,'master-financiera':14,'sala-vip':7,'liderazgo-global':7,'jueves-bienestar':7,'super-meeting':21};
 const ORGS=['La mesa','Gano Excel'];
 const FORMATOS=['Presencial','Virtual','Híbrido'];
 const MODOS=[['valor','Con valor','Cada persona paga su entrada.'],['gratis','Gratis','Entrada libre; puede pedir registro.'],['cupos','Cupos limitados','Se vende hasta llenar un número fijo de cupos.'],['2x1','Promoción 2x1','Dos personas entran con una sola entrada.']];
@@ -3520,7 +3527,7 @@ function autoNombre(e){return (CATALOGO[e.tipo]?.n||'Evento')+(e.fecha?' · '+ME
 function avisoPlazo(e){const min=MIN_DIAS[e.tipo];if(!min||!e.fecha)return '';const d=diff(e.fecha,today());if(d<0)return `<div class="wwarn v">Esa fecha ya pasó.</div>`;return d<min?`<div class="wwarn">Faltan ${pl(d,'día','días')}. «${esc(CATALOGO[e.tipo]?.n||'Evento')}» necesita al menos ${min} días de preparación. Puedes seguir, pero varias tareas nacen atrasadas.</div>`:`<div class="wok">Buen plazo: ${pl(d,'día','días')} para preparar (mínimo ${min}).</div>`}
 function equiHTML(e){const q=equilibrio(e);return `<div class="weq ${q.k}"><div style="display:flex;justify-content:space-between;gap:12px"><span>Total</span><b>${esc(monE(q.tot,e.moneda))}</b></div>${q.ent!=null?`<div style="display:flex;justify-content:space-between;gap:12px;margin-top:6px"><span>Punto de equilibrio</span><b>${pl(q.ent,'entrada','entradas')}${e.modo==='2x1'?' · '+q.per+' personas':''}</b></div><div class="t2 xs" style="margin-top:4px">Meta: ${num(q.meta)} personas${q.cap?' · Capacidad: '+num(q.cap):''}${e.modo==='2x1'?' · cuenta 2 personas por entrada':''}</div>`:''}<div class="sm" style="margin-top:8px;font-weight:600">${esc(q.msg)}</div></div>`}
 function resumenFicha(e){const ms=S.mesas.find(m=>m.id===e.mesaId);const cap=S.personas.find(p=>p.id===e.capitanEv);const md=MODOS.find(m=>m[0]===e.modo);
- const rows=[['Evento',CATALOGO[e.tipo]?.n],['Nombre',e.nombre],['Organiza',e.organizador],['Formato',e.formato],['Fecha',e.fecha?fdate(e.fecha):''],['Apertura',h12(e.horaApertura)],['Inicio',e.hora],['Zona horaria',e.tz||tzLabel(ms)],['Lugar',e.lugar],['Dirección',jn(e.direccion,e.piso?'piso '+e.piso:'').replace(/&amp;/g,'&')],['Capacidad',e.capacidad?num(+e.capacidad):''],['Meta',e.meta?pl(+e.meta,'persona','personas'):''],['Boletería',md?md[1]+(e.modo!=='gratis'&&e.precio?' · '+monE(e.precio,e.moneda):'')+(e.modo==='cupos'&&e.cupos?' · '+e.cupos+' cupos':''):''],['Orador titular',e.orador?e.orador+(e.visita?' (Visita)':''):''],['Suplente',e.oradorSuplente],['Capitán del evento',cap?.nombre],['Comités',(e.comites||[]).join(', ')]];
+ const rows=[['Evento',CATALOGO[e.tipo]?.n],['Nombre',e.nombre],['Organiza',e.organizador],['Formato',e.formato],['Fecha',e.fecha?fdate(e.fecha):''],['Apertura',h12(e.horaApertura)],['Inicio',e.hora],['Zona horaria',e.tz||tzLabel(ms)],['Lugar',e.lugar],['Dirección',jn(e.direccion,e.piso?'piso '+e.piso:'').replace(/&amp;/g,'&')],['Capacidad',e.capacidad?num(+e.capacidad):''],['Meta',e.meta?pl(+e.meta,'persona','personas'):''],['Boletería',md?md[1]+(e.modo!=='gratis'&&e.precio?' · '+monE(e.precio,e.moneda):'')+(e.modo==='cupos'&&e.cupos?' · '+e.cupos+' cupos':''):''],...(e.tema?[['Tema',e.tema]]:[]),['Orador titular',e.orador?e.orador+(e.visita?' (Visita)':''):''],['Suplente',e.oradorSuplente],['Capitán del evento',cap?.nombre],['Comités',(e.comites||[]).join(', ')]];
  return `<div class="fg">${rows.map(([k,v])=>`<div><div class="t2 xs">${esc(k)}</div><div>${v?esc(v):'<span class="t3">—</span>'}</div></div>`).join('')}</div>`}
 // Fix17: el organizador no viene marcado (como el formato): tocar una opción avanza
 const wzOrg=e=>e.organizadorTocado||S.wz?.ya?e.organizador||'':'';
@@ -3532,7 +3539,7 @@ function wzBody(e,p){const ms=S.mesas.find(m=>m.id===e.mesaId);
  if(p===4){const v=e.formato==='Virtual';return `${wf('lugar',v?'Plataforma o enlace':'Lugar',e.lugar||'','text',v?'placeholder="Zoom, Meet, YouTube…"':'placeholder="Ej: Hotel Dann, salón Rubí"')}${v?'':`${wf('direccion','Dirección',e.direccion||'')}<div class="g2w">${wf('piso','Piso o salón',e.piso||'')}${wf('capacidad','Capacidad (personas)',e.capacidad||'','number')}</div>`}<div class="t3 xs">Pronto podrás elegir el lugar de un directorio de salones.</div>`}
  if(p===5)return `${wf('meta','Meta de asistentes',e.meta||'','number')}<div class="field"><span class="lb" style="display:block;font-size:13px;font-weight:500;margin-bottom:6px">Boletería</span><div class="wopts">${MODOS.map(([k,l,d])=>opt('modo',k,e.modo,l,d)).join('')}</div></div><div id="wPrecio" ${e.modo==='gratis'?'hidden':''}><div class="g2w">${wf('precio','Precio por entrada',e.precio||'','number')}<div class="field"><label for="w_moneda">Moneda</label><select id="w_moneda">${MONEDAS.map(m=>`<option ${(e.moneda||'COP')===m?'selected':''}>${m}</option>`).join('')}</select></div></div></div><div id="wCupos" ${e.modo==='cupos'?'':'hidden'}>${wf('cupos','Número de cupos',e.cupos||'','number')}</div>`;
  if(p===6){const dl=S.oradores.length?`<datalist id="dlOrW">${bancoOrd(e).map(({o,n,sug})=>`<option value="${esc(oraNombre(o))}">${esc([verNivel()?'Nivel '+n.k+(sug&&NIVEL_PREF[e.tipo]?' · sugerido':''):(sug&&NIVEL_PREF[e.tipo]?'Sugerido':''),o.rango,o.ciudad].filter(Boolean).join(' · '))}</option>`).join('')}</datalist>`:'';const sg=bancoOrd(e).filter(x=>x.sug).slice(0,4);const x=S.oradores.length?'list="dlOrW" placeholder="Escribe o elige del banco de líderes"':'placeholder="Nombre del orador"';
-  return `${dl}${sg.length?`<div class="t2 xs">Sugeridos${NIVEL_PREF[e.tipo]?' (nivel '+esc(NIVEL_PREF[e.tipo].join(' o '))+')':''}: ${sg.map(({o,n})=>`<button type="button" class="lnk xs" data-a="wzSug" data-n="${esc(oraNombre(o))}">${esc(o.nombre)}${verNivel()?' ('+esc(n.k)+')':''}</button>`).join(' · ')}</div>`:''}${wf('orador','Orador titular',e.orador||'','text',x)}${wf('oradorSuplente','Orador suplente',e.oradorSuplente||'','text',x)}<label class="wopt"><input type="checkbox" id="w_visita" ${e.visita?'checked':''}><span><b>Viene de otra ciudad (Visita)</b><span class="t2 xs" style="display:block">Atención al orador organiza transporte y hospedaje.</span></span></label>`}
+  return `${dl}${sg.length?`<div class="t2 xs">Sugeridos${NIVEL_PREF[e.tipo]?' (nivel '+esc(NIVEL_PREF[e.tipo].join(' o '))+')':''}: ${sg.map(({o,n})=>`<button type="button" class="lnk xs" data-a="wzSug" data-n="${esc(oraNombre(o))}">${esc(o.nombre)}${verNivel()?' ('+esc(n.k)+')':''}</button>`).join(' · ')}</div>`:''}${CON_TEMA.includes(e.tipo)?wf('tema','Tema (sale en el flyer)',e.tema||'','text','maxlength="90" placeholder="Ej: Un negocio altamente sostenible"'):''}${wf('orador','Orador titular',e.orador||'','text',x)}${wf('oradorSuplente','Orador suplente',e.oradorSuplente||'','text',x)}<label class="wopt"><input type="checkbox" id="w_visita" ${e.visita?'checked':''}><span><b>Viene de otra ciudad (Visita)</b><span class="t2 xs" style="display:block">Atención al orador organiza transporte y hospedaje.</span></span></label>`}
  if(p===7){const g=S.personas.filter(x=>x.mesaId===e.mesaId);const cs=e.comites||comitesDef(e.tipo,e.mesaId);
   return `<div class="field"><label for="w_capitanEv">Capitán del evento</label><select id="w_capitanEv"><option value="">Elige…</option>${g.filter(x=>LIDER.includes(x.rol)||x.rol==='Coordinador de comité').concat(g.filter(x=>!(LIDER.includes(x.rol)||x.rol==='Coordinador de comité'))).map(x=>`<option value="${esc(x.id)}" ${e.capitanEv===x.id?'selected':''}>${esc(x.nombre)} · ${esc(x.rol)}</option>`).join('')}</select></div>
   <div class="field"><span class="lb" style="display:block;font-size:13px;font-weight:500;margin-bottom:6px">Comités que participan</span><div class="cklist">${comitesM(e.mesaId).map(c=>`<label class="ckrow"><input type="checkbox" name="wcom" value="${esc(c)}" ${cs.includes(c)?'checked':''}><span>${esc(c)}</span></label>`).join('')}</div><div class="hp">${e.tipo==='super-sabado'?'En Súper Sábado Finanzas no participa: la boletería es de la compañía.':'Si la mesa es pequeña, desmarca los comités que no tienes.'}</div></div>`}
@@ -3542,13 +3549,13 @@ function wzBody(e,p){const ms=S.mesas.find(m=>m.id===e.mesaId);
 }
 function wzLeer(){const W=S.wz;if(!W)return;const e=W.e;const f=$('#dlgForm');const v=k=>{const el=$('#w_'+k);return el?el.value.trim():undefined};const r=n=>f.querySelector(`input[name=${n}]:checked`)?.value;
  const p=W.p;
- if(p===0){const prev=autoNombre(e);const t=r('tipo');if(t&&t!==e.tipo){e.tipo=t;e.organizador=e.organizadorTocado?e.organizador:orgDef(t);if(!e.comitesTocados)e.comites=comitesDef(t,e.mesaId)}const n=v('nombre');if(!n||n===prev){e.nombreAuto=true;e.nombre=autoNombre(e)}else{e.nombreAuto=false;e.nombre=n}}
+ if(p===0){const prev=autoNombre(e);const t=r('tipo');if(t&&t!==e.tipo){e.tipo=t;e.organizador=e.organizadorTocado?e.organizador:orgDef(t);if(!e.comitesTocados)e.comites=comitesDef(t,e.mesaId);if(VIRT[t]){e.formato='Virtual';e.lugar=VIRT[t];e.lugarId='';e.direccion=e.piso='';e.capacidad=0;e.modo=e.modo||'gratis'}else if(Object.values(VIRT).includes(e.lugar)){e.lugar='';e.formato=''}}const n=v('nombre');if(!n||n===prev){e.nombreAuto=true;e.nombre=autoNombre(e)}else{e.nombreAuto=false;e.nombre=n}}
  if(p===1){const o=r('organizador');if(o){e.organizador=o;e.organizadorTocado=true}else if(!e.organizadorTocado&&!W.ya)e.organizador=''}
  if(p===2){const o=r('formato');if(o)e.formato=o}
  if(p===3){e.fecha=v('fecha')||'';e.horaApertura=v('horaApertura')||'';e.horaInicio=v('horaInicio')||'';e.hora=h12(e.horaInicio);if(e.nombreAuto!==false)e.nombre=autoNombre(e)}
  if(p===4){e.lugar=v('lugar')||'';e.lugarId=e.lugarId||'';if(e.formato!=='Virtual'){e.direccion=v('direccion')||'';e.piso=v('piso')||'';e.capacidad=+v('capacidad')||0}}
  if(p===5){e.meta=+v('meta')||0;e.modo=r('modo')||e.modo||'';e.precio=e.modo==='gratis'?0:(+v('precio')||0);e.moneda=v('moneda')||e.moneda||'COP';e.cupos=e.modo==='cupos'?(+v('cupos')||0):0}
- if(p===6){e.orador=v('orador')||'';e.oradorSuplente=v('oradorSuplente')||'';e.visita=!!$('#w_visita')?.checked;const o1=oraPorNombre(e.orador),o2=oraPorNombre(e.oradorSuplente);e.oradorId=o1?.id||'';e.oradorSuplenteId=o2?.id||''}
+ if(p===6){if(v('tema')!==undefined)e.tema=v('tema');e.orador=v('orador')||'';e.oradorSuplente=v('oradorSuplente')||'';e.visita=!!$('#w_visita')?.checked;const o1=oraPorNombre(e.orador),o2=oraPorNombre(e.oradorSuplente);e.oradorId=o1?.id||'';e.oradorSuplenteId=o2?.id||''}
  if(p===7){e.capitanEv=v('capitanEv')||'';const cs=[...f.querySelectorAll('input[name=wcom]:checked')].map(x=>x.value);if(cs.join()!==(e.comites||[]).join())e.comitesTocados=true;e.comites=cs}
  if(p===8){const items={};PRES_ITEMS.forEach(([k])=>{items[k]=+($('#wp_'+k)?.value||0)||0});e.presupuesto={items,total:PRES_ITEMS.reduce((a,[k])=>a+items[k],0),nota:v('presNota')||'',listo:true}}
 }
@@ -3714,7 +3721,14 @@ function syncOrador(tk,s2,por){if(!tk||tk.titulo!=='Oradores confirmados')return
 // Producción: el render puede pasar a Satori y los videos finales a Remotion. Aquí no se usan fotos de stock: fondos con degradados y formas.
 const FLY_SIZES={feed:[1080,1350,'Feed','1080 × 1350'],historia:[1080,1920,'Historia','1080 × 1920'],pantalla:[1920,1080,'Pantalla','1920 × 1080']};
 const FLY_FAM={'super-meeting':'meeting','super-sabado':'meeting',seminario:'seminario'};// el resto usa la familia academia
-const FLY_TIT={'super-meeting':['SUPER','MEETING','EVENTO EMPRESARIAL'],'super-sabado':['SÚPER','SÁBADO','EVENTO EMPRESARIAL'],academia:['ACADEMIA DE','LIDERAZGO'],basicos:['ESCUELA DE','BÁSICOS'],'master-class':['MASTER','CLASS'],'panel-salud':['CHARLA DE','BIENESTAR'],open:['GANO EXCEL','OPEN'],coffee:['COFFEE','GRUPAL'],seminario:['SEMINARIO DE','INDUCCIÓN','Y BIENVENIDA']};
+const FLY_TIT={'super-meeting':['SUPER','MEETING','EVENTO EMPRESARIAL'],'super-sabado':['SÚPER','SÁBADO','EVENTO EMPRESARIAL'],academia:['ACADEMIA DE','LIDERAZGO'],basicos:['ESCUELA DE','BÁSICOS'],'master-class':['MASTER','CLASS'],'master-wellness':['MASTER','CLASS'],'master-financiera':['MASTER','CLASS'],'sala-vip':['SALA','VIP'],'liderazgo-global':['ACADEMIA DE LIDERAZGO','GLOBAL'],'jueves-bienestar':['JUEVES DE BIENESTAR','GLOBAL'],'panel-salud':['EXPERIENCIA','WELLNESS'],open:['GANO EXCEL','OPEN'],coffee:['COFFEE','GRUPAL'],seminario:['SEMINARIO DE','INDUCCIÓN','Y BIENVENIDA']};
+// Estos flyers no los hacemos nosotros (Hernán, 31 dic): no se arman, no se piden ni frenan la venta. Si alguien sube el que mandaron, ese sale.
+const FLY_NO=['super-sabado','open'];
+const flyHace=e=>!!e&&!FLY_NO.includes(e.tipo);
+// Color o formato propio dentro de la familia, para que no se confundan
+const FLY_EST={basicos:'basicos',coffee:'coffee','panel-salud':'wellness','master-class':'master','master-wellness':'master-wellness','master-financiera':'master-financiera','sala-vip':'sala-vip','liderazgo-global':'liderazgo-global','jueves-bienestar':'jueves-bienestar'};
+const FLY_VER={'master-wellness':'WELLNESS','master-financiera':'FINANCIERA'};
+const FLY_TEMA={wellness:'CUERPO  |  MENTE  |  COMUNIDAD  |  NEGOCIOS'};
 const FLY_TAG='conexión • inspiración • liderazgo';
 const FLY_TASK='Flyer del evento listo';
 const FLY_MES=['ENE','FEB','MAR','ABR','MAY','JUN','JUL','AGO','SEP','OCT','NOV','DIC'];
@@ -3723,7 +3737,16 @@ const FLY_SANS='Montserrat, Inter, Arial, sans-serif',FLY_INT='Inter, Arial, san
 const FLY_ST={
  meeting:{light:true,acc:'#D7141A',acc2:'#8E0A0F',ink:'#1E1E22',sub:'#55555E',lbl:'#D7141A',bar:'rgba(255,255,255,.9)',shape1:'arch'},
  academia:{acc:'#2EE6C5',acc2:'#0A8FB0',ink:'#FFFFFF',sub:'rgba(214,234,247,.85)',lbl:'#2EE6C5',bar:'rgba(3,16,34,.80)',shape1:'circle'},
- seminario:{acc:'#7CC4FF',acc2:'#1F6FE0',ink:'#FFFFFF',sub:'rgba(214,228,250,.86)',lbl:'#8CCBFF',bar:'rgba(3,12,36,.80)',shape1:'cut'}
+ seminario:{acc:'#7CC4FF',acc2:'#1F6FE0',ink:'#FFFFFF',sub:'rgba(214,228,250,.86)',lbl:'#8CCBFF',bar:'rgba(3,12,36,.80)',shape1:'cut'},
+ basicos:{acc:'#D9A6FF',acc2:'#7A2FC4',ink:'#FFFFFF',sub:'rgba(236,222,250,.86)',lbl:'#D9A6FF',bar:'rgba(26,4,48,.80)',shape1:'circle',tg:['#F0D4FF','#A855F7']},
+ coffee:{acc:'#E3BF94',acc2:'#8A5A33',ink:'#FFFFFF',sub:'rgba(245,232,216,.86)',lbl:'#E3BF94',bar:'rgba(26,16,8,.80)',shape1:'circle',tg:['#FFF1DE','#D9A86C']},
+ 'master-wellness':{acc:'#FF8A5C',acc2:'#B5492A',ink:'#FFFFFF',sub:'rgba(250,228,220,.86)',lbl:'#FF8A5C',bar:'rgba(24,13,14,.80)',shape1:'circle',tg:['#FFFFFF','#FF8A5C']},
+ 'master-financiera':{acc:'#C4F042',acc2:'#5E7F1C',ink:'#FFFFFF',sub:'rgba(236,246,220,.86)',lbl:'#C4F042',bar:'rgba(11,15,14,.80)',shape1:'circle',tg:['#FFFFFF','#C4F042']},
+ master:{acc:'#ECECF0',acc2:'#6A6C7A',ink:'#FFFFFF',sub:'rgba(230,230,238,.86)',lbl:'#ECECF0',bar:'rgba(13,14,18,.80)',shape1:'circle',tg:['#FFFFFF','#C9CAD4']},
+ 'sala-vip':{acc:'#E8B859',acc2:'#8A6420',ink:'#FFFFFF',sub:'rgba(240,228,204,.86)',lbl:'#E8B859',bar:'rgba(2,8,24,.80)',shape1:'circle',tg:['#F6DDA0','#D9A441']},
+ 'liderazgo-global':{acc:'#7FE0EA',acc2:'#167A8B',ink:'#FFFFFF',sub:'rgba(220,240,244,.86)',lbl:'#7FE0EA',bar:'rgba(6,32,44,.80)',shape1:'circle',tg:['#FFFFFF','#8FE3EC']},
+ 'jueves-bienestar':{acc:'#E4C98B',acc2:'#3D5636',ink:'#FFFFFF',sub:'rgba(236,240,226,.86)',lbl:'#E4C98B',bar:'rgba(20,34,18,.80)',shape1:'circle',tg:['#FFFFFF','#E4C98B']},
+ wellness:{acc:'#C5DDAE',acc2:'#5E7A4C',ink:'#FFFFFF',sub:'rgba(232,242,222,.86)',lbl:'#C5DDAE',bar:'rgba(12,22,8,.80)',shape1:'circle',tg:['#F3FBE9','#A9CC88']}
 };
 const FLY_KEYS=[['orador','Orador'],['lugar','Lugar'],['hora','Hora'],['fecha','Fecha']];
 
@@ -3754,7 +3777,7 @@ function flyBol(e){let modo=e.modo,p=+e.precio||0;const cur=lgMonEv(e);
  return{modo,l:'BOLETERÍA',v:val||'Por confirmar',s:''}}
 function flyData(e){const ms=S.mesas.find(m=>m.id===e.mesaId)||{};const [Y,M,D]=String(e.fecha||'').split('-').map(Number);const dt=Y&&M&&D?new Date(Y,M-1,D):null;
  const fam=FLY_FAM[e.tipo]||'academia';const tit=FLY_TIT[e.tipo]||['EVENTO',String(CATALOGO[e.tipo]?.n||e.nombre||'Leadership').toUpperCase()];
- return{e,fam,tit,ciudad:ms.ciudad||'',pais:ms.pais||'',dia:dt?String(D):'',mes:dt?FLY_MES[M-1]:'',sem:dt?FLY_DIA[dt.getDay()]:'',
+ return{e,fam,est:FLY_EST[e.tipo]||fam,tit,ciudad:ms.ciudad||'',pais:ms.pais||'',dia:dt?String(D):'',mes:dt?FLY_MES[M-1]:'',sem:dt?FLY_DIA[dt.getDay()]:'',
   ap:flyHora(e.horaApertura),ini:flyHora(e.horaInicio,e.hora),virtual:e.formato==='Virtual',lugar:e.lugar||'',dir:[e.direccion,e.piso?'Piso '+e.piso:''].filter(Boolean).join(' · '),
   bol:flyBol(e),spk:flySpeakers(e),link:pagURL(e)}}
 // Lo que se compara para "cambió después de aprobar" (no depende de S: sirve también en demoFlyers)
@@ -3767,9 +3790,9 @@ function flyPend(e){if(!e)return false;if(e.flyerRehacer)return true;const a=e.f
 const flyEdH=e=>e?.flyerEd?waHash(JSON.stringify(Object.assign({},e.flyerEd,{cuando:0,por:0}))):'';
 function flyCambios(e){const a=e?.flyerPub;if(!a)return[];const n=flyDatos(e);return FLY_KEYS.filter(([k])=>(a[k]||'')!==(n[k]||'')).map(([k,l])=>({k,l,antes:a[k]||'',ahora:n[k]||''}))}
 // Reemplaza flyerOK de Sprint 1 (compuerta de Venta): tarea aprobada y sin cambio de orador pendiente
-const flyerOK=e=>!comitesEv(e).includes('Comunicaciones')||(tareaHecha(e,FLY_TASK)&&!flyPend(e));
-function flyAprobado(e){const t=flyTask(e);return (t?t.estado==='hecho':!!e.flyerAprob)&&!flyPend(e)}
-function flyEstado(e){if(flyPend(e))return['v',e.flyerRehacer?'Rehacer: cambió el orador':'Cambió: aprobar otra vez'];const t=flyTask(e);if(flyAprobado(e))return['h','Aprobado'];if(t&&t.estado==='revision')return['r','Por aprobar'];return['p','Sin aprobar']}
+const flyerOK=e=>!flyHace(e)||!comitesEv(e).includes('Comunicaciones')||(tareaHecha(e,FLY_TASK)&&!flyPend(e));
+function flyAprobado(e){if(!flyHace(e))return !!e?.flyer;const t=flyTask(e);return (t?t.estado==='hecho':!!e.flyerAprob)&&!flyPend(e)}
+function flyEstado(e){if(!flyHace(e))return e.flyer?['h','Subido']:['p','No lo hacemos nosotros'];if(flyPend(e))return['v',e.flyerRehacer?'Rehacer: cambió el orador':'Cambió: aprobar otra vez'];const t=flyTask(e);if(flyAprobado(e))return['h','Aprobado'];if(t&&t.estado==='revision')return['r','Por aprobar'];return['p','Sin aprobar']}
 function flyVenueCity(e){const v=(S.lugares||[]).find(l=>l.id&&l.id===e.lugarId);if(v&&v.ciudad)return v.ciudad;if(e.lugarCiudad)return e.lugarCiudad;
  const txt=' '+flyNorm((e.lugar||'')+' '+(e.direccion||'')).replace(/[^a-z0-9]+/g,' ')+' ';const own=flyNorm(S.mesas.find(m=>m.id===e.mesaId)?.ciudad);if(own&&txt.includes(' '+own+' '))return '';
  return [...new Set(S.mesas.map(m=>m.ciudad).filter(Boolean))].find(c=>{const n=flyNorm(c);return n&&n!==own&&txt.includes(' '+n.replace(/[^a-z0-9]+/g,' ')+' ')})||''}
@@ -3867,7 +3890,8 @@ function flyBgSeminario(x,W,H){const P=H>W;let g=x.createRadialGradient(W*.5,H*.
  x.lineWidth=P?5:4;for(let i=0;i<3;i++){g=x.createLinearGradient(0,0,W,0);g.addColorStop(0,'rgba(255,255,255,0)');g.addColorStop(.5,`rgba(220,236,255,${.5-i*.14})`);g.addColorStop(1,'rgba(255,255,255,0)');x.strokeStyle=g;x.beginPath();x.moveTo(-W*.1,H*(.86+i*.015));x.quadraticCurveTo(W*.5,H*(.74+i*.02),W*1.1,H*(.84+i*.015));x.stroke()}
  g=x.createLinearGradient(0,H*.8,0,H);g.addColorStop(0,'rgba(3,10,30,0)');g.addColorStop(1,'rgba(3,10,30,.8)');x.fillStyle=g;x.fillRect(0,H*.8,W,H*.2)}
 const FLY_BG=new Map();
-function flyBg(fam,W,H){const k=fam+W+'x'+H;if(FLY_BG.has(k))return FLY_BG.get(k);const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');({meeting:flyBgMeeting,academia:flyBgAcademia,seminario:flyBgSeminario})[fam](x,W,H);FLY_BG.set(k,c);return c}
+const FLY_TINTE={basicos:'#7A2FC4',coffee:'#8A5A33',wellness:'#5E7A4C','master-wellness':'#8A3A26','master-financiera':'#33491C',master:'#3A3C48','sala-vip':'#10214A','liderazgo-global':'#167A8B','jueves-bienestar':'#3D5636'};
+function flyBg(fam,W,H,tinte){const k=fam+(tinte||'')+W+'x'+H;if(FLY_BG.has(k))return FLY_BG.get(k);const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');({meeting:flyBgMeeting,academia:flyBgAcademia,seminario:flyBgSeminario})[fam](x,W,H);if(tinte){x.globalCompositeOperation='color';x.fillStyle=tinte;x.fillRect(0,0,W,H);x.globalCompositeOperation='source-over'}FLY_BG.set(k,c);return c}
 
 // ---------- piezas del flyer (cada una agrega "ops" con su tiempo de entrada para el video) ----------
 function fLogo(R,X,Y,s,onDark){const {A,st}=R;R.op(.15,x=>{if(A.logo&&onDark){x.save();x.globalCompositeOperation='screen';const k=Math.min(s/A.logo.width,s/A.logo.height);x.drawImage(A.logo,X+(s-A.logo.width*k)/2,Y+(s-A.logo.height*k)/2,A.logo.width*k,A.logo.height*k);x.restore()}
@@ -3892,7 +3916,7 @@ function fTitle(R,X,Y,w,k,al){const {d,C,st}=R;const fam=d.fam,t=d.tit;
  // academia y demás
  const s1=Math.round(116*k),s2=Math.round(222*k);const one=!t[1];const m2=flyT(R.x,one?t[0]:t[1],0,0,{sz:s2,w:C.cw,f:C.c,sx:C.sx,maxW:w,dry:1});const y1=one?Y:Y+s1*(C.cap+flyAcc(t[0])),y2=y1+(one?0:16*k)+m2.sz*(C.cap+flyAcc(one?t[0]:t[1]));
  if(!one)R.op(.6,x=>flyT(x,t[0],X,y1,{sz:s1,w:C.cw,f:C.c,sx:C.sx,maxW:w,c:'#fff',al,shadow:'rgba(0,0,0,.3)'}));
- R.op(.9,x=>flyT(x,one?t[0]:t[1],X,y2,{sz:s2,w:C.cw,f:C.c,sx:C.sx,maxW:w,c:grad('#6FF5DA','#13A9C6'),al,shadow:'rgba(0,0,0,.3)'}),{z:[al==='center'?X:X+m2.w/2,y2-m2.sz*C.cap/2]});
+ R.op(.9,x=>flyT(x,one?t[0]:t[1],X,y2,{sz:s2,w:C.cw,f:C.c,sx:C.sx,maxW:w,c:grad(...(st.tg||['#6FF5DA','#13A9C6'])),al,shadow:'rgba(0,0,0,.3)'}),{z:[al==='center'?X:X+m2.w/2,y2-m2.sz*C.cap/2]});
  let y3=y2;if(d.dia){const sz=Math.round(50*k);y3=y2+34*k+sz*.73;R.op(1.25,x=>{const parts=[[d.sem+'   ',500,'#fff'],[d.dia+' ',700,'#fff'],[d.mes,800,st.acc]];x.font=`600 ${sz}px ${FLY_SANS}`;let tw=0;const ws=parts.map(([s,wg])=>{x.font=`${wg} ${sz}px ${FLY_SANS}`;flyLS(x,sz*.06);const m=x.measureText(s).width;tw+=m;return m});flyLS(x,0);const f=Math.min(1,w/tw);let px=al==='center'?X-tw*f/2:X;parts.forEach(([s,wg,c],i)=>{flyT(x,s,px,y3,{sz:sz*f,w:wg,ls:.06,c});px+=ws[i]*f})})}
  return y3+12*k}
 // Speakers: 1, 2 o 4 (3 usa la grilla de 4). Calcula la grilla que deja la foto más grande sin pisar el texto.
@@ -3948,7 +3972,7 @@ function lSeminario(R,sz){const {W,H,d,st}=R;const m=64;const items=[['ticket',d
  if(sz==='pantalla'){fDate(R,m,m,'#fff');fCity(R,(m+220+860)/2,m+48,600,'#fff');fLogo(R,1000-124,m-18,124,true);const ty=fTitle(R,m+20,290,900,.95,'left');fTag(R,m+20,ty+70,'left',st.sub,880);const bh=150,by=H-m-bh;fBar(R,{x:m,y:by,w:W-2*m,h:bh},items);fSpk(R,{x:1060,y:m,w:W-m-1060,h:by-30-m});return}
  const tall=sz==='historia';fDate(R,m,m,'#fff');fCity(R,W/2,m+48,W-2*m-2*230,'#fff');fLogo(R,W-m-124,m-18,124,true);const ty=fTitle(R,W/2,tall?330:268,W-2*m,tall?1.1:.9,'center');
  const bh=tall?190:160,tgY=H-m+(tall?-8:4),by=tgY-40-bh;fTag(R,W/2,tgY,'center',st.sub,W-2*m);fBar(R,{x:m*.45,y:by,w:W-m*.9,h:bh},items);fSpk(R,{x:m,y:ty+(tall?50:20),w:W-2*m,h:by-(tall?40:16)-(ty+(tall?50:24))})}
-function flyBuild(x,d,sz,A,C){const [W,H]=FLY_SIZES[sz];const ops=[];const R={x,d,A,C,st:FLY_ST[d.fam],W,H,op:(at,fn,fx)=>ops.push({at,fn,fx})};({meeting:lMeeting,academia:lAcademia,seminario:lSeminario})[d.fam](R,sz);return{W,H,bg:flyBg(d.fam,W,H),ops}}
+function flyBuild(x,d,sz,A,C){const [W,H]=FLY_SIZES[sz];const ops=[];const R={x,d,A,C,st:FLY_ST[d.est]||FLY_ST[d.fam],W,H,op:(at,fn,fx)=>ops.push({at,fn,fx})};({meeting:lMeeting,academia:lAcademia,seminario:lSeminario})[d.fam](R,sz);return{W,H,bg:flyBg(d.fam,W,H,FLY_TINTE[d.est]),ops}}
 // t = segundos desde el inicio. Estático: t grande y sin animación.
 function flyPaint(x,F,t,anim){const {W,H}=F;x.save();x.fillStyle='#000';x.fillRect(0,0,W,H);
  if(anim){const z=1+.06*Math.min(t,10)/10;x.save();x.globalAlpha=Math.min(1,t/.5);x.translate(W/2,H/2);x.scale(z,z);x.translate(-W/2,-H/2);x.drawImage(F.bg,0,0,W,H);x.restore()}else x.drawImage(F.bg,0,0,W,H);
@@ -3964,6 +3988,94 @@ const FLY_PIN=[[/corona|crown/,'corona'],[/royal/,'royal'],[/premier/,'premier']
 const flyPin=r=>{const n=flyNorm(r);const p=n&&FLY_PIN.find(([re])=>re.test(n));return p?FLY_DIR+'pin-'+p[1]+'.png':''};
 const flyEsp=s=>String(s||'').toUpperCase().split(/\s+/).map(w=>[...w].join(' ')).join('   ');
 const FLY_MESL=['ENERO','FEBRERO','MARZO','ABRIL','MAYO','JUNIO','JULIO','AGOSTO','SEPTIEMBRE','OCTUBRE','NOVIEMBRE','DICIEMBRE'];
+// ---------- horarios por país (eventos virtuales) ----------
+// Salen de la hora del evento en su país y de las zonas horarias de ese día: el horario de verano corre solo.
+const FLY_ZONA={co:'America/Bogota',us:'America/New_York',mx:'America/Mexico_City',gt:'America/Guatemala',sv:'America/El_Salvador',hn:'America/Tegucigalpa',ni:'America/Managua',cr:'America/Costa_Rica',ec:'America/Guayaquil',pe:'America/Lima',pa:'America/Panama',ca:'America/Toronto',cl:'America/Santiago',pr:'America/Puerto_Rico',do:'America/Santo_Domingo',br:'America/Sao_Paulo'};
+const FLY_PAIS={colombia:'co','estados unidos':'us',mexico:'mx',guatemala:'gt','el salvador':'sv',honduras:'hn',nicaragua:'ni','costa rica':'cr',ecuador:'ec',peru:'pe',panama:'pa',canada:'ca',chile:'cl','puerto rico':'pr','republica dominicana':'do',brasil:'br'};
+const flyCasa=d=>FLY_PAIS[flyNorm(d.pais)]||'co';
+function flyEnZona(ms,z){const p={};for(const x of new Intl.DateTimeFormat('en-US',{timeZone:z,hourCycle:'h23',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}).formatToParts(new Date(ms)))p[x.type]=+x.value;return Date.UTC(p.year,p.month-1,p.day,p.hour,p.minute)}
+// lista: [[bandera, zona, ciudad]] → [{ t:'8:00 PM', v:[…] }] de la hora más temprana a la más tarde
+function flyHusos(e,d,lista){if(!/^\d{4}-\d\d-\d\d$/.test(e.fecha||'')||!/^\d\d:\d\d$/.test(e.horaInicio||''))return[];
+ const z=FLY_ZONA[flyCasa(d)],loc=Date.parse(e.fecha+'T'+e.horaInicio+':00Z');let u=loc;for(let i=0;i<2;i++)u+=loc-flyEnZona(u,z);
+ const g=new Map();for(const x of lista){const t=flyEnZona(u,x[1]);if(!g.has(t))g.set(t,[]);g.get(t).push(x)}
+ return[...g].sort((a,b)=>a[0]-b[0]).map(([t,v])=>({t:flyHora(new Date(t).toISOString().slice(11,16)).t,v}))}
+const flyZ=cs=>cs.split(' ').map(c=>[c,FLY_ZONA[c]]);
+// Reparte de 2 a 4 personas dentro de una zona del flyer: [centro x, arriba, ancho, alto]
+const flyRejilla=(n,x,y,w,h)=>{const c=n<3?n:2,f=n<3?1:2;return Array.from({length:n},(_,i)=>{const r=i/c|0,m=r===f-1?n-c*(f-1):c;return[x+(w-w/c*m)/2+w/c*(i%c+.5),y+h/f*r,w/c,h/f]})};
+// ---------- diseños propios: Coffee Grupal, Sala VIP, Liderazgo Global y Jueves de Bienestar siguen los flyers que mandó Hernán (31 dic);
+// la Masterclass es propuesta nuestra: un solo diseño con un color para cada versión ----------
+const FLY_PROPIO={
+ coffee({d,sp,n,ops,T,Col,Img,lug,ini,ap,bol,precio,lbl}){const B='#FFFFFF',O='#C2914D',O2='#F4C87A',G='#4A433B';
+  T('ciudad',d.ciudad,540,140,'antonio-700',44,O,{esp:1,al:'c',w:250});for(const x of [290,690])ops.push({id:'lineas',k:'caja',x,y:122,w:100,h:2,r:1,c:'rgba(194,145,77,1)'});
+  T('tit0',d.tit[0],540,367,'antonio-700',flyTilde(d.tit[0])?200:236,O,{al:'c',w:500});T('tit1',d.tit[1],540,430,'montserrat-300',62,'#231F1B',{esp:1,al:'c',w:420});
+  T('tema','INSPIRACIÓN    |    ESTRATEGIA    |    OPORTUNIDAD',540,480,'montserrat-500',18,G,{al:'c',w:540});T('lema','PARA UN FUTURO EXTRAORDINARIO',540,514,'montserrat-500',17,G,{al:'c',w:460});
+  const L=n===1?[[540,548,700,540]]:n===2?[[300,560,470,530],[780,560,470,530]]:flyRejilla(n,30,548,1020,540).map((q,i)=>[30+1020/n*(i+.5),590,1020/n,500]);
+  sp.forEach((s,i)=>{const [cx,y,w]=L[i];ops.push({id:'foto:'+s.id,k:'foto',i,src:s.foto,ini:s.ini,cx,base:1096,w:w*1.12,h:1096-y,cara:[0,168,150,118,96][n],top:y,min:1040,aro:O})});
+  Img('fijo',FLY_DIR+'coffee-frente.png',0,0,1080,1350);T('dia',d.dia,136,149,'antonio-700',116,O2,{al:'c',w:150});T('mes',d.mes,136,218,'antonio-700',62,O2,{al:'c',w:150});
+  sp.forEach((s,i)=>{const [cx,,w]=L[i],pin=flyPin(s.rango),P=pin?(n<3?104:64):0,sz=[0,42,32,23,19][n],an=Math.min(w-P-20,n===1?620:380),tw=Math.min(an,s.nombre.length*sz*.63),x=cx-(P+12+tw)/2;Img('nom:'+s.id,pin,x,1082-P,P,P);
+   Col('nom:'+s.id,x+P+12,n<3?1036:1030,an,'l',[{s:s.nombre.toUpperCase(),f:'montserrat-700',sz,c:O2,n:n<3?1:2,gap:7},{s:s.rango||lbl(s),f:'montserrat-500',sz:n<3?25:17,c:B}])});
+  [['apertura',185,'APERTURA',ap||'Por confirmar'],['inicio',413,'INICIO',ini],['boleta',613,bol.l,precio]].forEach(([id,x,l,v])=>Col(id,x,1222,180,'c',[{s:l,f:'montserrat-500',sz:19,c:B,gap:6},{s:v,f:'montserrat-700',sz:26,c:B}]));
+  Col('lugar',868,1216,300,'c',[{s:lug.toUpperCase(),f:'montserrat-700',sz:21,c:B,n:2,gap:5},{s:d.dir,f:'montserrat-500',sz:18,c:B,n:2}]);T('pie','EVENTO EMPRESARIAL',540,1328,'montserrat-500',22,'#CFC9C1',{esp:1,al:'c',w:400})},
+ 'sala-vip'({d,sp,n,ops,T,Col,Img,ini,lbl,mesL}){const O='#E8B859',B='#FFFFFF';
+  const L=n===1?[[840,235,560,990]]:flyRejilla(n,600,n===2?330:200,n===2?500:480,n===2?760:860);
+  sp.forEach((s,i)=>{const [cx,y,w,h]=L[i];ops.push({id:'foto:'+s.id,k:'foto',i,src:s.foto,ini:s.ini,cx,base:y+h,w:w*1.1,h,cara:[0,150,112,112,112][n],top:y,min:y+h-70,aro:O,fade:1})});
+  Img('fijo',FLY_DIR+'sala-vip-frente.png',0,0,1080,1350);
+  T('marca','ACADEMIA',246,153,'montserrat-800',37,B,{w:240});T('marca2','—  G L O B A L  —',246,184,'montserrat-700',20,B,{w:240});
+  T('tit0',d.tit[0],314,437,'cinzel-700',152,O,{al:'c',w:430});T('tit1',d.tit[1],312,648,'cinzel-700',206,O,{al:'c',w:400});T('lema','MENTORÍA',308,782,'signika-400',88,B,{al:'c',w:460});
+  if(sp.length)T('con','CON',308,836,'signika-400',22,B,{al:'c',w:200});
+  if(n===1)sp.forEach(s=>Col('nom:'+s.id,308,880,490,'c',[{s:s.nombre.toUpperCase(),f:'montserrat-700',sz:36,c:B,gap:6},{s:s.rango||lbl(s),f:'signika-400',sz:32,c:O}]));
+  else sp.forEach((s,i)=>{const dos=n>2,x=dos?(i===2&&n===3?308:i%2?430:186):308,y=dos?870+(i/2|0)*44:874+i*48;Col('nom:'+s.id,x,y,dos?236:490,'c',dos?[{s:s.nombre.toUpperCase(),f:'montserrat-700',sz:19,c:B,gap:0},{s:s.rango,f:'signika-400',sz:16,c:O}]:[{s:s.nombre.toUpperCase()+(s.rango?' · '+s.rango:''),f:'montserrat-700',sz:25,c:B}])});
+  T('zoom','ZOOM',114,1034,'signika-700',34,B,{w:120});T('acceso','ACCESO EXCLUSIVO',322,1034,'signika-700',32,B,{w:290});
+  T('rangos','OROS • PLATINOS • DIAMANTES',324,1107,'signika-400',38,O,{al:'c',w:580});T('regla','TU RANGO TE DA ACCESO.',370,1199,'signika-700',38,O,{al:'c',w:430});
+  const cu=[d.sem&&d.sem+' '+d.dia+' DE '+mesL,ini!=='Por confirmar'?ini:''].filter(Boolean).join('  ·  ');T('fecha',cu,33,1300,'montserrat-700',26,B,{w:470})},
+ 'liderazgo-global'({e,d,sp,n,ops,T,Col,Img,lbl,mesL}){const N='#0F1B3D',V='#167A8B',B='#FFFFFF',O='#B07F22';
+  const caja=(id,x,y,w,h,r,c)=>ops.push({id,k:'caja',x,y,w,h,r,c});
+  const L=n===1?[[800,190,560,650]]:n===2?[[655,330,290,510],[925,330,290,510]]:flyRejilla(n,510,200,560,640);
+  sp.forEach((s,i)=>{const [cx,y,w,h]=L[i];ops.push({id:'foto:'+s.id,k:'foto',i,src:s.foto,ini:s.ini,cx,base:y+h,w:w*(n===1?1.1:1.15),h,cara:[0,150,112,92,92][n],top:y,min:n>2?y+h-24:832,aro:V,fade:n>2&&i<2?1:0})});
+  Img('fijo',FLY_DIR+'liderazgo-global-frente.png',0,0,1080,1350);
+  T('tit0','ACADEMIA',286,238,'bebas-400',152,N,{al:'c',w:474});T('tit1','DE',282,274,'montserrat-500',31,V,{al:'c',w:80});T('tit2','LIDERAZGO',286,396,'bebas-400',152,V,{al:'c',w:474});T('tit3','GLOBAL',286,500,'bebas-400',124,N,{al:'c',w:474});
+  if(e.tema){T('temaT','TEMA:',286,542,'montserrat-500',22,V,{esp:1,al:'c',w:300});Col('tema',286,576,474,'c',[{s:String(e.tema).toUpperCase(),f:'montserrat-700',sz:26,c:N,n:2}])}
+  if(d.dia){T('sem',d.sem,156,670,'montserrat-700',27,V,{w:300});T('dia',d.dia,154,732,'montserrat-800',76,N);const x=154+d.dia.length*46+14;T('de','DE',x,700,'montserrat-700',26,N);T('mes',mesL,x,731,'montserrat-700',26,N,{w:470-x})}
+  // horarios: una píldora por hora; Estados Unidos aparte, con sus ciudades
+  const P=flyHusos(e,d,flyZ('co mx gt sv hn ni cr ec pe pa ca cl pr do br')),U=flyHusos(e,d,[['us','America/Los_Angeles','Los Ángeles / Las Vegas'],['us','America/Denver','Denver'],['us','America/Chicago','Dallas / Chicago'],['us','America/New_York','Miami / New York']]);
+  if(P.length){const hU=30+U.length*25,gap=11,h=Math.min(74,(1240-762-hU-gap*P.length)/P.length),corte=P.length-1;let y=762;const borde=(id,h,c)=>{caja(id,45,y,424,h,Math.min(34,h/2),c);caja(id,47,y+2,420,h-4,Math.min(32,h/2-2),'rgba(246,248,250,1)')};
+   P.forEach((g,i)=>{if(i===corte&&U.length){borde('husoUS',hU,'rgba(22,122,139,1)');Img('husoUS',FLY_DIR+'bandera-us.png',64,y+hU/2-20,52,40);U.forEach((u,j)=>ops.push({id:'husoUS',k:'t',x:136,y:y+36+j*25,w:304,sz:19,runs:[{s:u.t+'  ',f:'montserrat-500',c:V},{s:u.v[0][2],f:'montserrat-700',c:V}]}));y+=hU+gap}
+    const id='huso'+i,k=Math.min(1,h/74),fw=36,m=g.v.length,x0=257-(m*(fw+9)-9)/2;borde(id,h,i%2?'rgba(208,170,92,1)':'rgba(22,122,139,1)');T(id,g.t,257,y+29*k,'montserrat-700',23*k,V,{al:'c'});g.v.forEach((c,j)=>Img(id,FLY_DIR+'bandera-'+c[0]+'.png',x0+j*(fw+9),y+38*k,fw,27.7));y+=h+gap})}
+  if(n===1)sp.forEach(s=>{const pin=flyPin(s.rango),w=pin?330:540,x=pin?520:788,al=pin?'l':'c';T('rot:'+s.id,lbl(s),x,884,'montserrat-500',21,'#8FD3DC',{al,w});const dos=s.nombre.length*46*.62>w;Col('nom:'+s.id,x,dos?928:942,w,al,[{s:s.nombre.toUpperCase(),f:'montserrat-700',sz:44,c:B,n:2}]);
+   Img('pin:'+s.id,pin,856,818,206,206);if(s.rango){caja('rango:'+s.id,730,1026,330,46,8,'rgba(14,85,96,1)');T('rango:'+s.id,s.rango.toUpperCase(),895,1058,'montserrat-700',23,B,{al:'c',w:300})}})
+  else sp.forEach((s,i)=>{const q=n===2?[[655,884],[925,884]][i]:[[648,872],[928,872],[n===3?788:648,952],[928,952]][i],pin=flyPin(s.rango),Q=pin?(n===2?84:58):0,sz=n===2?25:19,an=268-Q-10,tw=Math.min(an,Math.max(s.nombre.length*sz*.6,s.rango.length*sz*.5)),x=q[0]-(Q+10+tw)/2;Img('nom:'+s.id,pin,x,q[1]-(n===2?14:16),Q,Q);
+    Col('nom:'+s.id,x+Q+10,q[1]+(n===2?18:8),an,'l',[{s:s.nombre.toUpperCase(),f:'montserrat-700',sz,c:B,n:2,gap:5},{s:s.rango||lbl(s),f:'montserrat-500',sz:sz*.8,c:'#8FD3DC'}])});
+  T('vip','VIP',609,1102,'montserrat-700',23,O,{al:'c'});T('zoom','zoom',609,1198,'montserrat-800',26,'#0B5CFF',{al:'c'});T('general','GENERAL',882,1102,'montserrat-700',23,V,{al:'c'});T('rangos','OROS / PLATINOS / DIAMANTES',496,1236,'montserrat-500',16,N,{w:260});
+  ops.push({id:'pie',k:'t',x:540,y:1312,al:'c',w:900,sz:28,runs:[['TU LIDERAZGO',N],['CRUZA',V],['FRONTERAS',N]].map(([s,c],i)=>({s:(i?'   ':'')+flyEsp(s),f:'montserrat-700',c}))})},
+ 'jueves-bienestar'({e,d,sp,n,ops,T,Col,Img,ini,lbl,mesL}){const V='#1A3518',O='#B98F45',O2='#E4C98B',B='#FFFFFF',N='#0B1640',L='gilda-400';
+  const Z=n===1?[[838,318,500,668]]:n===2?[[690,480,270,506],[935,480,270,506]]:flyRejilla(n,545,420,530,566);
+  sp.forEach((s,i)=>{const [cx,y,w,h]=Z[i];ops.push({id:'foto:'+s.id,k:'foto',i,src:s.foto,ini:s.ini,cx,base:y+h,w:w*1.12,h,cara:[0,172,112,94,94][n],top:y,min:n>2?y+h-24:984,aro:O2,fade:n>2&&i<2?1:0})});
+  Img('fijo',FLY_DIR+'jueves-bienestar-frente.png',0,0,1080,1350);
+  T('tit0','JUEVES DE',497,213,'montserrat-700',36,O,{al:'c',w:270});T('tit1','BIENESTAR',498,302,L,102,V,{al:'c',w:510});T('tit2','GLOBAL',502,398,L,108,V,{al:'c',w:450});
+  if(d.dia){T('sem',d.sem,200,508,'montserrat-700',26,V,{w:280});T('dia',d.dia,198,575,'montserrat-800',76,V);const x=198+d.dia.length*46+12;T('de','DE',x,543,'montserrat-700',26,V);T('mes',mesL,x,574,'montserrat-700',26,V,{w:492-x})}
+  if(e.tema){T('temaT','TEMA:',38,652,'montserrat-700',27,O,{w:200});const t=String(e.tema).toUpperCase();Col('tema',38,706,446,'l',[{s:t,f:L,sz:t.length>48?36:46,c:V,n:t.length>48?4:3}])}
+  T('horarioT','HORARIO',130,937,'montserrat-700',28,B,{w:300});Img('hora',FLY_DIR+'bandera-'+flyCasa(d)+'.png',84,972,91,70);T('hora',ini,346,1031,'oswald-700',ini.length>9?36:58,N,{al:'c',w:290});T('elige','ELIGE EL HORARIO DE TU PAÍS',277,1091,'montserrat-700',20,N,{al:'c',w:420});
+  const P=flyHusos(e,d,[['us','America/Los_Angeles'],['us','America/Chicago'],...flyZ('mx sv gt pa ec pe us ca pr do cl br co').filter(x=>x[0]!==flyCasa(d))]);const h=Math.min(43,216/Math.max(1,P.length));
+  P.forEach((g,i)=>{const y=1122+i*h,id='huso'+i;g.v.forEach((c,j)=>Img(id,FLY_DIR+'bandera-'+c[0]+'.png',84+j*49,y+(h-33)/2,42,32.3));T(id,g.t,500,y+h/2+9,'oswald-700',25,N,{al:'r'});if(i<P.length-1)ops.push({id,k:'caja',x:76,y:y+h-1,w:434,h:2,r:1,c:'rgba(26,53,24,.45)'})});
+  if(n===1)sp.forEach(s=>{const pin=flyPin(s.rango),Q=pin?138:0,cx=pin?884:808,w=pin?350:500;Img('pin:'+s.id,pin,558,1004,Q,Q);const dos=s.nombre.length*50*.5>w;T('rot:'+s.id,(s.rango||(s.fem?'Empresaria':'Empresario')).toUpperCase(),cx,dos?1030:1046,'montserrat-700',25,O2,{al:'c',w});Col('nom:'+s.id,cx,dos?1078:1104,w,'c',[{s:s.nombre,f:L,sz:dos?46:50,c:B,n:2}])})
+  else sp.forEach((s,i)=>{const q=n===2?[[664,1052],[932,1052]][i]:[[672,1030],[945,1030],[n===3?808:672,1110],[945,1110]][i],pin=flyPin(s.rango),Q=pin?(n===2?80:56):0,sz=n===2?29:22,an=258-Q-10,tw=Math.min(an,Math.max(s.nombre.length*sz*.52,s.rango.length*sz*.4)),x=q[0]-(Q+10+tw)/2;Img('nom:'+s.id,pin,x,q[1]-(n===2?18:22),Q,Q);
+    Col('nom:'+s.id,x+Q+10,q[1]+(n===2?14:2),an,'l',[{s:s.nombre,f:L,sz,c:B,n:2,gap:4},{s:s.rango||(s.fem?'Empresaria':'Empresario'),f:'montserrat-700',sz:sz*.62,c:O2}])});
+  T('via','VÍA',837,1200,'montserrat-700',22,V,{al:'c'})}};
+function flyMaster({e,d,sp,n,ops,T,Col,Img,lug,ini,ap,bol,precio,lbl}){const A=FLY_ST[d.est].acc,B='#FFFFFF',K=d.est==='master-wellness'?'#1B0D0C':'#0B0F0E',ver=FLY_VER[e.tipo],rgb='rgba('+[1,3,5].map(i=>parseInt(A.slice(i,i+2),16)).join(',')+',1)',uno=n===1;
+ T('ciudad',d.ciudad,184,104,'montserrat-700',28,B,{esp:1,w:400});
+ if(uno){T('tit0',d.tit[0],52,372,'antonio-700',220,B,{w:560});T('tit1',d.tit[1],52,606,'antonio-700',220,B,{w:560})}else T('tit0',d.tit.join(' '),540,338,'antonio-700',196,B,{al:'c',w:960});
+ const foto=()=>{const L=uno?[[778,300,640,800]]:Array.from({length:n},(_,i)=>[40+1000/n*(i+.5),n===2?500:560,1000/n,n===2?590:530]);
+  sp.forEach((s,i)=>{const [cx,y,w,h]=L[i];ops.push({id:'foto:'+s.id,k:'foto',i,src:s.foto,ini:s.ini,cx,base:y+h,w:w*1.12,h,cara:[0,196,165,130,106][n],top:y,min:y+h-40,aro:A,fade:1})});return L};
+ const L=foto();Img('fijo',FLY_DIR+d.est+'-frente.png',0,0,1080,1350);
+ let y=uno?640:366;if(ver){const w=uno?ver.length*52+60:ver.length*42+80,h=uno?92:74,x=uno?52:540-w/2;ops.push({id:'version',k:'caja',x,y,w,h,r:18,c:rgb});T('version',ver,x+w/2,y+h*.73,'montserrat-800',uno?62:50,K,{al:'c',w:w-44});y+=h}
+ if(e.tema)Col('tema',uno?56:540,y+(uno?54:40),uno?430:900,uno?'l':'c',[{s:e.tema,f:'montserrat-500',sz:uno?32:27,c:B,n:uno?4:1}]);
+ sp.forEach((s,i)=>{const pin=flyPin(s.rango),nm='nom:'+s.id;if(uno){const Q=pin?126:0;Img(nm,pin,52,966,Q,Q);const dos=s.nombre.length*44*.6>640;Col(nm,52+(Q?Q+20:4),dos?1008:1034,640,'l',[{s:s.nombre,f:'montserrat-700',sz:44,c:B,n:2,gap:11},{s:s.rango||lbl(s),f:'montserrat-700',sz:27,c:A}])}
+  else{const [cx,,w]=L[i],Q=pin?[0,0,100,76,60][n]:0,sz=[0,0,31,23,19][n],an=w-Q-22,tw=Math.min(an,s.nombre.length*sz*.6),x=cx-(Q+10+tw)/2;Img(nm,pin,x,1000,Q,Q);Col(nm,x+Q+10,n===2?1044:1028,an,'l',[{s:s.nombre,f:'montserrat-700',sz,c:B,n:n===2?1:2,gap:7},{s:s.rango||lbl(s),f:'montserrat-700',sz:sz*.76,c:A}])}});
+ Col('fecha',145,1232,180,'c',[{s:d.dia,f:'antonio-700',sz:82,c:A,gap:4},{s:[d.sem.slice(0,3),d.mes].filter(Boolean).join(' · '),f:'montserrat-700',sz:24,c:B}]);
+ Col('horas',365,1194,200,'c',[{s:ap?'APERTURA':'INICIO',f:'montserrat-500',sz:19,c:A,gap:6},{s:ap||ini,f:'montserrat-700',sz:28,c:B,gap:10},{s:ap?'INICIO '+ini:'',f:'montserrat-500',sz:20,c:B}]);
+ Col('boleta',590,1206,200,'c',[{s:bol.l,f:'montserrat-500',sz:19,c:A,gap:9},{s:precio,f:'montserrat-700',sz:34,c:B}]);
+ Col('lugar',724,1194,296,'l',[{s:lug.toUpperCase(),f:'montserrat-700',sz:25,c:B,n:2,gap:7},{s:d.dir,f:'montserrat-500',sz:21,c:B,n:2}])}
+for(const k of ['master','master-wellness','master-financiera'])FLY_PROPIO[k]=flyMaster;
 function flyOps(e){return flyAplicar(e,flyOps0(e))}
 // Una tilde en el título grande sube más que la letra: se achica para que no choque con la línea de arriba
 const flyTilde=t=>/[ÁÉÍÓÚÑ]/.test(t||'');
@@ -3993,18 +4105,41 @@ function flyOps0(e){const d=flyData(e),fam=d.fam,sp=d.spk,n=Math.max(1,sp.length
   [['apertura',174,'APERTURA',ap||'Por confirmar'],['inicio',384,'INICIO',ini],['boleta',598,bol.l,precio]].forEach(([id,x,l,v])=>Col(id,x,1228,190,'c',[{s:l,f:'montserrat-700',sz:20,c:K,gap:7},{s:v,f:'montserrat-700',sz:26,c:R}]));
   Col('lugar',864,1222,290,'c',[{s:lug.toUpperCase(),f:'montserrat-700',sz:21,c:K,n:2,gap:5},{s:d.dir,f:'montserrat-700',sz:20,c:R,n:2}]);
   return{bg:FLY_DIR+'grupo.jpg',ops}}
+ // Experiencia Wellness: formato de Canva (foto oscura, título con letra fina y fecha en píldora café)
+ if(FLY_PROPIO[d.est]){FLY_PROPIO[d.est]({e,d,sp,n,ops,T,Col,Img,lug,ini,ap,bol,precio,lbl,mesL:d.dia?FLY_MESL[+String(e.fecha).split('-')[1]-1]:''});return{bg:FLY_DIR+d.est+'.jpg',ops}}
+ if(FLY_TEMA[d.est]){const B='#FFFFFF',P='#E3C7A6',L='gilda-400',uno=n===1&&sp.length;
+  const dm=[d.sem,d.dia].filter(Boolean).join(' ')+(d.dia?' DE '+FLY_MESL[+String(e.fecha).split('-')[1]-1]:'');
+  T('ciudad',d.ciudad,540,92,'poppins-400',34,B,{esp:1,al:'c',w:560});
+  {T('tit0',d.tit[0],540,204,L,66,B,{al:'c',w:800});T('tit1',d.tit[1],540,344,L,158,B,{al:'c',w:900})}
+  const px=uno?600:300,pw=uno?420:480,py=uno?440:376;
+  if(dm){ops.push({id:'fecha',k:'caja',x:px,y:py,w:pw,h:62,r:31,c:'rgba(176,150,123,1)'});T('fecha',dm,px+pw/2,py+42,'poppins-700',29,B,{al:'c',w:pw-44})}
+  if(uno){Col('horas',px+pw/2,py+112,pw,'c',[{s:ap?'Apertura  '+ap:'',f:'poppins-400',sz:31,c:B,gap:10},{s:'Inicio  '+ini,f:'poppins-400',sz:31,c:B}])}
+  else Col('horas',540,py+104,800,'c',[{s:(ap?'Apertura '+ap+'   ·   ':'')+'Inicio '+ini,f:'poppins-400',sz:28,c:B}]);
+  const W=uno?600:1000/n,x0=uno?20:40,top=uno?400:508,base=uno?1000:930;
+  sp.forEach((s,i)=>ops.push({id:'foto:'+s.id,k:'foto',i,src:s.foto,ini:s.ini,cx:x0+W*(i+.5),base,w:W*1.1,h:base-top,cara:[0,205,165,135,108][n],top,min:base-40,aro:P,fade:1}));
+  Img('fijo',FLY_DIR+'wellness-frente.png',0,0,1080,1350);
+  sp.forEach((s,i)=>{const pin=flyPin(s.rango),nm='nom:'+s.id,cx=x0+W*(i+.5);
+   if(uno){if(pin)Img(nm,pin,px+pw/2-62,636,124,124);Col(nm,px+pw/2,pin?808:716,pw+20,'c',[{s:s.nombre,f:'montserrat-700',sz:40,c:B,n:2,gap:10},{s:s.rango||lbl(s),f:'montserrat-500',sz:27,c:P}])}
+   else{const Q=pin?(n===2?92:n===3?74:58):0,sz=[0,0,29,22,18][n],an=W-Q-22,tw=Math.min(an,s.nombre.length*sz*.6),x=cx-(Q+10+tw)/2;Img(nm,pin,x,866,Q,Q);
+    Col(nm,x+Q+10,n===2?906:900,an,'l',[{s:s.nombre,f:'montserrat-700',sz,c:B,n:n===2?1:2,gap:6},{s:s.rango||lbl(s),f:'montserrat-500',sz:sz*.76,c:P}])}});
+  T('tema',FLY_TEMA[d.est],540,1024,'poppins-400',30,B,{al:'c',w:740});T('reserva','¡RESERVA TU LUGAR!',540,1126,'poppins-700',44,B,{al:'c',w:700});
+  Col('lugar',204,1214,430,'l',[{s:lug.toUpperCase(),f:'montserrat-700',sz:27,c:B,n:2,gap:7},{s:d.dir,f:'montserrat-500',sz:23,c:B,n:2}]);
+  Col('boleta',780,1214,230,'l',[{s:bol.l,f:'montserrat-500',sz:21,c:P,gap:7},{s:precio,f:'montserrat-700',sz:36,c:B}]);
+  return{bg:FLY_DIR+d.est+'.jpg',ops}}
  // Academia y Seminario: título, personas grandes a la misma altura, y abajo una franja oscura con nombres y datos que se leen de lejos
- const sem=fam==='seminario',ac=sem?'#6FC1FF':'#2EE6C5',osc=sem?'#FFFFFF':'#00323D',B='#FFFFFF';
- T('ciudad',d.ciudad,540,92,'poppins-700',40,sem?B:'#007C8C',{esp:1,al:'c',w:640});
+ const sem=fam==='seminario',bas=d.est==='basicos',ac=sem?'#6FC1FF':bas?'#DDB0FF':'#2EE6C5',osc=sem?'#FFFFFF':bas?'#2E0A4F':'#00323D',B='#FFFFFF',arte=FLY_DIR+(sem?'seminario':bas?'basicos':'academia');
+ // las torres van a la derecha: el título se corre a la izquierda para que no las tape
+ const TX=430,TW=740;
+ T('ciudad',d.ciudad,TX,92,'poppins-700',40,sem?B:bas?'#7A2FC4':'#007C8C',{esp:1,al:'c',w:470});
  const fecha=[[d.sem,d.dia].filter(Boolean).join(' ')+' ',d.dia?'DE '+FLY_MESL[+String(e.fecha).split('-')[1]-1]:''];let cab;
- if(sem){T('tit0',d.tit[0],540,192,'montserrat-700',56,B,{al:'c',w:760});T('tit1',d.tit[1],540,396,'bebas-400',236,B,{al:'c',w:900,g:['#FFFFFF','#9AD4FF']});T('tit2',d.tit[2],540,452,'montserrat-700',52,B,{al:'c',w:760});cab=478}
- else{const una=!d.tit[1],ti=flyTilde(d.tit[una?0:1]);if(!una)T('tit0',d.tit[0],540,ti?218:234,'bebas-400',ti?108:128,osc,{al:'c',w:700});T('tit1',una?d.tit[0]:d.tit[1],540,una?380:444,'bebas-400',ti?228:268,'#00B8A9',{al:'c',w:900,g:['#00B79F','#006E8C']});cab=una?420:472}
- if(fecha[1]){ops.push({id:'fecha',k:'caja',x:250,y:cab,w:580,h:70,r:35,c:sem?'rgba(255,255,255,.96)':'rgba(0,50,61,1)'});
-  ops.push({id:'fecha',k:'t',x:540,y:cab+49,al:'c',w:520,sz:38,runs:[{s:fecha[0],f:'poppins-400',c:sem?'#0A2C66':B},{s:fecha[1],f:'poppins-700',c:sem?'#0A2C66':B}]})}
+ if(sem){T('tit0',d.tit[0],TX,192,'montserrat-700',56,B,{al:'c',w:TW});T('tit1',d.tit[1],TX,396,'bebas-400',236,B,{al:'c',w:TW,g:['#FFFFFF','#9AD4FF']});T('tit2',d.tit[2],TX,452,'montserrat-700',52,B,{al:'c',w:TW});cab=478}
+ else{const una=!d.tit[1],ti=flyTilde(d.tit[una?0:1]);if(!una)T('tit0',d.tit[0],TX+20,ti?218:234,'bebas-400',ti?108:118,osc,{al:'c',w:TW-160});T('tit1',una?d.tit[0]:d.tit[1],TX,una?380:444,'bebas-400',ti?228:268,'#00B8A9',{al:'c',w:TW,g:bas?['#A63DE8','#5B17A6']:['#00B79F','#006E8C']});cab=una?420:472}
+ if(fecha[1]){ops.push({id:'fecha',k:'caja',x:TX-290,y:cab,w:580,h:70,r:35,c:sem?'rgba(255,255,255,.96)':bas?'rgba(62,12,104,1)':'rgba(0,50,61,1)'});
+  ops.push({id:'fecha',k:'t',x:TX,y:cab+49,al:'c',w:520,sz:38,runs:[{s:fecha[0],f:'poppins-400',c:sem?'#0A2C66':B},{s:fecha[1],f:'poppins-700',c:sem?'#0A2C66':B}]})}
  {const W=n===1?900:1040/n,x0=(1080-W*n)/2,top=cab+(n===1?92:n===2?106:150),cara=[0,205,190,142,112][n];
   // las fotos se acomodan por el tamaño de la cara (flyEncaja), así nadie sale más grande ni más abajo que otro
   sp.forEach((s,i)=>ops.push({id:'foto:'+s.id,k:'foto',i,src:s.foto,ini:s.ini,cx:x0+W*(i+.5),base:1075,w:W*(n===1?1:1.22),h:1075-top,cara,top,min:1005,aro:ac,fade:1}));
-  Img('fijo',FLY_DIR+(sem?'seminario':'academia')+'-frente.png',0,0,1080,1350);
+  Img('fijo',arte+'-frente.png',0,0,1080,1350);
   sp.forEach((s,i)=>{const cx=x0+W*(i+.5),pin=flyPin(s.rango),nm='nom:'+s.id;
    if(n<3){const P=pin?124:0,sz=n===1?46:34,an=Math.min(W-P-34,n===1?640:372),tw=Math.min(an,s.nombre.length*sz*.6),x=cx-(P+16+tw)/2;Img(nm,pin,x,1040,P,P);
     Col(nm,x+P+16,n===1?1096:1092,an,'l',[{s:s.nombre,f:'montserrat-700',sz,c:B,gap:n===1?12:9},{s:s.rango||lbl(s),f:'montserrat-700',sz:n===1?28:24,c:ac}])}
@@ -4012,7 +4147,7 @@ function flyOps0(e){const d=flyData(e),fam=d.fam,sp=d.spk,n=Math.max(1,sp.length
  Col('lugar',122,1238,360,'l',[{s:lug.toUpperCase(),f:'montserrat-700',sz:27,c:B,n:2,gap:7},{s:d.dir,f:'montserrat-500',sz:23,c:B,n:2}]);
  Col('horas',574,1238,190,'l',[{s:ap?'APERTURA':'INICIO',f:'montserrat-500',sz:21,c:ac,gap:5},{s:ap||ini,f:'montserrat-700',sz:29,c:B,gap:9},{s:ap?'INICIO '+ini:'',f:'montserrat-500',sz:21,c:B}]);
  Col('boleta',850,1238,190,'l',[{s:bol.l,f:'montserrat-500',sz:21,c:ac,gap:7},{s:precio,f:'montserrat-700',sz:36,c:B}]);
- return{bg:FLY_DIR+(sem?'seminario':'academia')+'.jpg',ops}}
+ return{bg:arte+'.jpg',ops}}
 // Dónde y de qué tamaño va una foto recortada (p, w, h: sus pixeles). Busca el ancho de la cara por el tono de la piel para que todas
 // queden parejas; si no la encuentra, usa el alto. Lo usan el navegador y el servidor.
 function flyCara(p,w,h){const f=[];for(let y=0;y<h*.75;y++){let r=0,m=0;for(let x=0;x<w;x++){const i=(y*w+x)*4,R=p[i],G=p[i+1],B=p[i+2];const cb=128-.169*R-.331*G+.5*B,cr=128+.5*R-.419*G-.081*B;
@@ -4025,7 +4160,7 @@ function flyEncaja(o,p,w,h){let k=Math.min(o.w/w,o.h/h);if(o.cara){const c=flyCa
 // { ov:{ <pieza>:{ p:{<diseño>:{dx,dy,k}}, t:{<renglón>:{de,a}}, c, f, src, cir, h } }, mas:[piezas agregadas], bg, spk:[personas], por, cuando }
 // · La posición se guarda por diseño (familia y número de speakers), porque cada uno acomoda las piezas distinto.
 // · Un texto cambiado a mano vale mientras el dato del evento sea el mismo («de»): si luego cambia la hora o el lugar, manda el dato nuevo.
-const flyDis=e=>(FLY_FAM[e.tipo]||'academia')+Math.max(1,flySpeakers(e).length);
+const flyDis=e=>(FLY_TEMA[FLY_EST[e.tipo]]?'cafe':FLY_PROPIO[FLY_EST[e.tipo]]?FLY_EST[e.tipo]:FLY_FAM[e.tipo]||'academia')+Math.max(1,flySpeakers(e).length);
 function flyAplicar(e,r){const ed=e.flyerEd;if(!ed)return r;const D=flyDis(e),ov=ed.ov||{};if(FOTO_OK.test(ed.bg||''))r.bg=ed.bg;
  r.ops.push(...(ed.mas||[]).filter(m=>m.k!=='img'||FOTO_OK.test(m.src||'')).map(m=>JSON.parse(JSON.stringify(m))));
  const piv={};r.ops=r.ops.filter(o=>!ov[o.id]?.h);
@@ -4042,7 +4177,7 @@ function flyAplicar(e,r){const ed=e.flyerEd;if(!ed)return r;const D=flyDis(e),ov
 const FLY_LETRAS=[['antonio-700','Alta y gruesa'],['big-700','Alta ancha'],['bebas-400','Cartel'],['montserrat-700','Montserrat gruesa'],['montserrat-500','Montserrat'],['poppins-700','Redonda gruesa'],['poppins-400','Redonda']];
 // Con qué datos se armó: si cambia algo (orador, foto, rango, fecha, hora, lugar, precio), el servidor lo vuelve a armar
 const flyListo=e=>e.flyerListo?.url&&e.flyerListo.clave===flyClave(e)?e.flyerListo:null;
-const flyClave=e=>{const d=flyData(e);return waHash(JSON.stringify([e.tipo,e.fecha,d.ciudad,d.ap.t,d.ini.t,d.lugar,d.dir,d.bol.l,d.bol.v,d.spk.map(s=>[s.nombre,s.rango,s.fem,s.foto])].concat(e.flyerEd?[flyEdH(e)]:[])))};
+const flyClave=e=>{const d=flyData(e);return waHash(JSON.stringify([...(e.tema?[e.tema]:[]),e.tipo,e.fecha,d.ciudad,d.ap.t,d.ini.t,d.lugar,d.dir,d.bol.l,d.bol.v,d.spk.map(s=>[s.nombre,s.rango,s.fem,s.foto])].concat(e.flyerEd?[flyEdH(e)]:[])))};
 // Recorte: quita el fondo de la foto. 'ya' si venía recortada, 'si' si el fondo era de un solo color, 'no' si toca ponerla en círculo.
 function flyCut(p,w,h){const r=flyCut0(p,w,h);if(r!=='no')flyBorde(p,w,h);return r}
 // Si a la persona la cortaba el borde de la foto (un brazo, un hombro), ese lado se desvanece para que no quede una línea recta
@@ -4135,7 +4270,7 @@ async function flyWebm(e){if(!flyRecOK()){toast('Este navegador no exporta video
 
 // ---------- pintar los <canvas data-fly> después de cada render ----------
 const FLY_CACHE=new Map();
-const flyKey=e=>JSON.stringify([e.tipo,e.fecha,e.horaApertura,e.horaInicio,e.hora,e.lugar,e.direccion,e.piso,e.modo,e.precio,e.moneda,e.formato,e.orador,e.oradorId,e.flyerOradores,flyEdH(e),(e.entradas||[]).map(t=>t.precio),S.mesas.find(m=>m.id===e.mesaId)?.ciudad,flySpeakers(e).map(s=>[s.rango,s.fem,s.foto.length,s.foto.slice(-24)])]);
+const flyKey=e=>JSON.stringify([e.tema,e.tipo,e.fecha,e.horaApertura,e.horaInicio,e.hora,e.lugar,e.direccion,e.piso,e.modo,e.precio,e.moneda,e.formato,e.orador,e.oradorId,e.flyerOradores,flyEdH(e),(e.entradas||[]).map(t=>t.precio),S.mesas.find(m=>m.id===e.mesaId)?.ciudad,flySpeakers(e).map(s=>[s.rango,s.fem,s.foto.length,s.foto.slice(-24)])]);
 async function flyPaintCanvas(cv){const e=S.eventos.find(x=>x.id===cv.dataset.fly);if(!e)return;const k=+cv.dataset.k||.5;
  if(cv.dataset.com){await flyComRender(e,cv,k);return}const sz=FLY_SIZES[cv.dataset.s]?cv.dataset.s:'feed';const key=flyKey(e)+sz+k;const hit=FLY_CACHE.get(key);
  if(hit){cv.width=hit.width;cv.height=hit.height;cv.getContext('2d').drawImage(hit,0,0);return}
@@ -4145,10 +4280,13 @@ const flyMO=new MutationObserver(()=>{if(flyMO.p)return;flyMO.p=setTimeout(()=>{
 
 // ---------- HTML (reemplazos) ----------
 function flyerHTML(e,big){if(e.flyer&&String(e.flyer).startsWith('data:image/'))return `<div class="fly"><img src="${esc(e.flyer)}" alt="Flyer de ${esc(e.nombre)}" style="width:100%;height:100%;object-fit:cover"></div>`;
+ if(!flyHace(e))return `<div class="fly" style="justify-content:center;text-align:center;gap:8px"><div class="t2 sm">${esc(CATALOGO[e.tipo]?.n||'')}</div><b style="font-size:22px">${esc(e.nombre)}</b><div class="t2 sm">${esc([fdate(e.fecha),e.hora].filter(Boolean).join(' · '))}</div></div>`;
  const k=big?.5:.4;return `<div class="fly fly2${big?' big':''}"><canvas data-fly="${esc(e.id)}" data-s="feed" data-k="${k}" width="${1080*k}" height="${1350*k}" role="img" aria-label="Flyer de ${esc(e.nombre)}"></canvas></div>`}
 // Sincroniza el checklist: si el orador cambió después de aprobar, la tarea vuelve a "Por aprobar"
 function flySync(e){if(!flyPend(e))return;const t=flyTask(e);if(!t||t.estado!=='hecho'||!(isDemo(e.id)||S.db))return;S.flyS=S.flyS||{};if(S.flyS[t.id])return;S.flyS[t.id]=1;setTimeout(()=>{Promise.resolve(upd('tareas',t.id,{estado:'revision',cambio:new Date().toISOString(),por:'Cambio de orador'})).catch(()=>{})},0)}
-function flyerTab(e){const t=flyTask(e),ch=flyChecks(e),blk=ch.filter(c=>c[0]==='v'),pend=flyPend(e),com=flyCambios(e),est=flyEstado(e),ok=flyAprobado(e);const del=encargados(e,'Comunicaciones')[0];const me=yo();const puedeAp=!me||me.comite==='Comunicaciones'||LIDER.includes(me.rol);const id=esc(e.id);flySync(e);
+function flyNoTab(e){const n=esc(CATALOGO[e.tipo]?.n||'este evento');return `<section class="card" style="max-width:520px"><div class="ch"><h2>Flyer del evento</h2></div><div class="cpad"><div class="t2 sm">El flyer de ${n} no lo hacemos nosotros. Si ya te lo mandaron, súbelo aquí y sale en la Cartelera.</div>${e.flyer?`<div style="margin-top:14px">${flyerHTML(e)}</div>`:''}
+ <div class="fy-btns"><label class="btn s pri" style="cursor:pointer">${e.flyer?'Cambiar flyer':'Subir flyer'}<input type="file" accept="image/*" id="upFly" style="position:absolute;opacity:0;width:1px;height:1px"></label>${e.flyer?'<button class="btn s gh" data-a="quitarFlyer">Quitar</button>':''}</div></div></section>`}
+function flyerTab(e){const t=flyTask(e),ch=flyChecks(e),blk=ch.filter(c=>c[0]==='v'),pend=flyPend(e),com=flyCambios(e),est=flyEstado(e),ok=flyAprobado(e);const del=encargados(e,'Comunicaciones')[0];const me=yo();const puedeAp=!me||me.comite==='Comunicaciones'||LIDER.includes(me.rol);const id=esc(e.id);if(!flyHace(e))return flyNoTab(e);flySync(e);
  const fig=(s,cls)=>{const [W,H,l,dim]=FLY_SIZES[s];const k=s==='pantalla'?.4:.5;return `<figure class="fy-fig ${cls||''}"><canvas data-fly="${id}" data-s="${s}" data-k="${k}" width="${Math.round(W*k)}" height="${Math.round(H*k)}" role="img" aria-label="Flyer ${esc(l.toLowerCase())} de ${esc(e.nombre)}"></canvas><figcaption class="fy-cap"><span><b>${esc(l)}</b> <span class="t3 xs">${esc(dim)}</span></span><button class="btn s" data-a="flyDesc" data-id="${id}" data-s="${s}">Descargar PNG</button></figcaption></figure>`};
  const sp=flySpeakers(e),extra=e.flyerOradores||[];const opts=S.oradores.filter(o=>esOradorL(o)&&o.id!==e.oradorId&&!extra.includes(o.id)&&!sp.some(s=>s.o&&s.o.id===o.id)).sort((a,b)=>String(a.nombre).localeCompare(String(b.nombre)));
  const spRow=(s,i)=>`<div class="fy-sp">${avOra(s.o||{nombre:s.nombre,foto:s.foto},40)}<span class="mn"><b>${esc(s.nombre)}</b><span class="t2 xs">${esc([s.rango||'Sin rango',i?'invitado al flyer':'orador titular',s.foto?'':'sin foto'].filter(Boolean).join(' · '))}</span></span>${i?`<button class="btn s gh" data-a="flySpkDel" data-id="${id}" data-o="${esc(s.id)}">Quitar</button>`:''}</div>`;
@@ -4172,7 +4310,7 @@ function flyerTab(e){const t=flyTask(e),ch=flyChecks(e),blk=ch.filter(c=>c[0]===
  <canvas class="fy-comc" data-fly="${id}" data-com="1" data-k=".4" width="432" height="540" role="img" aria-label="Comunicado oficial"></canvas><div class="fy-btns"><button class="btn pri s" data-a="flyCom" data-id="${id}">Descargar comunicado</button><button class="btn s gh" data-a="flyComOk" data-id="${id}">Ya lo publicamos</button></div></div></section>`:''}
  </div></div>`}
 // Tarjeta para el comité de Comunicaciones (todos los eventos) y para el capitán (solo lo que pide acción)
-function flyersCard(ms,cap){const hoy=today();const evs=S.eventos.filter(e=>e.mesaId===ms.id&&e.fecha&&e.fecha>=hoy&&aprobadoEv(e)&&e.estado!=='CANCELADO'&&comitesEv(e).includes('Comunicaciones')).sort((a,b)=>a.fecha<b.fecha?-1:1);
+function flyersCard(ms,cap){const hoy=today();const evs=S.eventos.filter(e=>e.mesaId===ms.id&&e.fecha&&e.fecha>=hoy&&aprobadoEv(e)&&flyHace(e)&&e.estado!=='CANCELADO'&&comitesEv(e).includes('Comunicaciones')).sort((a,b)=>a.fecha<b.fecha?-1:1);
  const rows=evs.map(e=>({e,st:flyEstado(e),com:flyCambios(e).length})).filter(r=>!cap||r.st[0]!=='h'||r.com).slice(0,cap?5:8);if(cap&&!rows.length)return '';
  return `<section class="card" style="margin-top:16px"><div class="ch"><h2>Flyers</h2><span class="t2 sm">${cap?'por aprobar o con cambios':'próximos eventos'}</span></div><div class="lst">${rows.length?rows.map(({e,st,com})=>`<div class="rw" style="cursor:default;flex-wrap:wrap"><span class="dblk"><b>${esc(+e.fecha.slice(8))}</b><span>${esc(MES[+e.fecha.slice(5,7)-1])}</span></span><span class="mn" style="min-width:180px"><b style="font-weight:500">${esc(e.nombre)}</b><span class="t2 xs" style="display:block">${esc([CATALOGO[e.tipo]?.n,e.orador||'sin orador'].filter(Boolean).join(' · '))}${com?' · <span style="color:var(--warn)">comunicado por publicar</span>':''}</span></span><span class="pill p-${st[0]}">${esc(st[1])}</span><button class="btn s${st[0]==='h'&&!com?' gh':''}" data-a="flyIr" data-id="${esc(e.id)}">Abrir flyer</button></div>`).join(''):'<div class="t3 sm" style="padding:12px 20px">Sin eventos próximos.</div>'}</div></section>`}
 
@@ -5530,7 +5668,7 @@ async function waAccion(m,b){const e=waEv(m);const k=b.k;const now=waNow().toISO
    const porC={};ps.forEach(p=>(porC[p.comite]=porC[p.comite]||[]).push(WA_ITEMS[p.item]?.[0]||p.item));
    for(const [c,its] of Object.entries(porC)){const d=waDelegados(e,c)[0];if(d)waNuevo(Object.assign({eventoId:e.id,mesaId:e.mesaId},d,{clave:'ora08|'+m.id+'|'+c,codigo:'ORA-08',texto:`Hola, ${waFirst(d.paraNombre)}. ${m.paraNombre} envió lo que pidió ${c}: ${its.join(', ')}. Ya está en la plataforma.`}))}
    r=ps.length?`¡Gracias! Recibí ${pl(ps.length,'cosa','cosas')} y se las entregué a ${Object.keys(porC).join(', ')}.`:'Gracias. No había nada pendiente.';break}
-  case 'flyOk':{reqEv();if(!oradorOK(e)){r='Aún no hay orador confirmado: el flyer no se aprueba sin él.';break}if(flyerOK(e)){r='El flyer ya estaba aprobado.';break}
+  case 'flyOk':{reqEv();if(!flyHace(e)){r='El flyer de '+(CATALOGO[e.tipo]?.n||'este evento')+' no lo hacemos nosotros.';break}if(!oradorOK(e)){r='Aún no hay orador confirmado: el flyer no se aprueba sin él.';break}if(flyerOK(e)){r='El flyer ya estaba aprobado.';break}
    const ch=flyChecks(e).filter(c=>c[0]==='v');if(ch.length){r='Antes de aprobar falta: '+ch.map(c=>c[1]).join('; ')+'. Ábrelo en la plataforma.';break}
    await A.flyAprobar({dataset:{id:e.id}});const e2=S.eventos.find(x=>x.id===e.id);r=flyerOK(e2)?`Flyer aprobado. ${publicable(e2)?'«'+e2.nombre+'» ya está en la Cartelera y sale el link de compra.':'Sale a la venta cuando se cumpla lo demás.'}`:'No se pudo aprobar: revísalo en la plataforma.';break}
   case 'flyCambio':{r='Anotado. Abre el flyer en la plataforma y escribe el cambio de texto; el motor lo rehace solo.';bts=[{t:'Abrir el flyer',k:'irFlyer'}];break}
@@ -5689,7 +5827,7 @@ function waPagina(r){if(r.ev!=null&&r.ev!==S.waEvR){S.waEvR=r.ev;S.waEv=r.ev||''
 
 // ---------- asistente público (número separado; solo lee la Cartelera publicada) ----------
 // PRODUCCIÓN: Claude con una sola herramienta de lectura sobre eventos publicados (sin personas, tareas ni finanzas).
-const WA_TIPOS=[['charla de bienestar','panel-salud'],['bienestar','panel-salud'],['super meeting','super-meeting'],['supermeeting','super-meeting'],['super sabado','super-sabado'],['academia','academia'],['seminario','seminario'],['induccion','seminario'],['master class','master-class'],['masterclass','master-class'],['coffee','coffee'],['panel','panel-salud'],['basicos','basicos'],['open','open']];
+const WA_TIPOS=[['masterclass wellness','master-wellness'],['master class wellness','master-wellness'],['masterclass financiera','master-financiera'],['master class financiera','master-financiera'],['sala vip','sala-vip'],['liderazgo global','liderazgo-global'],['academia global','liderazgo-global'],['jueves de bienestar','jueves-bienestar'],['bienestar global','jueves-bienestar'],['experiencia wellness','panel-salud'],['wellness','panel-salud'],['charla de bienestar','panel-salud'],['bienestar','panel-salud'],['super meeting','super-meeting'],['supermeeting','super-meeting'],['super sabado','super-sabado'],['academia','academia'],['seminario','seminario'],['induccion','seminario'],['financiera','master-financiera'],['master class','master-wellness'],['masterclass','master-wellness'],['coffee','coffee'],['panel','panel-salud'],['basicos','basicos'],['open','open']];
 const WA_PAISES=['colombia','peru','ecuador','mexico','republica dominicana','panama','venezuela','chile','argentina','bolivia','guatemala','costa rica'];
 function waPubEventos(){const hoy=today();return S.eventos.filter(e=>e.fecha&&e.fecha>=hoy&&publicable(e)).sort((a,b)=>a.fecha<b.fecha?-1:1)}
 function waPubCiudad(n){for(const m of S.mesas){const c=waNorm(m.ciudad);if(c&&(' '+n+' ').includes(' '+c+' '))return{k:'ciudad',v:m.ciudad,c}}if(/\b(cdmx|df)\b/.test(n))return{k:'ciudad',v:'Ciudad de México',c:'ciudad de mexico'};for(const p of WA_PAISES)if((' '+n+' ').includes(' '+p+' '))return{k:'pais',v:p,c:p};return null}
@@ -7488,17 +7626,17 @@ function rapPintar26(){const f=$('#dlgForm');const ms=S.mesas.find(m=>m.id===R26
   <div id="r26otro" ${e.lugarK==='otro'?'':'hidden'}><div class="g2w">${wf('r26l','Lugar',e.lugar,'text','placeholder="Ej: Hotel Dann, salón Rubí"').replace(/w_r26l/g,'r26l')}${wf('r26c','Capacidad (personas)',e.capacidad,'number').replace(/w_r26c/g,'r26c')}</div></div>`}
  if(p===2){const ev={tipo:e.tipo,mesaId:ms.id};const dl=`<datalist id="r26dl">${bancoOrd(ev).map(({o})=>`<option value="${esc(oraNombre(o))}"></option>`).join('')}</datalist>`;
   const her=rapEv26(ms);const cap=S.personas.find(x=>x.id===her.capitanEv);
-  body=`${sugRows26(ev,e.orador)}${dl}${wf('r26o','O escribe el nombre',e.orador,'text','list="r26dl" placeholder="Nombre del orador"').replace(/w_r26o/g,'r26o')}
+  body=`${CON_TEMA.includes(e.tipo)?wf('r26t','Tema (sale en el flyer)',e.tema||'','text','maxlength="90"').replace(/w_r26t/g,'r26t'):''}${sugRows26(ev,e.orador)}${dl}${wf('r26o','O escribe el nombre',e.orador,'text','list="r26dl" placeholder="Nombre del orador"').replace(/w_r26o/g,'r26o')}
   <details class="rap26h"><summary>Lo demás se copia ${b?'de «'+esc(corto22(b.nombre))+'» ('+esc(fdate(b.fecha))+')':'con valores por defecto'}</summary><div class="fg">${[['Formato',her.formato],['Boletería',her.modo==='gratis'?'Gratis':her.precio?monE(her.precio,her.moneda):'Por definir'],['Meta',her.meta?pl(+her.meta,'persona','personas'):'Por definir'],['Comités',pl((her.comites||[]).length,'comité','comités')],['Capitán del evento',cap?.nombre||'—'],['Presupuesto',her.presupuesto?.listo?monE(presTotal(her),her.moneda):'Por definir']].map(([k,v])=>`<div><div class="t2 xs">${esc(k)}</div><div>${esc(v)}</div></div>`).join('')}</div><button type="button" class="btn s" data-a="rap26Full">Cambiar algo en la ficha completa</button></details>`}
  f.innerHTML=`<div class="wzh"><div style="display:flex;align-items:center;gap:8px"><span class="eb g" style="flex:1;white-space:nowrap">Evento rápido · ${p+1} de 3</span><button type="button" class="btn s gh" data-a="rap26Full">Ficha completa</button></div><div class="wzbar" role="progressbar" aria-valuemin="1" aria-valuemax="3" aria-valuenow="${p+1}" aria-label="Avance"><i style="width:${(p+1)/3*100}%"></i></div><h2 id="dlgT" style="font-size:22px;margin-top:14px">${esc(T[p])}</h2></div>
  <div class="dbd wzb">${body}<div class="err" id="wErr" role="alert" style="color:var(--bad);font-size:14px"></div></div>
  <div class="df wzf">${p?'<button type="button" class="btn" data-a="rap26Atras">Atrás</button>':'<button type="button" class="btn gh" data-close>Cancelar</button>'}<span style="flex:1"></span><button type="submit" class="btn pri">${p<2?'Siguiente':'Enviar a Finanzas'}</button></div>`;
  f.querySelector('[data-close]')?.addEventListener('click',()=>$('#dlg').close());
- f.onsubmit=async ev=>{ev.preventDefault();rapLeer26();const er=rapValida26();if(er){$('#wErr').textContent=er;return}if(R26.p<2){R26.p++;rapPintar26();return}await rapEnviar26()}}
+ f.onsubmit=async ev=>{ev.preventDefault();rapLeer26();const er=rapValida26();if(er){$('#wErr').textContent=er;return}if(R26.p<2){R26.p+=VIRT[R26.e.tipo]&&!R26.p?2:1;rapPintar26();return}await rapEnviar26()}}
 function rapLeer26(){const f=$('#dlgForm');const e=R26.e;const v=id=>{const x=$('#'+id);return x?x.value.trim():undefined};
  if(R26.p===0){const t=f.querySelector('input[name=r26tipo]:checked')?.value;if(t)e.tipo=t;if(v('r26f')!==undefined)e.fecha=v('r26f');if(v('r26h')!==undefined)e.horaInicio=v('r26h')}
  if(R26.p===1){const k=f.querySelector('input[name=r26lug]:checked')?.value;if(k)e.lugarK=k;if(v('r26l')!==undefined)e.lugar=v('r26l');if(v('r26c')!==undefined)e.capacidad=v('r26c')}
- if(R26.p===2){if(v('r26o')!==undefined)e.orador=v('r26o')}}
+ if(R26.p===2){if(v('r26t')!==undefined)e.tema=v('r26t');if(v('r26o')!==undefined)e.orador=v('r26o')}}
 function rapValida26(){const e=R26.e;
  if(R26.p===0){if(!e.tipo)return 'Elige el tipo de evento.';if(!e.fecha)return 'Pon la fecha.';if(e.fecha<today())return 'Esa fecha ya pasó.';if(!e.horaInicio)return 'Pon la hora de inicio.'}
  if(R26.p===1){if(!e.lugarK)return 'Elige el lugar.';if(e.lugarK==='otro'){if(!e.lugar)return 'Escribe el nombre del lugar.';if(!(+e.capacidad>0))return 'Pon la capacidad del lugar.'}}
@@ -7515,6 +7653,8 @@ function rapEv26(ms){const r=R26.e;const b=rapUlt26(ms,r.tipo);const b2=b||rapUl
   if(!(+e.capacidad>0)){const v=S.lugares.find(x=>x.id===b.lugarId)||S.lugares.find(x=>lgNorm(x.nombre)===lgNorm(b.lugar));e.capacidad=+v?.capacidad||+b.cupo||+b.cupos||+b.meta||0}}
  else if(r.lugarK&&r.lugarK.startsWith('l:')){const v=S.lugares.find(x=>x.id===r.lugarK.slice(2));if(v){e.lugarId=v.id;e.lugar=v.nombre;e.lugarCiudad=v.ciudad||'';e.direccion=v.direccion||'';e.piso=v.piso||'';e.capacidad=+v.capacidad||0}}
  else if(r.lugarK==='otro'){e.lugar=r.lugar;e.capacidad=+r.capacidad||0;e.lugarId=''}
+ if(VIRT[r.tipo]){Object.assign(e,{formato:'Virtual',lugar:VIRT[r.tipo],lugarId:'',direccion:'',piso:'',capacidad:0});if(!b){e.modo='gratis';e.precio=0}}
+ if(CON_TEMA.includes(r.tipo)&&r.tema)e.tema=r.tema;
  if(!e.meta&&e.capacidad)e.meta=Math.round(e.capacidad*.8);
  e.orador=r.orador;const o=oraPorNombre(r.orador);e.oradorId=o?.id||'';e.oradorSuplente='';e.oradorSuplenteId='';if(o&&o.ciudad)e.visita=lgNorm(o.ciudad)!==lgNorm(ms.ciudad);
  e.capitanEv=capCreador26(ms);
@@ -7529,7 +7669,7 @@ async function rapEnviar26(){const ms=S.mesas.find(m=>m.id===R26.ms);if(!ms)retu
  await wzEnviar()}
 Object.assign(A,{
  rap26:()=>{const ms=mesa();if(!ms){toast('Elige una mesa primero.');return}if(!needM(ms))return;rapNuevo26(ms);const d=$('#dlg');d.classList.remove('wzd');S.wz=null;rapPintar26();if(!d.open)d.showModal()},
- rap26Atras:()=>{rapLeer26();R26.p=Math.max(0,R26.p-1);rapPintar26()},
+ rap26Atras:()=>{rapLeer26();R26.p=Math.max(0,R26.p-(VIRT[R26.e.tipo]?2:1));rapPintar26()},
  rap26Or:el=>{const i=$('#r26o');if(i)i.value=el.dataset.n;R26.e.orador=el.dataset.n;$('#dlgForm').querySelectorAll('.sug26r').forEach(b=>b.classList.toggle('on',b===el));const er=$('#wErr');if(er)er.textContent=''},
  rap26Full:()=>{const ms=S.mesas.find(m=>m.id===R26.ms);if(!ms)return;rapLeer26();const e=rapEv26(ms);S.wz={id:R26.id,e,p:Math.min(R26.p*3+3,WZ.length-1),ya:false,guardado:false};$('#dlg').classList.add('wzd');wzPintar()},
  f26Share:el=>{const e=S.eventos.find(x=>x.id===el.dataset.id);if(e)share26(e,el)},
@@ -7578,7 +7718,7 @@ document.addEventListener('submit',ev=>{if(ev.target.id!=='escMan')return;const 
  const bd0=A.bolDescargar;A.bolDescargar=async el=>{guardar();return bd0(el)}}
 
 // ---------------------------------------------------------------- 9 y 10 · TEXTOS, TOQUES, ETIQUETAS (después de pintar)
-const TXT26=[[/Malla de oradores propuesta/g,'Propuesta de oradores por evento'],[/Malla de oradores/g,'Oradores por evento'],[/\bMalla\b/g,'Oradores por evento'],[/Túnel de procesos/g,'Avance del evento'],[/Panel de salud/g,'Charla de bienestar'],[/\bD(-|−)(\d+)\b/g,'$2 días antes']];
+const TXT26=[[/Malla de oradores propuesta/g,'Propuesta de oradores por evento'],[/Malla de oradores/g,'Oradores por evento'],[/\bMalla\b/g,'Oradores por evento'],[/Túnel de procesos/g,'Avance del evento'],[/Panel de salud/g,'Experiencia Wellness'],[/\bD(-|−)(\d+)\b/g,'$2 días antes']];
 function txt26(root){if(!root||!/Malla|Túnel|Panel de salud|\bD[-−]\d/.test(root.textContent||''))return;const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);const L=[];while(w.nextNode())L.push(w.currentNode);
  for(const n of L){let v=n.nodeValue;if(!/Malla|Túnel|Panel de salud|D[-−]\d/.test(v))continue;for(const [a,b] of TXT26)v=v.replace(a,b);n.nodeValue=v}}
 function post26(app){const t=tipo23();const b=document.body;const v=h023();
@@ -7831,14 +7971,14 @@ const fin27=Q=>{Q.ses.flow=null;Q.ses.paso='';Q.ses.d={}};
 const set27=(Q,flow,paso,d)=>{Q.ses.flow=flow;Q.ses.paso=paso;if(d)Q.ses.d=d};
 
 // ===== Capitán de mesa: crear evento en pasos =====
-const TIP27={'seminario':'Seminario de inducción','super-sabado':'Súper Sábado','super-meeting':'Super Meeting','panel-salud':'Charla de bienestar','master-class':'Master class','coffee':'Coffee grupal','academia':'Academia de liderazgo','basicos':'Básicos','open':'Open'};
+const TIP27={'seminario':'Seminario de inducción','super-sabado':'Súper Sábado','super-meeting':'Super Meeting','panel-salud':'Experiencia Wellness','master-class':'Master class','coffee':'Coffee grupal','academia':'Academia de liderazgo','basicos':'Básicos','open':'Open','master-wellness':'Masterclass Wellness','master-financiera':'Masterclass Financiera','sala-vip':'Sala VIP','liderazgo-global':'Liderazgo Global','jueves-bienestar':'Jueves de Bienestar'};
 FL27.crear={ini(Q){const ms=Q.ms;set27(Q,'crear','tipo',{});const ts=rapTipos26(ms).slice(0,LIM27.filas);
-  return out27(Q,'Vamos a crear el evento. Son 5 pasos cortos y al final lo mandas a Finanzas.\n\n*1 de 5 · ¿Qué evento es?*',lista27('Elegir tipo',[{t:'Tipo de evento',filas:ts.map(t=>({id:'tipo:'+t,t:TIP27[t]||CATALOGO[t].n,d:(SEMANAL22.includes(t)?'Semanal · ':'')+(EMPRESA.includes(t)?'Lo organiza Gano Excel':'Lo produce la mesa')}))}]))},
+  return out27(Q,'Vamos a crear el evento. Son 5 pasos cortos y al final lo mandas a Finanzas.\n\n*1 de 5 · ¿Qué evento es?*'+(rapTipos26(ms).length>ts.length?' Si no está en la lista, escríbelo.':''),lista27('Elegir tipo',[{t:'Tipo de evento',filas:ts.map(t=>({id:'tipo:'+t,t:TIP27[t]||CATALOGO[t].n,d:(SEMANAL22.includes(t)?'Semanal · ':'')+(EMPRESA.includes(t)?'Lo organiza Gano Excel':'Lo produce la mesa')}))}]))},
  pregFecha(Q){const d=Q.ses.d;const ms=Q.ms;const f=rapFecha26(ms,d.tipo);d.sug=f;Q.ses.paso='fecha';
   return out27(Q,`*2 de 5 · ¿Qué día?* Escribe la fecha (ej.: *15/01* o *15 de enero*) o toca la sugerida.${MIN_DIAS[d.tipo]?`\nUn ${TIP27[d.tipo]||CATALOGO[d.tipo].n} necesita al menos ${MIN_DIAS[d.tipo]} días de preparación.`:''}`,bts27(['f:'+f,fch27(f)],['f:'+addDays(f,7),fch27(addDays(f,7))],['f:otra','Otra fecha']))},
  pregHora(Q){const d=Q.ses.d;const b=rapUlt26(Q.ms,d.tipo);const h0=b?.horaInicio||'18:00';const h1=h0==='19:00'?'18:00':'19:00';Q.ses.paso='hora';
   return out27(Q,'*3 de 5 · ¿A qué hora empieza?* Escribe la hora con a. m. o p. m. (ej.: *7 pm* o *7:30 p. m.*).',bts27(['h:'+h0,h12(h0)],['h:'+h1,h12(h1)],['h:otra','Otra hora']))},
- pregLugar(Q){const d=Q.ses.d;const ms=Q.ms;const b=rapUlt26(ms,d.tipo);Q.ses.paso='lugar';
+ pregLugar(Q){const d=Q.ses.d;const ms=Q.ms;if(VIRT[d.tipo])return d.vuelve?this.resumen(Q):this.pregOrador(Q);const b=rapUlt26(ms,d.tipo);Q.ses.paso='lugar';
   const L=S.lugares.filter(v=>v.tipo!=='Virtual'&&lgNorm(v.ciudad)===lgNorm(ms.ciudad)).sort((a,c)=>(c.id===b?.lugarId)-(a.id===b?.lugarId)||String(a.nombre).localeCompare(c.nombre)).slice(0,8);
   const F=L.map(v=>({id:'lug:l:'+v.id,t:v.nombre,d:jn(v.id===b?.lugarId?'El de la última vez':'',v.direccion,v.capacidad?num(+v.capacidad)+' personas':'')}));
   if(b&&b.lugar&&!L.some(v=>v.id===b.lugarId))F.unshift({id:'lug:ult',t:b.lugar,d:'El de la última vez'});F.push({id:'lug:otro',t:'Otro lugar',d:'Escribes el nombre y la capacidad'});
@@ -7846,16 +7986,17 @@ FL27.crear={ini(Q){const ms=Q.ms;set27(Q,'crear','tipo',{});const ts=rapTipos26(
  pregOrador(Q){const d=Q.ses.d;Q.ses.paso='orador';const L=bancoOrd({tipo:d.tipo,mesaId:Q.ms.id}).slice(0,9);
   return out27(Q,'*5 de 5 · ¿Quién habla?* Elige del banco de líderes (primero los de nivel recomendado para este evento) o escribe el nombre.',lista27('Elegir orador',[{t:'Banco de líderes',filas:L.map(({o})=>({id:'ora:'+o.id,t:sinRango27(oraNombre(o)),d:jn(o.rango,o.ciudad,'Nivel '+nivelDe(o).k)})).concat([{id:'ora:otro',t:'Escribir otro nombre',d:'Si no está en la lista'}])}]))},
  resumen(Q){const d=Q.ses.d;Q.ses.paso='confirmar';const e=this.armar(Q);const fal=fichaFalta(e);d.e=e;
-  return out27(Q,`Así queda:\n• *${e.nombre}*\n• ${fch27(e.fecha)} · ${h12(e.horaInicio)} (apertura ${h12(e.horaApertura)})\n• ${e.lugar||'Lugar por definir'}${e.capacidad?' · '+num(+e.capacidad)+' personas':''}\n• Orador: ${e.orador}\n• Entrada: ${e.modo==='gratis'?'gratis':e.precio?monE(e.precio,e.moneda)+(e.modo==='2x1'?' (2x1)':''):'por definir'}${+e.meta?' · meta '+e.meta+' personas':''}\n• Presupuesto: ${e.presupuesto?.listo?monE(presTotal(e),e.moneda):'por definir'}\n• ${rapUlt26(Q.ms,e.tipo)?'Comités y capitán del evento se copian del último '+(TIP27[e.tipo]||'evento')+'.':'Comités: los 7 · capitán del evento: tú.'}${fal.length?`\n⚠️ Falta: ${fal.join(', ')}. Se guarda como borrador y lo completas en el portal.`:''}\n\n¿Lo envío a Finanzas para aprobar el presupuesto?`,
+  return out27(Q,`Así queda:\n• *${e.nombre}*\n• ${fch27(e.fecha)} · ${h12(e.horaInicio)} (apertura ${h12(e.horaApertura)})\n• ${e.lugar||'Lugar por definir'}${e.capacidad?' · '+num(+e.capacidad)+' personas':''}\n${e.tema?'• Tema: '+e.tema+'\n':''}• Orador: ${e.orador}\n• Entrada: ${e.modo==='gratis'?'gratis':e.precio?monE(e.precio,e.moneda)+(e.modo==='2x1'?' (2x1)':''):'por definir'}${+e.meta?' · meta '+e.meta+' personas':''}\n• Presupuesto: ${e.presupuesto?.listo?monE(presTotal(e),e.moneda):'por definir'}\n• ${rapUlt26(Q.ms,e.tipo)?'Comités y capitán del evento se copian del último '+(TIP27[e.tipo]||'evento')+'.':'Comités: los 7 · capitán del evento: tú.'}${fal.length?`\n⚠️ Falta: ${fal.join(', ')}. Se guarda como borrador y lo completas en el portal.`:''}\n\n¿Lo envío a Finanzas para aprobar el presupuesto?`,
    bts27(['c:enviar',fal.length?'Guardar borrador':'Enviar a Finanzas'],['c:cambiar','Cambiar algo'],['c:cancelar','Cancelar']))},
- armar(Q){const d=Q.ses.d;const ms=Q.ms;R26.ms=ms.id;R26.id=d.id=d.id||(isDemo(ms.id)?'demo-':'')+uid();R26.e={tipo:d.tipo,fecha:d.fecha,horaInicio:d.hora,horaApertura:'',lugarK:d.lugarK,lugar:d.lugar||'',capacidad:d.capacidad||'',orador:d.orador};
+ armar(Q){const d=Q.ses.d;const ms=Q.ms;R26.ms=ms.id;R26.id=d.id=d.id||(isDemo(ms.id)?'demo-':'')+uid();R26.e={tipo:d.tipo,fecha:d.fecha,horaInicio:d.hora,horaApertura:'',lugarK:d.lugarK,lugar:d.lugar||'',capacidad:d.capacidad||'',orador:d.orador,tema:d.tema};
   const e=rapEv26(ms);e.capitanEv=Q.p.id;if(d.oradorId){e.oradorId=d.oradorId}
   if(d.modo){e.modo=d.modo;if(d.modo==='gratis')e.precio=0}if(d.precio)e.precio=d.precio;if(d.meta)e.meta=d.meta;
   if(d.pres){const items={};for(const [k] of PRES_ITEMS)items[k]=Math.round(+d.pres[k]||0);e.presupuesto={items,listo:true,total:PRES_ITEMS.reduce((a,[k])=>a+items[k],0),nota:d.presNota||'Por WhatsApp'}}
   return e},
  ref(Q){const ms=Q.ms;const mon=mon26(ms);const r=lgRefs({ciudad:ms.ciudad,mon});if(!r||!r.n)return null;const it={};for(const [k] of PRES_ITEMS)it[k]=r.rub[k]?.avg?Math.round(r.rub[k].avg/1000)*1000:0;const t=PRES_ITEMS.reduce((a,[k])=>a+it[k],0);return t?{it,t,mon}:null},
  // lo que la ficha necesita y no se pudo copiar de un evento anterior se pregunta aquí (modo, precio, meta, presupuesto)
- siguiente(Q){const d=Q.ses.d;const e=this.armar(Q);const fal=fichaFalta(e);const mon=mon26(Q.ms);
+ siguiente(Q){const d=Q.ses.d;if(CON_TEMA.includes(d.tipo)&&d.tema===undefined){Q.ses.paso='tema';return out27(Q,'¿Cuál es el tema? Sale en el flyer. Escríbelo corto, o toca *Todavía no*.',bts27(['tm:no','Todavía no']))}
+  const e=this.armar(Q);const fal=fichaFalta(e);const mon=mon26(Q.ms);
   if(fal.includes('modo de boletería')){Q.ses.paso='modo';return out27(Q,'Este tipo de evento es nuevo en la mesa. ¿Cómo es la entrada?',bts27(['md:valor','Con valor'],['md:gratis','Gratis'],['md:2x1','Promoción 2x1']))}
   if(fal.includes('precio')){Q.ses.paso='precio';return out27(Q,`¿Cuánto vale la entrada? Escribe el valor en ${MON26[mon]||mon} (ej.: *40.000*).`)}
   if(fal.includes('meta de asistentes')){const m=Math.round((+e.capacidad||100)*.8);Q.ses.paso='meta';return out27(Q,'¿Cuál es la meta de asistentes?',bts27(['mt:'+m,m+' personas'],['mt:'+Math.round(m*.6),Math.round(m*.6)+' personas']))}
@@ -7887,6 +8028,7 @@ Referencia de ${Q.ms.ciudad} (promedio por rubro de los eventos cerrados): *${mo
    let o=id.startsWith('ora:')?S.oradores.find(x=>x.id===id.slice(4)):null;if(!o&&tx){o=oraPorNombre(tx);if(!o){d.orador=tx.trim().slice(0,80);d.oradorId='';return d.vuelve?this.resumen(Q):this.siguiente(Q)}}
    if(!o)return out27(Q,'Elige el orador de la lista o escribe el nombre.');d.orador=oraNombre(o);d.oradorId=o.id;return d.vuelve?this.resumen(Q):this.siguiente(Q)}
   if(p==='oradorNom'){if(!tx.trim())return out27(Q,'Escribe el nombre del orador.');const o=oraPorNombre(tx);d.orador=o?oraNombre(o):tx.trim().slice(0,80);d.oradorId=o?.id||'';return d.vuelve?this.resumen(Q):this.siguiente(Q)}
+  if(p==='tema'){if(id!=='tm:no'&&!tx.trim())return out27(Q,'Escribe el tema o toca *Todavía no*.');d.tema=id==='tm:no'?'':tx.trim().slice(0,90);return this.siguiente(Q)}
   if(p==='modo'){const m=id.startsWith('md:')?id.slice(3):/grat/.test(f27(tx))?'gratis':/2x1|dos por uno/.test(f27(tx))?'2x1':/valor|pag|precio/.test(f27(tx))?'valor':'';if(!m)return out27(Q,'Toca una opción.');d.modo=m;return this.siguiente(Q)}
   if(p==='precio'){const v=plata27(tx);if(!(v>0))return out27(Q,'Escribe el precio como número, por ejemplo *40.000*.');d.precio=v;return this.siguiente(Q)}
   if(p==='meta'){const v=id.startsWith('mt:')?+id.slice(3):plata27(tx);if(!(v>0))return out27(Q,'Escribe la meta como número.');d.meta=v;return this.siguiente(Q)}
@@ -7970,6 +8112,7 @@ FL27.aprobar={ini(Q){const e=Q.e;if(!e)return sin27(Q);const rv=tEv27(e).filter(
 async function flyImg27(e){try{const cv=await Promise.race([flyRender(e,'feed',1),new Promise((_,r)=>setTimeout(()=>r(new Error('lento')),5000))]);const k=360/cv.width;const c=document.createElement('canvas');c.width=360;c.height=Math.round(cv.height*k);c.getContext('2d').drawImage(cv,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.72)}catch(err){return foto27('Flyer · '+cut27(e.nombre,18),fch27(e.fecha)+' · '+(e.lugar||''))}}
 const puedeFly27=Q=>Q.rol==='capmesa'||(Q.rol==='capcom'&&Q.com===COM_COM);
 FL27.flyer={async ini(Q){const e=Q.e;if(!e)return sin27(Q);fin27(Q);
+  if(!flyHace(e))return out27(Q,`El flyer de ${CATALOGO[e.tipo]?.n||'este evento'} no lo hacemos nosotros. Si ya te lo mandaron, súbelo en el portal, en la pestaña Flyer del evento.`,bts27(['menu','Menú']));
   if(!e.orador||!oradorOK(e)){return out27(Q,`El flyer de «${e.nombre}» todavía no sale: ${e.orador?nom27(e.orador)+' no ha confirmado':'no hay orador'}. Sin orador confirmado no hay flyer ni publicidad.`,bts27(['fy:avisar','Avisar a Oradores'],['menu','Menú']))}
   const img=await flyImg27(e);const ok=flyAprobado27(e);const ch=flyChecks(e);const v=ch.filter(c=>c[0]==='v'),w=ch.filter(c=>c[0]==='w');
   if(ok){out27(Q,`Flyer de «${e.nombre}» · *aprobado*${publicable(e)?' y a la venta':''}.`,null,{adj:{tipo:'foto',src:img,nombre:'flyer.jpg'}});return out27(Q,'¿Lo compartes?',bts27(['go:compartir','Compartir flyer'],['menu','Menú']))}
@@ -7986,7 +8129,7 @@ FL27.flyer={async ini(Q){const e=Q.e;if(!e)return sin27(Q);fin27(Q);
   if(id==='fy:avisar'||id==='fy:pedir'){fin27(Q);const co=waHumano(Object.assign(base27(Q),{eventoId:e.id,mesaId:e.mesaId}),Q.nombre,id==='fy:avisar'?'¿Ya confirmó el orador? Necesitamos el flyer.':'Por favor revisa y aprueba el flyer.',id==='fy:avisar'?COM_ORA:COM_COM);return out27(Q,co?`Listo, le escribí a ${co.paraNombre}.`:'Listo, le avisé al equipo.',bts27(['menu','Menú']))}
   return false}};
 const flyAprobado27=e=>!!e.flyerAprob&&!e.flyerRehacer&&flyerOK(e);
-FL27.compartir={async ini(Q){const e=Q.e;if(!e)return sin27(Q);if(!flyAprobado27(e)){fin27(Q);return out27(Q,'Primero hay que aprobar el flyer. Escribe *flyer*.',bts27(['go:flyer','Ver flyer']))}
+FL27.compartir={async ini(Q){const e=Q.e;if(!e)return sin27(Q);if(!flyHace(e))return FL27.flyer.ini(Q);if(!flyAprobado27(e)){fin27(Q);return out27(Q,'Primero hay que aprobar el flyer. Escribe *flyer*.',bts27(['go:flyer','Ver flyer']))}
   const img=await flyImg27(e);set27(Q,'compartir','conf',{});out27(Q,msgFly26(e),null,{adj:{tipo:'foto',src:img,nombre:'flyer.jpg'}});
   return out27(Q,'👆 Mantén presionada la imagen y toca *Reenviar* para mandarla a tus grupos y estados. ¿Ya la compartiste?',bts27(['cp:si','Ya lo compartí'],['menu','Después']))},
  async paso(Q,inp){if(inp.id!=='cp:si')return false;const e=Q.e;fin27(Q);const L=(e.difusion27||[]).concat([{por:Q.nombre,porId:Q.p?.id||'',cuando:waNow().toISOString(),via:'WhatsApp'}]);await upd('eventos',e.id,{difusion27:L});log27(Q,e,'Compartió el flyer','Grupos y estados');

@@ -72,7 +72,7 @@ export async function flyersAlConfirmar(mo: Motor, d: DepsFlyer, ahora = Date.no
   for (const e0 of [...S.eventos].sort((a: any, b: any) => String(a.fecha) < String(b.fecha) ? -1 : 1)) {
     if (hechos.length >= MAX_POR_VUELTA) break;
     let e = e0;
-    if (e.serieId || e.demo || e.flyer || !e.orador || !e.fecha || e.fecha < hoy || e.estado === 'CANCELADO' || !M.aprobadoEv(e) || !M.oradorOK(e) || !M.comitesEv(e).includes('Comunicaciones')) continue;
+    if (e.serieId || e.demo || e.flyer || !M.flyHace(e) || !e.orador || !e.fecha || e.fecha < hoy || e.estado === 'CANCELADO' || !M.aprobadoEv(e) || !M.oradorOK(e) || !M.comitesEv(e).includes('Comunicaciones')) continue;
     if (M.flyListo(e)) continue;
     if (e.flyerEd?.cuando && ahora - Date.parse(e.flyerEd.cuando) < REPOSO) continue;   // lo están editando: se arma y se avisa una sola vez
     const fallo = e.flyerFallo; if (fallo && fallo.clave === M.flyClave(e) && ahora - Date.parse(fallo.cuando) < H) continue;   // si falló, reintenta cada hora
