@@ -13,9 +13,23 @@ export type DepsFlyer = {
   bajar: (url: string) => Promise<Uint8Array | null>;
   dibujar?: (r: Receta, ay: Ayudas) => Promise<Uint8Array>;                    // diseño original (eventos de las mesas)
   medir?: (bytes: Uint8Array, ay: Ayudas) => Promise<boolean | null>;          // ¿la foto llega a medio cuerpo?
+  completar?: (bytes: Uint8Array, ay: Ayudas) => Promise<Uint8Array | null>;   // con IA, hasta la cintura (solo si hay clave)
   perfil?: (tel: string) => Promise<{ foto?: string; rango?: string } | null>; // foto y rango que la persona subió al registrarse
 };
-const ayudas = (M: any): Ayudas => ({ flyCut: M.flyCut, flyLineas: M.flyLineas, flyEncaja: M.flyEncaja, flyMedio: M.flyMedio });
+const ayudas = (M: any): Ayudas => ({ flyCut: M.flyCut, flyLineas: M.flyLineas, flyEncaja: M.flyEncaja, flyMedio: M.flyMedio, flyTono: M.flyTono, flyCara: M.flyCara });
+// Foto que solo trae cara y hombros: se completa con IA una sola vez por foto. La original queda intacta en el banco; si no sale bien
+// queda anotado y ORA-02 le pide al orador una de medio cuerpo, como siempre.
+async function completarFoto(mo: Motor, d: DepsFlyer, o: any, ahora: number): Promise<void> {
+  const M = mo.M; if (!d.completar || !d.medir || !o?.foto || o.fotoIA?.de === M.flyHuella(o.foto)) return;
+  const de = M.flyHuella(o.foto), cuando = new Date(ahora).toISOString(), b = await d.bajar(o.foto); if (!b) return;
+  const ok = o.fotoMedio?.de === de && typeof o.fotoMedio.ok === 'boolean' ? o.fotoMedio.ok : await d.medir(b, ayudas(M)).catch(() => null);
+  if (ok !== false) return;
+  let url = '', falla = '';
+  try { const r = await d.completar(b, ayudas(M)); if (r) url = await d.subir(`oradores/${o.id}-ia-${Math.random().toString(36).slice(2, 8)}.png`, r, 'image/png'); else falla = 'no quedó bien'; }
+  catch (err) { falla = String((err as any)?.message || err).slice(0, 160); console.error('completar foto', o.id, falla); }
+  await M.upd('oradores', o.id, { fotoIA: url ? { de, url, cuando } : { de, falla, cuando }, ...(o.fotoMedio?.de === de ? {} : { fotoMedio: { de, ok: false, cuando } }) });
+  await mo.esperar();
+}
 type Motor = { S: any; M: any; esperar: () => Promise<void> };
 
 const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
@@ -87,6 +101,7 @@ export async function flyersAlConfirmar(mo: Motor, d: DepsFlyer, ahora = Date.no
         if (!o.rango && p?.rango) c.rango = p.rango;
         await M.upd('oradores', o.id, c); await mo.esperar();
       }
+      for (const { o } of M.flySpeakers(e)) if (o) await completarFoto(mo, d, S.oradores.find((x: any) => x.id === o.id), ahora);
       e = S.eventos.find((x: any) => x.id === e0.id) || e;
       const sp = M.flySpeakers(e); if (!sp.length || !sp[0].foto) continue;
       const medidas = new Map<string, boolean | null>();
@@ -119,7 +134,7 @@ export async function recibirImagen(tel: string, bajarMedia: () => Promise<{ byt
   const pedido = !evPropio && !evEstilo && S.mensajes.filter((m: any) => m.dir === 'out' && m.codigo === 'SER-05' && e164(m.telefono) === t && m.enviado && ahora - Date.parse(m.enviado) < 72 * H)
     .find((m: any) => !S.mesas.find((x: any) => x.id === m.mesaId)?.flyer?.fondo);
   // 3) la foto del orador que todavía no la tenía, o la de medio cuerpo que se le pidió
-  const orador = !evPropio && !evEstilo && !pedido && S.oradores.find((o: any) => e164(o.whatsapp || '') === t && (!o.foto || M.flySoloCara(o)));
+  const orador = !evPropio && !evEstilo && !pedido && S.oradores.find((o: any) => e164(o.whatsapp || '') === t && (!o.foto || M.flyFotoCorta(o)));
   if (!evPropio && !evEstilo && !pedido && !orador) return null;
   const b = await bajarMedia();
   const mime = b ? String(b.mime || '').split(';')[0] : '';
@@ -145,8 +160,9 @@ export async function recibirImagen(tel: string, bajarMedia: () => Promise<{ byt
   }
   const url = await d.subir(`oradores/${orador.id}-${rnd}.${EXT[mime]}`, b.bytes, mime);
   const medio = d.medir ? await d.medir(b.bytes, ayudas(M)).catch(() => null) : null;
-  await M.upd('oradores', orador.id, { foto: url, fotoCuando: iso, fotoMedio: medio === null ? null : { de: M.flyHuella(url), ok: medio, cuando: iso, dicho: true } });
+  await M.upd('oradores', orador.id, { foto: url, fotoCuando: iso, fotoMedio: medio === null ? null : { de: M.flyHuella(url), ok: medio, cuando: iso, dicho: !d.completar } });
   await mo.esperar();
+  if (medio === false && d.completar) return `¡Gracias, ${String(orador.nombre || '').split(' ')[0]}! La guardé. Como solo se ven cara y hombros, la completamos hasta la cintura con inteligencia artificial para el flyer, sin tocar tu cara. Si tienes una de medio cuerpo, mándamela y usamos esa.`;
   if (medio === false) return `¡Gracias, ${String(orador.nombre || '').split(' ')[0]}! La guardé, pero solo se ven cara y hombros. ¿Me mandas una de medio cuerpo? De frente, de la cabeza a la cintura, con buena luz y fondo liso.`;
   return `¡Gracias, ${String(orador.nombre || '').split(' ')[0]}! Con esta foto armamos el flyer del evento.`;
 }

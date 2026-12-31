@@ -3764,7 +3764,7 @@ const flySinRango=n=>String(n||'').replace(/^(diamante( ejecutivo| premier| roya
 const flyEv=el=>S.eventos.find(x=>x.id===el?.dataset?.id);
 const flyTask=e=>S.tareas.find(x=>x.eventoId===e.id&&x.titulo===FLY_TASK);
 function flySpk(o,nombre){const nm=o?.nombre||flySinRango(nombre)||nombre||'';const g=flyNorm(o?.genero);
- return{o,id:o?.id||flyNorm(nm),nombre:nm,rango:o?.rango||flyRangoTxt(nombre)||'',foto:oraFoto(o),ini:ini(nm),fem:/^(f|mujer)/.test(g)}}
+ return{o,id:o?.id||flyNorm(nm),nombre:nm,rango:o?.rango||flyRangoTxt(nombre)||'',foto:flyFotoIA(o)||oraFoto(o),ini:ini(nm),fem:/^(f|mujer)/.test(g)}}
 function flySpeakers(e){const out=[];if(e.orador){const o=(e.oradorId&&S.oradores.find(x=>x.id===e.oradorId))||oraPorNombre(e.orador);out.push(flySpk(o,e.orador))}
  for(const id of e.flyerOradores||[]){const o=S.oradores.find(x=>x.id===id);if(o&&!out.some(s=>s.o&&s.o.id===o.id))out.push(flySpk(o,oraNombre(o)))}
  // personas agregadas en el editor que no están en el banco: solo van en este flyer
@@ -3812,7 +3812,7 @@ function flyChecks(e){const d=flyData(e);const out=[];
  if(!d.ini.t)out.push(['v','Falta la hora de inicio.']);else if(!d.ini.ok)out.push(['w',`La hora de inicio (${d.ini.t}) no dice AM o PM.`]);
  if(!d.ap.t)out.push(['w','Falta la hora de apertura de puertas.']);else if(!d.ap.ok)out.push(['w',`La apertura (${d.ap.t}) no dice AM o PM.`]);
  if(temaDeNegocio(e))out.push(['w','La Masterclass es para invitados: el tema habla del negocio o de rangos. Cámbialo por uno de educación.']);
- d.spk.forEach(s=>{if(!s.foto)out.push(['w',`Falta la foto de ${s.nombre}: sale con sus iniciales.`]);if(!s.rango&&!s.solo)out.push(['w',`${s.nombre} no tiene rango en el banco de líderes.`]);if(s.foto&&flySoloCara(s.o))out.push(['w',`La foto de ${s.nombre} solo muestra cara y hombros: pídele una de medio cuerpo.`])});
+ d.spk.forEach(s=>{if(!s.foto)out.push(['w',`Falta la foto de ${s.nombre}: sale con sus iniciales.`]);if(!s.rango&&!s.solo)out.push(['w',`${s.nombre} no tiene rango en el banco de líderes.`]);if(s.foto&&flySoloCara(s.o))out.push(['w',`La foto de ${s.nombre} solo muestra cara y hombros: pídele una de medio cuerpo.`]);if(s.foto&&s.foto===flyFotoIA(s.o))out.push(['w',`La foto de ${s.nombre} se completó con IA hasta la cintura: mírala bien antes de aprobar. En «Editar flyer» puedes volver a la original.`])});
  return out}
 
 // ---------- utilidades de dibujo ----------
@@ -4171,7 +4171,21 @@ function flyEncaja(o,p,w,h){if(o.cara){const c=flyCara(p,w,h),F=Math.min((o.base
 function flyMedio(p,w,h){const c=flyCara(p,w,h);if(!c)return null;let y0=0;for(let y=0;y<h*.75;y++){let m=0;for(let x=0;x<w;x++){const i=(y*w+x)*4,R=p[i],G=p[i+1],B=p[i+2],cb=128-.169*R-.331*G+.5*B,cr=128+.5*R-.419*G-.081*B;if(p[i+3]>200&&R>50&&cr>136&&cr<175&&cb>75&&cb<127)m++}if(m>c*.5){y0=y;break}}return(h-y0)/c>=2.7}
 // En el banco queda oradores.fotoMedio={de,ok}: «de» dice de cuál foto se habla, para que al cambiarla ya no cuente
 const flyHuella=f=>f?String(f).length+':'+String(f).slice(-24):'';
-const flySoloCara=o=>!!o?.foto&&o.fotoMedio?.ok===false&&o.fotoMedio.de===flyHuella(o.foto);
+const flyFotoCorta=o=>!!o?.foto&&o.fotoMedio?.ok===false&&o.fotoMedio.de===flyHuella(o.foto);
+// Si la foto era corta, el servidor la completa con IA hasta la cintura y la deja aparte en oradores.fotoIA={de,url}: la original no se toca
+// y la cara que sale es la de la original. Al cambiar la foto del orador deja de contar.
+const flyFotoIA=o=>o?.foto&&o.fotoIA?.de===flyHuella(o.foto)&&FOTO_OK.test(o.fotoIA.url||'')?o.fotoIA.url:'';
+const flySoloCara=o=>flyFotoCorta(o)&&!flyFotoIA(o);
+// Empareja la luz de fotos tomadas en sitios distintos: quita el tinte (busca algo blanco o gris: camisa, cuello) y sube o baja la
+// exposición según las partes claras de TODA la foto. No mira el color de la piel ni lo lleva a un tono fijo: a nadie se le aclara la cara
+// para parecerse a otro. Sin nada blanco de referencia casi no toca la foto. Cambia p y devuelve lo que aplicó.
+function flyTono(p,w,h){const N=w*h*4,H=new Uint32Array(256);let n=0;for(let i=0;i<N;i+=4)if(p[i+3]>200){H[(p[i]*77+p[i+1]*150+p[i+2]*29)>>8]++;n++}if(n<500)return null;
+ const pc=q=>{let a=0;for(let i=0;i<256;i++){a+=H[i];if(a>=n*q)return i}return 255},p90=pc(.9),p98=Math.max(1,pc(.98)),y0=Math.max(p90*.85,100);let c=0,R=0,G=0,B=0;
+ for(let i=0;i<N;i+=4)if(p[i+3]>200){const r=p[i],g=p[i+1],b=p[i+2],y=(r*77+g*150+b*29)>>8;if(y<y0||Math.max(r,g,b)-Math.min(r,g,b)>y*.2||r>b*1.14)continue;c++;R+=r;G+=g;B+=b}
+ const ref=c>n*.006,k=[1,1,1];if(ref){const m=(R+G+B)/3;[R,G,B].forEach((v,j)=>k[j]=1+Math.max(-.1,Math.min(.1,(m/v-1)*.8)))}
+ const e=Math.max(.9,Math.min(ref?1.45:1.12,1+(226/p98-1)*.85)),T=k.map(q=>{const t=new Uint8Array(256);for(let i=0;i<256;i++){const x=i/255;t[i]=Math.min(255,Math.round(255*x*e/(1+(e-1)*x)*q))}return t});
+ if(Math.abs(e-1)<.03&&k.every(q=>Math.abs(q-1)<.012))return{luz:1,color:[1,1,1],ref};
+ for(let i=0;i<N;i+=4)if(p[i+3]){p[i]=T[0][p[i]];p[i+1]=T[1][p[i+1]];p[i+2]=T[2][p[i+2]]}return{luz:e,color:k,ref}}
 // ---------- lo editado a mano: evento.flyerEd ----------
 // { ov:{ <pieza>:{ p:{<diseño>:{dx,dy,k}}, t:{<renglón>:{de,a}}, c, f, src, cir, h } }, mas:[piezas agregadas], bg, spk:[personas], por, cuando }
 // · La posición se guarda por diseño (familia y número de speakers), porque cada uno acomoda las piezas distinto.
@@ -4182,7 +4196,7 @@ function flyAplicar(e,r){const ed=e.flyerEd;if(!ed)return r;const D=flyDis(e),ov
  const piv={};r.ops=r.ops.filter(o=>!ov[o.id]?.h);
  for(const o of r.ops){const v=ov[o.id];if(!v)continue;const p=v.p?.[/^mas/.test(o.id)?'*':D]||{},k=p.k||1,dx=p.dx||0,dy=p.dy||0;
   const c=piv[o.id]=piv[o.id]||(o.k==='foto'?[o.cx,o.base]:o.k==='img'||o.k==='caja'?[o.x+o.w/2,o.y+o.h/2]:[o.x,o.y]);
-  if(o.k==='foto'){o.cx+=dx;if(o.cara){o.esc=k;o.dy=dy}else{o.base+=dy;o.w*=k;o.h*=k}if(FOTO_OK.test(v.src||''))o.src=v.src;if(v.cir)o.cir=1}
+  if(o.k==='foto'){o.cx+=dx;if(o.cara){o.esc=k;o.dy=dy}else{o.base+=dy;o.w*=k;o.h*=k}if(FOTO_OK.test(v.src||''))o.src=v.src;if(v.org){const q=flySpeakers(e).find(q=>'foto:'+q.id===o.id);if(q&&o.src===flyFotoIA(q.o))o.src=oraFoto(q.o)}if(v.cir)o.cir=1;if(v.luz===0)o.luz=0}
   else{o.x=c[0]+(o.x-c[0])*k+dx;o.y=c[1]+(o.y-c[1])*k+dy;for(const q of ['w','h','r','sz'])if(o[q])o[q]*=k;
    if(o.k==='img'&&FOTO_OK.test(v.src||''))o.src=v.src}
   const ts=o.k==='col'?o.items:o.k==='t'?o.runs||[o]:[];
@@ -4234,7 +4248,7 @@ async function flyOriginal(e,x,zonas){if(FLY_SIN)return false;const {bg,ops}=fly
   else if(o.k==='caja'){x.fillStyle=o.c;flyRR(x,o.x,o.y,o.w,o.h,o.r);x.fill();zona(o.x,o.y,o.w,o.h)}
   else if(o.k==='col'){let y=o.y;for(const t of o.items){const L=flyLineas(t,o.w,s=>run({s,f:t.f},t.sz));L.forEach((s,i)=>linea({s,f:t.f,sz:t.sz,c:t.c,w:o.w,al:o.al},o.x,y+i*t.sz*1.12));const k=o.items[o.items.indexOf(t)+1];y+=(L.length-1)*t.sz*1.12+(t.gap||0)+(k?k.sz*1.02:0)}}
   else if(o.k==='foto'){const f=im.get(o.src),r=f&&!o.cir&&flyRecorte(f);
-   if(r){r.px=r.px||(o.cara?r.getContext('2d').getImageData(0,0,r.width,r.height).data:0);const {x:X,y:Y,w,h}=flyEncaja(o,r.px,r.width,r.height);const c=document.createElement('canvas');const h2=o.cara?Math.min(h,o.base+(o.dy||0)-Y):h;c.width=Math.max(1,Math.ceil(w));c.height=Math.max(1,Math.ceil(h2));const z=c.getContext('2d');z.drawImage(r,0,0,w,h);
+   if(r){if(!r.px){const q=r.getContext('2d').getImageData(0,0,r.width,r.height);r.px=q.data.slice();flyTono(q.data,r.width,r.height);r.luz=document.createElement('canvas');r.luz.width=r.width;r.luz.height=r.height;r.luz.getContext('2d').putImageData(q,0,0)}const {x:X,y:Y,w,h}=flyEncaja(o,r.px,r.width,r.height);const c=document.createElement('canvas');const h2=o.cara?Math.min(h,o.base+(o.dy||0)-Y):h;c.width=Math.max(1,Math.ceil(w));c.height=Math.max(1,Math.ceil(h2));const z=c.getContext('2d');z.drawImage(o.luz===0?r:r.luz,0,0,w,h);
     if(o.fade){const h=h2,g=z.createLinearGradient(0,h*.72,0,h);g.addColorStop(0,'rgba(0,0,0,1)');g.addColorStop(1,'rgba(0,0,0,0)');z.globalCompositeOperation='destination-in';z.fillStyle=g;z.fillRect(0,0,w,h)}
     x.drawImage(c,X,Y);zona(X,Y,w,o.cara?Math.min(h2,Math.max(60,1060-Y)):h2)}
    else{const D=Math.min(o.w,o.h)*(o.esc||1)*(o.cara?.76:.82),cy=(o.cara?o.top+Math.min(o.h,D/(o.esc||1)*1.3)/2:o.base-D/2-o.h*.13)+(o.dy||0);zona(o.cx-D/2-9,cy-D/2-9,D+18,D+18);x.save();x.beginPath();x.arc(o.cx,cy,D/2+9,0,7);x.fillStyle=o.aro;x.fill();x.beginPath();x.arc(o.cx,cy,D/2,0,7);x.clip();
@@ -4431,7 +4445,7 @@ function fePanel(){if(!FE.el)return;const P=FE.el.querySelector('.fe-pan'),e=FE.
   P.innerHTML=`<div class="fe-t"><b>${esc(feNombre(id))}</b><button type="button" class="btn s gh" data-f="listo">Listo</button></div>
   ${T.map((t,i)=>`<label class="fe-c"><span>${T.length>1?'Texto '+(i+1):'Texto'}</span><input class="osel" type="text" maxlength="120" data-c="txt" data-i="${i}" value="${esc(t.s)}"></label>`).join('')}
   ${foto||img&&!/^pin/.test(id)?`<button type="button" class="btn s" data-f="foto">${foto?'Cambiar foto en este flyer':'Cambiar imagen'}</button>`:''}
-  ${foto?`<label class="fe-chk"><input type="checkbox" data-c="cir"${v.cir?' checked':''}> Mostrar en círculo</label>`:''}
+  ${foto?`<label class="fe-chk"><input type="checkbox" data-c="cir"${v.cir?' checked':''}> Mostrar en círculo</label><label class="fe-chk"><input type="checkbox" data-c="luz"${v.luz===0?'':' checked'}> Emparejar la luz y el color</label>${flySpeakers(e).some(s=>'foto:'+s.id===id&&flyFotoIA(s.o))?`<label class="fe-chk"><input type="checkbox" data-c="org"${v.org?' checked':''}> Usar la foto original, sin completar con IA</label>`:''}`:''}
   <label class="fe-c"><span>Tamaño <output>${Math.round(p.k*100)} %</output></span><input type="range" min="25" max="300" step="1" data-c="tam" value="${Math.round(p.k*100)}"></label>
   ${T.length?`<div class="fe-c"><span>Color</span><div class="fe-col">${feColores.map(c=>`<button type="button" data-f="color" data-v="${c}" style="background:${c}" aria-label="Color ${c}" aria-pressed="${v.c===c}"></button>`).join('')}<input type="color" data-c="color" value="${/^#[0-9a-f]{6}$/i.test(v.c||'')?v.c:'#C80000'}" aria-label="Otro color"></div></div>
   <label class="fe-c"><span>Letra</span><select class="osel" data-c="letra"><option value="">La del diseño</option>${FLY_LETRAS.map(([k,n])=>`<option value="${k}"${v.f===k?' selected':''}>${n}</option>`).join('')}</select></label>`:''}
@@ -4455,7 +4469,8 @@ function feEscribe(ev){const t=ev.target,c=t.dataset.c;if(!c)return;ev.stopPropa
  else if(c==='tam'){fePaso('tam'+id);fePos(id).k=+t.value/100;t.parentElement.querySelector('output').textContent=t.value+' %'}
  else if(c==='color'){fePaso('color'+id);feOv(id).c=t.value.toUpperCase()}
  else if(c==='letra'){if((ed.ov[id]?.f||'')===t.value)return;fePaso();if(t.value)feOv(id).f=t.value;else delete feOv(id).f}
- else if(c==='cir'){fePaso();if(t.checked)feOv(id).cir=1;else delete feOv(id).cir}
+ else if(c==='cir'||c==='org'){fePaso();if(t.checked)feOv(id)[c]=1;else delete feOv(id)[c]}
+ else if(c==='luz'){fePaso();if(t.checked)delete feOv(id).luz;else feOv(id).luz=0}
  FE.el.querySelector('[data-f=atras]').disabled=false;fePinta()}
 const feAgrega=o=>{fePaso();const ed=FE.e.flyerEd;o.id='mas'+Date.now().toString(36);ed.mas=[...(ed.mas||[]),o];FE.sel=o.id;fePinta();fePanel()};
 // Lo que no se puede deshacer pide un segundo toque en el mismo botón

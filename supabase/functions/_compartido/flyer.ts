@@ -55,11 +55,44 @@ export async function armarFlyer(lib: LibImagen, f: Fuentes, fondo: Uint8Array, 
 // ---------- Diseño original (Super Meeting, Academia, Seminario) ----------
 // El portal (flyOps en src27.html) dice qué va en cada lugar y aquí se dibuja con imagescript. El navegador dibuja lo mismo con canvas.
 export type Receta = { bg: string; ops: any[] };
-export type Ayudas = { flyCut: (p: Uint8ClampedArray, w: number, h: number) => 'ya' | 'si' | 'no'; flyEncaja: (o: any, p: Uint8ClampedArray, w: number, h: number) => { x: number; y: number; w: number; h: number }; flyLineas: (t: any, w: number, mide: (s: string) => number) => string[]; flyMedio?: (p: Uint8ClampedArray, w: number, h: number) => boolean | null; alMedir?: (src: string, medio: boolean | null) => void };
+export type Ayudas = { flyCut: (p: Uint8ClampedArray, w: number, h: number) => 'ya' | 'si' | 'no'; flyEncaja: (o: any, p: Uint8ClampedArray, w: number, h: number) => { x: number; y: number; w: number; h: number }; flyLineas: (t: any, w: number, mide: (s: string) => number) => string[]; flyMedio?: (p: Uint8ClampedArray, w: number, h: number) => boolean | null; flyTono?: (p: Uint8ClampedArray, w: number, h: number) => unknown; flyCara?: (p: Uint8ClampedArray, w: number, h: number) => number; alMedir?: (src: string, medio: boolean | null) => void };
 // ¿La foto llega a medio cuerpo? (para responderle al orador apenas la manda)
 export async function fotoMedioCuerpo(Image: any, bytes: Uint8Array, ay: Ayudas): Promise<boolean | null> {
   let f = await Image.decode(bytes); const k = Math.min(1, 1000 / Math.max(f.width, f.height)); if (k < 1) f = f.resize(Math.round(f.width * k), Math.round(f.height * k));
   ay.flyCut(f.bitmap, f.width, f.height); return ay.flyMedio ? ay.flyMedio(f.bitmap, f.width, f.height) : null;
+}
+
+// ---------- Completar hasta la cintura una foto que solo trae cara y hombros (con IA) ----------
+// La IA solo dibuja lo que falta por debajo: se le manda la foto puesta en un lienzo más alto y, cuando responde, la foto original se
+// vuelve a poner encima, así que la cara y todo lo que ya se veía son los de la persona. Si la IA movió o cambió esa parte, no se usa.
+const LADO = 1024, GRIS = 0xc9ccd0ff;
+export const PEDIDO_CUERPO = 'This is a real portrait that was cropped at the shoulders or chest, placed on a taller plain light-gray canvas. Extend it downward and sideways so the same person is visible from head to waist: continue the exact same clothing, same fabric, same colors, same lighting and same camera, with a natural relaxed posture and arms down or folded. Do not change, move, scale or retouch anything already visible: face, hair, skin, expression, clothing. Keep the plain light-gray background flat and uniform. No text, no logos, no pins, no jewelry added, no props. Same framing and same canvas size.';
+export async function completarCuerpo(Image: any, bytes: Uint8Array, ay: Ayudas, generar: (png: Uint8Array) => Promise<Uint8Array | null>): Promise<Uint8Array | null> {
+  let f = await Image.decode(bytes); const r0 = Math.min(1, 1000 / Math.max(f.width, f.height)); if (r0 < 1) f = f.resize(Math.round(f.width * r0), Math.round(f.height * r0));
+  const corte = ay.flyCut(f.bitmap, f.width, f.height); if (corte === 'no') return null;   // con un fondo revuelto no queda bien: se le pide otra al orador
+  let x0 = f.width, x1 = 0, y0 = f.height, y1 = 0;
+  for (let y = 0; y < f.height; y++) for (let x = 0; x < f.width; x++) if (f.bitmap[(y * f.width + x) * 4 + 3] > 60) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  if (x1 - x0 < 60 || y1 - y0 < 60) return null;
+  f = f.crop(x0, y0, x1 - x0 + 1, y1 - y0 + 1);
+  const cara = ay.flyCara ? ay.flyCara(f.bitmap, f.width, f.height) : 0; if (!cara) return null;
+  // Del pelo a la cintura hay unas 3,6 caras: así queda sitio para lo que falta
+  const k = Math.min(LADO * .95 / 3.6 / cara, LADO * .98 / f.width), w = Math.round(f.width * k), h = Math.round(f.height * k), X = Math.round((LADO - w) / 2), Y = Math.round(LADO * .05);
+  if (Y + h > LADO * .97) return null;
+  f = f.resize(w, h);
+  const lienzo = new Image(LADO, LADO).fill(GRIS); lienzo.composite(f, X, Y);
+  const res = await generar(new Uint8Array(await lienzo.encode())); if (!res) return null;
+  let g = await Image.decode(res); if (Math.abs(g.width / g.height - 1) > .02) return null; if (g.width !== LADO || g.height !== LADO) g = g.resize(LADO, LADO);
+  // ¿Respetó la foto? Se compara lo que ya se veía, sin el borde de abajo
+  let dif = 0, n = 0;
+  for (let y = 0; y < h * .85; y += 2) for (let x = 0; x < w; x += 2) { const i = (y * w + x) * 4; if (f.bitmap[i + 3] < 250) continue; const j = ((y + Y) * LADO + x + X) * 4; for (let c = 0; c < 3; c++) dif += Math.abs(f.bitmap[i + c] - g.bitmap[j + c]); n += 3; }
+  if (!n || dif / n > 22) return null;
+  // La original encima, desvanecida solo en el corte de abajo y en los lados que venían cortados por el borde de la foto
+  const zy = Math.max(6, h * .1), zx = Math.max(4, w * .05), lado = (x: number) => { let c = 0; for (let y = 0; y < h; y++) if (f.bitmap[(y * w + x) * 4 + 3] > 90) c++; return c > h * .1; }, iz = lado(Math.min(w - 1, Math.round(w * .02))), de = lado(Math.max(0, w - 1 - Math.round(w * .02)));
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const q = Math.min(1, (h - 1 - y) / zy, y < h * .5 ? 1 : iz ? x / zx : 1, y < h * .5 ? 1 : de ? (w - 1 - x) / zx : 1); if (q < 1) f.bitmap[(y * w + x) * 4 + 3] *= q; }
+  g.composite(f, X, Y);
+  // Tiene que quedar recortable y de medio cuerpo; si no, no sirve
+  const v = g.clone(); if (ay.flyCut(v.bitmap, LADO, LADO) === 'no' || !ay.flyMedio || ay.flyMedio(v.bitmap, LADO, LADO) !== true) return null;
+  return new Uint8Array(await v.encode());
 }
 
 export async function dibujarFlyer(lib: LibImagen, r: Receta, pieza: (ruta: string) => Promise<Uint8Array>, bajar: (url: string) => Promise<Uint8Array | null>, ay: Ayudas): Promise<Uint8Array> {
@@ -119,7 +152,7 @@ export async function dibujarFlyer(lib: LibImagen, r: Receta, pieza: (ruta: stri
       if (rec && !o.cir && ay.flyCut(rec.bitmap, rec.width, rec.height) !== 'no') {
         let x0 = rec.width, x1 = 1, y0 = rec.height, y1 = 1;
         for (let y = 1; y <= rec.height; y++) for (let x = 1; x <= rec.width; x++) if (rec.bitmap[((y - 1) * rec.width + x - 1) * 4 + 3] > 60) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
-        let c = rec.crop(x0 - 1, y0 - 1, x1 - x0 + 1, y1 - y0 + 1); const z = ay.flyEncaja(o, c.bitmap, c.width, c.height); c = c.resize(Math.round(z.w), Math.round(z.h)); if (o.cara) { const alto = Math.round(Math.min(z.h, o.base + (o.dy || 0) - z.y)); if (alto > 0 && alto < c.height) c = c.crop(0, 0, c.width, alto); }
+        let c = rec.crop(x0 - 1, y0 - 1, x1 - x0 + 1, y1 - y0 + 1); const z = ay.flyEncaja(o, c.bitmap, c.width, c.height); if (ay.flyTono && o.luz !== 0) ay.flyTono(c.bitmap, c.width, c.height); c = c.resize(Math.round(z.w), Math.round(z.h)); if (o.cara) { const alto = Math.round(Math.min(z.h, o.base + (o.dy || 0) - z.y)); if (alto > 0 && alto < c.height) c = c.crop(0, 0, c.width, alto); }
         if (o.fade) { const d = c.height * .72; for (let y = Math.floor(d); y < c.height; y++) { const q = 1 - (y - d) / (c.height - d); for (let x = 0; x < c.width; x++) c.bitmap[(y * c.width + x) * 4 + 3] *= q; } }
         lienzo.composite(c, Math.round(z.x), Math.round(z.y));
       } else {

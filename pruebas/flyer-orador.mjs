@@ -6,7 +6,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { Image, TextLayout } from 'imagescript';
 import { MARCADO, CODIGO } from '../supabase/functions/_compartido/portal.js';
 import { crearMotor } from '../supabase/functions/_compartido/motor.ts';
-import { dibujarFlyer, fotoMedioCuerpo } from '../supabase/functions/_compartido/flyer.ts';
+import { completarCuerpo, dibujarFlyer, fotoMedioCuerpo } from '../supabase/functions/_compartido/flyer.ts';
 import { flyersAlConfirmar, recibirImagen } from '../supabase/functions/_compartido/flyer-servicio.ts';
 import { aGraph } from '../supabase/functions/_compartido/meta.ts';
 
@@ -130,6 +130,29 @@ await mo.M.upd('eventos', 'A', { flyerEd: null, flyerOradores: [], horaInicio: '
   check(/Con esta foto/.test(buena || '') && pide().length === 1 && mo.S.oradores.find(o => o.id === 'o-caro').fotoMedio?.ok === true, 'con la de medio cuerpo da las gracias y no insiste', buena);
   check((await recibirImagen(T.caro, async () => ({ bytes: cerca, mime: 'image/png' }), mo, deps)) === null, 'después de eso, otra imagen suya no reemplaza la buena');
 }
+// Foto corta completada con IA (aquí la IA es de mentira): una sola vez, sin tocar la original, y si cambia la cara no se usa
+{ const M = mo.M, O = () => mo.S.oradores.find(o => o.id === 'o-caro'), im = new Image(400, 300).fill(0xf4f4f4ff); im.composite(new Image(320, 90).fill(0x1c2f6bff), 40, 210); im.composite(new Image(140, 170).fill(0xc98a5fff), 130, 40);
+  const cerca = new Uint8Array(await im.encode()), U = SB + 'oradores/cerca2.png'; nube.set(U, cerca); let veces = 0, modo = 'bien';
+  const ia = async png => { veces++; const g = await Image.decode(png); if (modo === 'falla') throw new Error('sin cupo'); g.composite(new Image(620, 560).fill(0x1c2f6bff), 202, 464); if (modo === 'cara') g.composite(new Image(300, 330).fill(0x40ff40ff), 362, 60); return new Uint8Array(await g.encode()); };
+  const d2 = { ...deps, completar: (b, ay) => completarCuerpo(Image, b, ay, ia) }, corre = async () => { const h = await flyersAlConfirmar(mo, d2); await mo.sync(); return h; };
+  const pide = () => msgs('ORA-02', 'C').filter(m => /solo muestra cara y hombros/.test(m.texto)).length, antes = pide();
+  await M.upd('oradores', 'o-caro', { foto: U, fotoMedio: null, fotoIA: null }); await corre();
+  check(veces === 1 && O().foto === U && nube.has(O().fotoIA?.url) && nube.get(U) === cerca, 'una foto de cara y hombros se completa con IA y la original queda igual', O());
+  check(recetas.at(-1).ops.find(o => o.k === 'foto').src === O().fotoIA.url && !M.flySoloCara(O()) && pide() === antes, 'el flyer usa la completada y no se le pide otra al orador');
+  { const g = await Image.decode(nube.get(O().fotoIA.url)); check(M.flyMedio(g.bitmap, g.width, g.height) === true && Math.abs(g.bitmap[(200 * g.width + 512) * 4] - 0xc9) < 4, 'la completada llega a la cintura y la cara es la original'); }
+  { const e = { ...E('C'), flyerEd: { ov: { 'foto:o-caro': { org: 1, luz: 0 } } } }, f = M.flyOps(e).ops.find(o => o.k === 'foto'); check(f.src === U && f.luz === 0, 'en el editor se puede volver a la original y apagar el ajuste de luz', f); }
+  await M.upd('eventos', 'C', { fecha: dia(24) }); await corre(); check(veces === 1, 'no se vuelve a pagar por la misma foto');
+  check(/inteligencia artificial/.test(await recibirImagen(T.caro, async () => ({ bytes: cerca, mime: 'image/png' }), mo, d2) || ''), 'si el orador manda otra corta, se le cuenta que se completa con IA');
+  modo = 'cara'; veces = 0; const U3 = SB + 'oradores/cerca3.png'; nube.set(U3, cerca); await M.upd('oradores', 'o-caro', { foto: U3, fotoMedio: null }); await corre(); await corre();
+  check(veces === 1 && !O().fotoIA.url && O().fotoIA.falla && M.flySoloCara(O()) && recetas.at(-1).ops.find(o => o.k === 'foto').src === U3, 'si la IA cambia la cara no se usa: sale la original y se le pide otra al orador', O());
+  modo = 'falla'; const U4 = SB + 'oradores/cerca4.png'; nube.set(U4, cerca); await M.upd('oradores', 'o-caro', { foto: U4, fotoMedio: null }); check((await corre()).includes('C') && /sin cupo/.test(O().fotoIA.falla), 'si la IA falla, el flyer sale igual', O().fotoIA);
+}
+// Luz pareja: quita el tinte y acerca la exposición sin llevar la piel a un tono fijo
+{ const M = mo.M, foto = (camisa, piel) => { const i = new Image(100, 100).fill(0); i.composite(new Image(80, 50).fill(camisa), 10, 50); i.composite(new Image(40, 45).fill(piel), 30, 5); M.flyTono(i.bitmap, 100, 100); const p = (x, y) => [...i.bitmap.slice((y * 100 + x) * 4, (y * 100 + x) * 4 + 3)]; return { c: p(50, 80), s: p(50, 20) }; };
+  const osc = foto(0x9698a8ff, 0x6b4630ff), cla = foto(0xf6f3eeff, 0xd9a07cff), q = c => Math.max(...c) - Math.min(...c), y = c => c[0] * .3 + c[1] * .59 + c[2] * .11;
+  check(y(osc.c) > 175 && q(osc.c) < 10, 'una foto oscura y azulada queda con la camisa más clara y sin tinte', osc); check(Math.abs(y(cla.c) - 243) < 14, 'una foto bien iluminada casi no cambia', cla);
+  check(y(cla.s) - y(osc.s) > 45, 'la piel de cada quien sigue siendo la suya', [osc.s, cla.s]);
+  const neg = foto(0x15161aff, 0x6b4630ff); check(Math.abs(y(neg.s) - y([0x6b, 0x46, 0x30])) < 12, 'sin nada blanco de referencia casi no se toca', neg); }
 // Pines y recorte
 // Dos fotos con encuadres distintos: las caras quedan del mismo ancho y arrancan a la misma altura
 { const M = mo.M, fig = async (W, H, cara) => { const i = new Image(W, H); i.composite(new Image(Math.round(cara * 2.2), H - Math.round(cara * 1.4)).fill(0x223344ff), Math.round(W / 2 - cara * 1.1), Math.round(cara * 1.4)); i.composite(new Image(cara, Math.round(cara * 1.4)).fill(0xc98a5fff), Math.round((W - cara) / 2), 0); return M.flyEncaja({ cx: 270, base: 1075, top: 578, min: 1005, w: 634, h: 497, cara: 190 }, i.bitmap, W, H).w / W * cara; };
