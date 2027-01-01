@@ -313,6 +313,18 @@ console.log("\n### Pagos que llegaron antes que el pedido o con el nombre un poc
  r=await est("CLAR1");check(r.estado==="pendiente","Un pago que otra cuenta ya reclamó no se le quita a nadie",r);
  r=(await db.query(`select count(*)::int n from bol_registro where evento_id='${UE}' and texto like '%confirmado solo%'`)).rows[0];check(r.n===2,"Queda anotado en el historial",r);
 }
+console.log("\n### Mismos nombres y otros apellidos (0035): no es la misma persona");
+{const UE="unir-prueba";
+ const ped=(ref,tit,lect)=>db.query(`insert into bol_compras (evento_id,grupo,titular,ref,estado,cantidad,total,correo,comprobante,comprobante_en,creado) values ('${UE}','PED ${ref}','${tit}','${ref}','pendiente',1,60000,'${ref.toLowerCase()}@ejemplo.co','data:image/png;base64,AAAA',now(),'2026-12-27 11:14-05') returning id`).then(x=>lect&&db.exec(`insert into bol_lecturas (evento_id,origen,huella,legible,exitosa,valor,pagado,llave_ok,compra_id) values ('${UE}','o${ref}','h${ref}',true,true,60000,'${lect}-05',true,'${x.rows[0].id}')`));
+ const est=async ref=>(await db.query(`select estado from bol_compras where ref='${ref}'`)).rows[0].estado;
+ await ped("OTRA1","Marta Elena Quintana Rueda");await ped("OTRA2","Gloria Ines Pabon","2026-12-27 15:00");await ped("OTRA3","Nubia Stella Florez Casas");
+ await rpc(U.royal,"bol_cargar",{p_evento:UE,p_pagos:[pago("x1","MARTA ELENA BUSTOS SIERRA",60000,"2026-12-27 23:42"),pago("x2","GLORIA INES TOLOZA",60000,"2026-12-27 15:01"),pago("x3","NUBIA FLORES CASAS",60000,"2026-12-27 12:00")],p_asistentes:[]});
+ check(await est("OTRA1")==="pendiente","Mismos nombres y apellidos distintos: el pago no se le da a otra persona");
+ check(await est("OTRA2")==="pendiente","Tampoco cuando la hora del comprobante coincide: lo revisa el equipo");
+ check(await est("OTRA3")==="pagada","Flórez y Flores, con un nombre de menos en el banco: se une igual");
+ r=(await db.query("select privado.bol_otra_persona('Andres Gil M','ANDRES GIL MONTOYA') a, privado.bol_otra_persona('Nelly Munoz Ibanez','NELLY MUO IBAE') b")).rows[0];check(!r.a&&!r.b,"Una inicial o la ñ que corta el banco no cuentan como otra persona",r);
+ await db.exec(`delete from bol_lecturas where huella='hOTRA2'; delete from bol_cupos where compra_id in (select id from bol_compras where ref in ('OTRA1','OTRA2')); delete from bol_compras where ref in ('OTRA1','OTRA2')`);
+}
 console.log("\n### Unir mejor (0032): ñ del banco, nombres del archivo, nombre completo, segunda compra y lectura al subir");
 {const UE="unir-prueba";
  const ped=async(ref,tit,total,creado,correo)=>(await db.query(`insert into bol_compras (evento_id,grupo,titular,ref,estado,cantidad,total,correo,comprobante,comprobante_en,creado) values ('${UE}','PED ${ref}','${tit}','${ref}','pendiente',${total/60000},${total},'${correo||ref.toLowerCase()+'@ejemplo.co'}','data:image/png;base64,AAAA',now(),'${creado}-05') returning id`)).rows[0].id;
