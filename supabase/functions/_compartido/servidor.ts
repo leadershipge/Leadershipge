@@ -1,7 +1,9 @@
 // Orquestación del WhatsApp real: lo que llega de Meta → motor del portal → lo que sale por Meta.
 // Todo lo que toca la base pasa por un «almacén» (en Supabase: almacenSupabase; en las pruebas: uno en memoria).
-import { aGraph, bajarMedia, e164, enviar, leerWebhook, puedeEnviar, type Entrante, type Plantilla } from './meta.ts';
+import { avisoApagado, aGraph, bajarMedia, e164, enviar, leerWebhook, puedeEnviar, type Entrante, type Plantilla } from './meta.ts';
 import type { Escritura } from './motor.ts';
+import { textoConfirmado, textoCiudad } from './registro.ts';
+import { flyersPendientes, recibirImagen, type DepsFlyer } from './flyer-servicio.ts';
 
 type Fila = { col: string; id: string; mesa_id: string | null; data: any; actualizado?: string };
 export type Almacen = {
@@ -20,9 +22,14 @@ export type Almacen = {
   subirMedia(ruta: string, bytes: Uint8Array, mime: string): Promise<string>; // devuelve un link para el portal
   usuariosPorTelefono?(tel: string): Promise<{ email: string; nombre: string }[]>; // «olvidé mi contraseña»: cuentas con ese WhatsApp
   linkRecuperacion?(email: string, volver: string): Promise<string | null>;          // link de un solo uso para poner contraseña nueva
+  confirmarRegistro?(codigo: string, tel: string): Promise<any>;
+  ciudadZona?(tel: string, ciudad: string): Promise<any>;                            // registro_ciudad: el capitán de zona suma una ciudad                     // registro_confirmar: número confirmado + links de la cadena
 };
 type Motor = Awaited<ReturnType<typeof import('./motor.ts').crearMotor>>;
-export type Ctx = { almacen: Almacen; motor: () => Promise<Motor>; meta: { token: string; phoneId: string }; fetch: (u: string, i?: any) => Promise<Response>; app: string; ahora?: () => number };
+export type Ctx = { almacen: Almacen; motor: () => Promise<Motor>; meta: { token: string; phoneId: string }; fetch: (u: string, i?: any) => Promise<Response>; app: string; ahora?: () => number;
+  ia?: (texto: string, tel: string) => Promise<string | null>;     // asistente con IA (Claude) para el texto libre
+  fotoPerfil?: (tel: string, bajar: () => Promise<{ bytes: Uint8Array; mime: string } | null>) => Promise<string | null>; // foto para flyers que la persona manda por WhatsApp
+  flyer?: DepsFlyer };                                       // flyers automáticos de los eventos semanales // foto para flyers que la persona manda por WhatsApp
 
 const H24 = 24 * 3600e3 - 5 * 60e3; // margen de 5 minutos antes de que cierre la ventana
 const DESCONOCIDO = 'Hola. Este número no está registrado en Leadership Las Américas. Pídele a tu capitán de mesa que te agregue con este celular.';
@@ -48,6 +55,30 @@ async function recuperarClave(e: Entrante, ctx: Ctx, aj: any): Promise<string> {
   return 'clave: link enviado';
 }
 
+// Registro por invitación: la persona le escribe «CONFIRMAR <código>» desde su WhatsApp (eso prueba que el número es suyo).
+// Responde aunque el número no esté todavía en la lista del piloto: registro_confirmar lo agrega.
+const CONFIRMA = /\bconfirmar\s+([A-Za-z0-9]{6})\b/i;
+const CIUDAD = /^\s*ciudad\s+(.{2,40}?)\s*$/i;
+async function confirmarRegistro(e: Entrante, ctx: Ctx, aj: any): Promise<string> {
+  const cod = (e.inp?.txt || '').match(CONFIRMA)![1].toUpperCase();
+  const r = await ctx.almacen.confirmarRegistro!(cod, e164(e.de));
+  const mo = await ctx.motor();
+  const abierto = { ...(aj || {}), solo_numeros: [] };
+  const texto = r?.ok ? textoConfirmado(r, ctx.app) : '🤔 No encuentro ese código de registro.\n\nRevisa que esté escrito igual al de la página, o abre otra vez el link que te mandaron.';
+  await mandar({ id: 'reg-' + e.wamid, telefono: e.de, codigo: 'LIBRE', texto }, ctx, mo, abierto, true);
+  return r?.ok ? 'registro: confirmado ' + r.rol : 'registro: código no existe';
+}
+
+// El capitán de zona escribe «CIUDAD Manizales»: se crea la mesa local y recibe el link para su capitán.
+async function sumarCiudad(e: Entrante, ctx: Ctx, aj: any): Promise<string | null> {
+  const ciudad = (e.inp?.txt || '').match(CIUDAD)![1];
+  const r = await ctx.almacen.ciudadZona!(e164(e.de), ciudad);
+  if (!r?.ok && r?.motivo === 'no_zona') return null;   // no es capitán de zona: sigue el flujo normal
+  const mo = await ctx.motor();
+  await mandar({ id: 'ciu-' + e.wamid, telefono: e.de, codigo: 'LIBRE', texto: textoCiudad(r, ctx.app) }, ctx, mo, { ...(aj || {}), solo_numeros: [] }, true);
+  return 'registro: ciudad ' + (r?.ciudad || ciudad);
+}
+
 const EXT: Record<string, string> = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'application/pdf': 'pdf', 'video/mp4': 'mp4', 'application/vnd.openxmlformats-officedocument.presentationml.presentation': 'pptx', 'application/vnd.ms-powerpoint': 'ppt', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document': 'docx', 'application/msword': 'doc' };
 
 // Una cosa a la vez por instancia: el motor guarda estado en memoria
@@ -68,14 +99,62 @@ export function procesarWebhook(p: any, ctx: Ctx) {
   });
 }
 
+async function mandarAudio(e: Entrante, ctx: Ctx, aj: any): Promise<string> {
+  const a = aj?.audios?.[String(e.inp.id).slice(6)];
+  if (!a?.media) return 'audio: no configurado';
+  const r = await enviar({ messaging_product: 'whatsapp', to: e.de, type: 'audio', audio: { id: a.media } }, ctx.meta, ctx.fetch);
+  if (a.texto) await enviar({ messaging_product: 'whatsapp', to: e.de, type: 'text', text: { body: a.texto } }, ctx.meta, ctx.fetch);
+  return r.error ? 'audio: error ' + r.error : 'audio: enviado';
+}
+
 async function atender(e: Entrante, ctx: Ctx): Promise<string> {
-  const aj = await ctx.almacen.ajustes();
+  let aj = await ctx.almacen.ajustes();
+  // Botón de una plantilla de convocatoria (payload «audio:clave»): al tocarlo se abre la ventana de 24 h y le llega el audio
+  // guardado en ajustes.whatsapp.audios[clave] = { media, texto? }. Lo pidió la persona, así que no depende de la lista del piloto.
+  if (e.tipo === 'plantilla' && /^audio:/.test(e.inp?.id || '')) return await mandarAudio(e, ctx, aj);
   // Interruptor general y lista de números del piloto: quien no está, no usa el asistente (ni se procesa nada suyo)
+  if (e.tipo === 'texto' && ctx.almacen.confirmarRegistro && CONFIRMA.test(e.inp?.txt || '')) return await confirmarRegistro(e, ctx, aj);
+  if (e.tipo === 'texto' && ctx.almacen.ciudadZona && CIUDAD.test(e.inp?.txt || '')) { const n = await sumarCiudad(e, ctx, aj); if (n) return n; }
   const pase = puedeEnviar(aj, e.de);
-  if (!pase.ok) return 'ignorado: ' + pase.motivo;
-  if (e.tipo === 'texto' && OLVIDO.test(e.inp?.txt || '')) return await recuperarClave(e, ctx, aj);
+  // Fuera de la lista del piloto, con el envío real encendido, el asistente atiende a las personas registradas y
+  // responde con IA el texto libre de cualquiera (ayuda de la boletería). Las respuestas a quien escribe salen;
+  // lo que el motor envíe a otras personas sigue sujeto a la lista del piloto.
+  if (!pase.ok && aj?.envio_real !== true) return 'ignorado: ' + pase.motivo;
+  const abierto = pase.ok ? aj : { ...(aj || {}), solo_numeros: [] };
+  const libre = e.tipo === 'texto' && !e.media && !e.inp?.id ? String(e.inp?.txt || '').trim() : '';
+  if (e.tipo === 'texto' && OLVIDO.test(e.inp?.txt || '')) return await recuperarClave(e, ctx, abierto);
   const mo = await ctx.motor();
   const q = mo.quien(e.de);
+  // Imagen para los flyers automáticos: diseño de fondo de Creativos, flyer propio o foto del orador que faltaba
+  if (e.media?.tipo === 'foto' && e.media.id && ctx.flyer) {
+    const t = await recibirImagen(e.de, () => bajarMedia(e.media!.id!, ctx.meta, ctx.fetch), mo as any, ctx.flyer, (ctx.ahora || Date.now)());
+    if (t) { await mandar({ id: 'flyer-' + e.wamid, telefono: e.de, codigo: 'LIBRE', texto: t }, ctx, mo, abierto, true); return 'flyer'; }
+  }
+  // Foto para los flyers: si a la persona le falta (o pidió cambiarla), la foto que manda queda en su perfil
+  if (e.media?.tipo === 'foto' && e.media.id && ctx.fotoPerfil) {
+    const t = await ctx.fotoPerfil(e164(e.de), () => bajarMedia(e.media!.id!, ctx.meta, ctx.fetch));
+    if (t) { await mandar({ id: 'foto-' + e.wamid, telefono: e.de, codigo: 'LIBRE', texto: t }, ctx, mo, abierto, true); return 'foto de perfil'; }
+  }
+  if (!pase.ok && !q && !(ctx.ia && libre)) return 'ignorado: ' + pase.motivo;
+  const ajPiloto = aj;
+  aj = abierto;
+  // Texto libre que el motor no entiende (o de una persona registrada que el motor aún no ve): lo responde la IA
+  if (ctx.ia && libre) {
+    const sesIA = q ? await ctx.almacen.sesion(q.conv) : null;
+    // Si el asistente acaba de preguntar algo (¿lo confirmo?, ¿qué día?), la respuesta corta («sí», «el martes») es para él, no para el menú
+    const memIA = q && !sesIA?.flow ? await ctx.almacen.sesion('ia:' + String(e.de).replace(/\D/g, '')) : null;
+    const ult = memIA?.historia?.[memIA.historia.length - 1];
+    const preguntoIA = !!(ult && ult.r === 'assistant' && memIA.t && (ctx.ahora || Date.now)() - Date.parse(memIA.t) < 30 * 60e3
+      && /\?/.test(String(ult.c).replace(/\n\n\[Acciones hechas[^\]]*\]\s*$/, '').trim().split('\n').pop() || ''));   // la última línea pregunta (aunque termine en emoji: «¿Lo programo así? ✅»)
+    if (!q || preguntoIA || (mo as any).paraIA?.(e.de, libre, sesIA)) {
+      let t: string | null = null;
+      try { t = await ctx.ia(libre, e164(e.de)); } catch (err) { console.error('asistente-ia', (err as any)?.message || err); }
+      if (t) {
+        if (q && sesIA?.flow) await ctx.almacen.guardarSesion(q.conv, { ...sesIA, flow: null, paso: null, d: null });   // el paso que estaba abierto ya no aplica
+        await mandar({ id: 'ia-' + e.wamid, telefono: e.de, codigo: 'LIBRE', texto: t }, ctx, mo, aj, true); return 'ia';
+      }
+    }
+  }
   if (!q) {
     const k = 'anon:' + e164(e.de); const s = await ctx.almacen.sesion(k) || {}; const ahora = (ctx.ahora || Date.now)();
     if (s.avisado && ahora - Date.parse(s.avisado) < 24 * 3600e3) return 'desconocido (ya avisado)';
@@ -107,7 +186,8 @@ async function atender(e: Entrante, ctx: Ctx): Promise<string> {
   } else r = await mo.entrada(e.de, { txt: e.inp.txt }, ses);
   await mo.esperar();
   if (r?.ses) await ctx.almacen.guardarSesion(q.conv, r.ses);
-  await despachar(r?.salientes || [], ctx, mo, aj);
+  // Fuera del piloto: sale la respuesta a quien escribió; a los demás, solo si están en la lista del piloto
+  await despachar(r?.salientes || [], ctx, mo, pase.ok ? aj : { ...ajPiloto, solo_numeros: [...(ajPiloto?.solo_numeros || []), e164(e.de)] });
   return 'ok · ' + (r?.salientes?.length || 0) + ' salientes';
 }
 
@@ -128,6 +208,8 @@ async function mandar(m: any, ctx: Ctx, mo: Motor, aj: any, forzarVentana = fals
   const ventana = forzarVentana || (!!ult && ahora - Date.parse(ult) < H24);
   const ev = mo.S.eventos.find((x: any) => x.id === m.eventoId);
   const plantillas: Plantilla[] = mo.M.WA27.CAT27;
+  const apagado = avisoApagado(m, plantillas);
+  if (apagado) { if (await ctx.almacen.envioNuevo(m.id, to, apagado)) await ctx.almacen.envioListo(m.id, null, 'apagado: ' + apagado); return 'omitidos'; }
   const g = aGraph(m, { plantillas, app: ctx.app, ventana, evento: ev?.nombre });
   if (!(await ctx.almacen.envioNuevo(m.id, to, g.plantilla || (ventana ? 'libre' : '')))) return 'omitidos';
   if (g.error) { await ctx.almacen.envioListo(m.id, null, g.error); return 'errores'; }
@@ -143,6 +225,8 @@ export function procesarCron(ctx: Ctx) {
     const aj = await ctx.almacen.ajustes();
     if (!aj || aj.envio_real !== true) return { omitido: 'envio_real apagado' };
     const mo = await ctx.motor();
+    // Flyers de los eventos semanales que ya tienen orador con foto (el motor los manda a aprobar en esta misma vuelta)
+    if (ctx.flyer) { try { await flyersPendientes(mo as any, ctx.flyer, (ctx.ahora || Date.now)()); } catch (err) { console.error('flyers', err); } }
     const r = await mo.sync();
     // Respaldo: plantillas que el servidor marcó como enviadas pero no alcanzó a enviar (caída entre pasos)
     const ahora = (ctx.ahora || Date.now)();
@@ -192,6 +276,8 @@ export function almacenSupabase(sb: any): Almacen {
     envioListo: async (id: string, w: string | null, err: string | null) => { ok(await sb.from('wa_envios').update({ wamid: w, estado: err ? 'error' : 'enviado', error: err, actualizado: new Date().toISOString() }).eq('msg_id', id)); },
     estadoEnvio: async (w: string, est: string, err: string) => { ok(await sb.from('wa_envios').update({ estado: est, error: err || null, actualizado: new Date().toISOString() }).eq('wamid', w)); },
     ajustes: async () => { const d = ok(await sb.from('ajustes').select('valor').eq('clave', 'whatsapp').maybeSingle()); return d?.valor || {}; },
+    confirmarRegistro: async (codigo: string, tel: string) => ok(await sb.rpc('registro_confirmar', { p_codigo: codigo, p_tel: tel })),
+    ciudadZona: async (tel: string, ciudad: string) => ok(await sb.rpc('registro_ciudad', { p_tel: tel, p_ciudad: ciudad })),
     usuariosPorTelefono: async (tel: string) => ok(await sb.rpc('usuario_por_telefono', { tel })) || [],
     linkRecuperacion: async (email: string, volver: string) => {
       const { data, error } = await sb.auth.admin.generateLink({ type: 'recovery', email, options: { redirectTo: volver } });

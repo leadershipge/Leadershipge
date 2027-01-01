@@ -21,6 +21,14 @@
   ],
   "rewrites": [
     {
+      "source": "/r/:t",
+      "destination": "/registro"
+    },
+    {
+      "source": "/invitar",
+      "destination": "/registro"
+    },
+    {
       "source": "/",
       "has": [
         {

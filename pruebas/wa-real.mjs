@@ -121,7 +121,10 @@ r = await procesarWebhook(wh([txt(CAP, 'semáforo')]), ctx);
 check(enviados.length === n2 && /ignorado/.test(r[0]) && mo.escrituras.length === w0, 'Apagado: no procesa ni envía nada', r);
 A.ajustes = { envio_real: true, solo_numeros: [FIN] };
 r = await procesarWebhook(wh([txt(CAP, 'semáforo')]), ctx);
-check(enviados.length === n2 && /solo_numeros/.test(r[0]), 'Número fuera de la lista del piloto: ignorado', r);
+check(/^ok/.test(r[0]) && enviados.length > n2 && enviados.slice(n2).every(m => e164(m.to) === CAP), 'Persona registrada fuera de la lista del piloto: se le responde solo a ella', r);
+const n3 = enviados.length;
+r = await procesarWebhook(wh([txt('573001112233', 'hola, necesito ayuda con mis boletas')]), ctx);
+check(enviados.length === n3 && /solo_numeros/.test(r[0]), 'Número sin registro fuera de la lista y sin IA: ignorado', r);
 A.ajustes = { envio_real: true, solo_numeros: [] };
 
 step('8. Plantilla fuera de la ventana y su botón (Finanzas aprueba el presupuesto)');
@@ -200,9 +203,11 @@ step('14. Cada texto que arma el portal cuadra con una plantilla del catálogo (
   const sin = {}, usadas = new Set(); let n = 0;
   for (const m of vistos.values()) { n++; const h = plantillaDe(m, CAT); if (h) usadas.add(h.p[0]); else (sin[m.codigo] = sin[m.codigo] || []).push(m.texto.slice(0, 120)); }
   check(n > 500, 'El motor de fechas genera mensajes de todo tipo', n);
-  // ORA-06 por comité es texto libre (cambio de orador): sale con la plantilla de respaldo
-  check(Object.keys(sin).every(k => k === 'ORA-06'), 'Todo lo que sale a un celular cuadra con su plantilla (salvo los avisos libres de cambio de orador)', sin);
-  check(usadas.size >= 20, 'Se usan ' + usadas.size + ' plantillas distintas', [...usadas].join(', '));
+  // ORA-06 por comité (cambio de orador) y ORA-09 (¿le recuerdo al orador?) son texto libre: salen con la plantilla de respaldo
+  check(Object.keys(sin).every(k => k === 'ORA-06' || k === 'ORA-09'), 'Todo lo que sale a un celular cuadra con su plantilla (salvo los avisos libres de cambio de orador y la pregunta de recordarle)', sin);
+  // 18: a las 48 h ya no salen solos el recordatorio al orador (la_orador_confirmar) ni el aviso al de Oradores (HUM-01);
+  // ahora se le pregunta (ORA-09) y el recordatorio sale solo si dice que sí (lo prueba pruebas/orador-recordar.mjs)
+  check(usadas.size >= 18, 'Se usan ' + usadas.size + ' plantillas distintas', [...usadas].join(', '));
 }
 
 step('15. «Olvidé mi contraseña» por WhatsApp: link de un solo uso');
@@ -228,11 +233,95 @@ step('15. «Olvidé mi contraseña» por WhatsApp: link de un solo uso');
   check(rr[0] === 'clave: varias cuentas' && links.length === 2, 'Número en dos cuentas: no adivina cuál, no manda link', rr);
   AC.ajustes = { envio_real: true, solo_numeros: ['573000000000'] };
   rr = await procesarWebhook(wh([txt(L, 'Olvidé mi contraseña')]), cx);
-  check(/^ignorado/.test(rr[0]) && links.length === 2, 'Fuera de la lista del piloto no se atiende', rr);
+  check(/^clave/.test(rr[0]) && links.length === 2, 'Fuera de la lista del piloto, quien tiene cuenta sí puede recuperar la contraseña (con el mismo límite)', rr);
   AC.ajustes = { envio_real: true, solo_numeros: [] };
   rr = await procesarWebhook(wh([txt(CAP, 'olvidé el evento de mañana')]), cx);
   check(!/^clave/.test(rr[0]), 'Otros textos con «olvidé» siguen al asistente normal', rr);
 }
 
+step('16. Registro por invitación: «CONFIRMAR <código>» confirma el número y entrega el link de la cadena');
+{
+  const AC = almacenMemoria(); const pedidos = [];
+  AC.api.confirmarRegistro = async (c, tel) => { pedidos.push([c, tel]); return c === 'ABC234'
+    ? { ok: true, ya: false, nombre: 'Laura Gómez', rol: 'capitan_mesa', rol_nombre: 'Capitán de mesa local', mesa: 'Mesa local · Pereira', links: [{ para: 'capitan_comite', token: 'TOK1' }] }
+    : { ok: false }; };
+  AC.ajustes = { envio_real: true, solo_numeros: ['573215966681'] };
+  const cx = { ...ctx, almacen: AC.api };
+  const N = '573001239876';
+  let rr = await procesarWebhook(wh([txt(N, 'CONFIRMAR abc234')]), cx);
+  check(rr[0] === 'registro: confirmado capitan_mesa' && pedidos[0][0] === 'ABC234' && pedidos[0][1] === N, 'Confirma el código desde su número aunque no esté todavía en la lista del piloto', [rr, pedidos]);
+  const t = cuerpoDe(ultimo(N));
+  check(/Hola, Laura/.test(t) && /Capitán de mesa local/.test(t) && t.includes(APP.replace(/\/+$/, '') + '/r/TOK1'), 'Le responde con su rol y el link para invitar a sus capitanes de comité', t);
+  rr = await procesarWebhook(wh([txt(N, 'confirmar ZZZ999')]), cx);
+  check(rr[0] === 'registro: código no existe' && /No encuentro ese código/.test(cuerpoDe(ultimo(N))), 'Código inventado: le dice que revise', rr);
+  AC.ajustes = { envio_real: false };
+  const antes = enviados.length;
+  rr = await procesarWebhook(wh([txt(N, 'CONFIRMAR ABC234')]), cx);
+  check(enviados.length === antes, 'Con el WhatsApp real apagado no sale nada', rr);
+}
+
+step('17. Asistente con IA: el texto libre que el motor no entiende lo responde Claude');
+{
+  const AC = almacenMemoria(); AC.ajustes = { envio_real: true, solo_numeros: [] };
+  const vistos = [];
+  const cx = { ...ctx, almacen: AC.api, ia: async (t, tel) => { vistos.push([t, tel]); return tel === CAP ? '¡Claro que sí! 🙌 Aquí tienes el link.' : null; } };
+  let rr = await procesarWebhook(wh([txt(CAP, 'oye, va a entrar alguien nuevo a mi equipo, cómo lo invito?')]), cx);
+  check(rr[0] === 'ia' && vistos.length === 1 && /Aquí tienes el link/.test(cuerpoDe(ultimo(CAP))), 'Texto libre del capitán: responde la IA', [rr, vistos]);
+  rr = await procesarWebhook(wh([txt(CAP, 'menú')]), cx);
+  check(rr[0] !== 'ia' && vistos.length === 1, '«menú» sigue con los botones del motor, no pasa por la IA', rr);
+  rr = await procesarWebhook(wh([txt('573009990000', 'hola, quién eres?')]), cx);
+  check(rr[0] !== 'ia' && vistos.length === 2, 'Número sin registro: la IA no responde y sigue el aviso normal', rr);
+  const cx2 = { ...cx, ia: async () => { throw new Error('sin créditos'); } };
+  rr = await procesarWebhook(wh([txt(CAP, 'cuéntame algo del súper meeting por favor')]), cx2);
+  check(rr[0] !== 'ia' && !/^error/.test(rr[0]), 'Si la IA falla, responde el asistente normal', rr);
+  // Órdenes largas (no solo preguntas) van a la IA, y una frase larga no se queda trabada en un paso del menú
+  const n0 = vistos.length;
+  rr = await procesarWebhook(wh([txt(CAP, 'Programa el evento semanal Academia Global todos los martes a las 8 de la noche')]), cx);
+  check(rr[0] === 'ia' && vistos.length === n0 + 1, 'Una orden larga («Programa el evento semanal…») la responde la IA, no el formulario del menú', rr);
+  rr = await procesarWebhook(wh([txt(CAP, 'crear evento')]), cx);
+  check(rr[0] !== 'ia', '«crear evento» corto sigue abriendo el formulario del menú', rr);
+  rr = await procesarWebhook(wh([txt(CAP, 'El orador de esta semana es Pedro Pérez y su WhatsApp es 3001234567')]), cx);
+  check(rr[0] === 'ia' && vistos.length === n0 + 2, 'Con el formulario abierto, una frase larga que no es la respuesta va a la IA', rr);
+  const sesCap = [...AC.sesiones?.values?.() || []].find(x => x && 'flow' in x) || null;
+  check(!sesCap || !sesCap.flow, 'Y el formulario que estaba abierto se cierra (no queda trabado)', sesCap);
+  // Si el asistente acaba de preguntar (¿lo confirmo?), la respuesta corta es para él, no para el menú
+  const ahoraT = (cx.ahora || Date.now)();
+  const kIA = 'ia:' + CAP.replace(/\D/g, '');
+  await AC.api.guardarSesion(kIA, { t: new Date(ahoraT).toISOString(), historia: [{ r: 'user', c: 'programa la academia' }, { r: 'assistant', c: 'Queda los martes a las 8:00 p. m.\n\n¿Lo programo así? ✅\n\n[Acciones hechas en la plataforma: programar_evento_semanal (solo el resumen, falta su sí)]' }] });
+  const n2 = vistos.length;
+  rr = await procesarWebhook(wh([txt(CAP, 'Sí, confirmado')]), cx);
+  check(rr[0] === 'ia' && vistos.length === n2 + 1, '«Sí, confirmado» después de una pregunta del asistente: lo recibe la IA', rr);
+  await AC.api.guardarSesion(kIA, { t: new Date(ahoraT - 2 * 3600e3).toISOString(), historia: [{ r: 'assistant', c: '¿Lo confirmo?' }] });
+  rr = await procesarWebhook(wh([txt(CAP, 'menú')]), cx);
+  check(rr[0] !== 'ia', 'Pregunta vieja (2 horas): «menú» vuelve a los botones', rr);
+  await AC.api.guardarSesion(kIA, { t: new Date(ahoraT).toISOString(), historia: [{ r: 'assistant', c: 'Listo, quedó programado ✅' }] });
+  rr = await procesarWebhook(wh([txt(CAP, 'menú')]), cx);
+  check(rr[0] !== 'ia', 'Si el asistente no preguntó nada, «menú» sigue en los botones', rr);
+}
+
+step('18. Ayuda fuera de la lista del piloto: compradores y personas registradas');
+{
+  const AC = almacenMemoria(); AC.ajustes = { envio_real: true, solo_numeros: [FIN] };
+  const COMPRADOR = '573007778899';
+  const cx = { ...ctx, almacen: AC.api, ia: async (t, tel) => tel === COMPRADOR ? 'Hola 🙌 Te explico cómo sacar tu QR.' : null };
+  const n0 = enviados.length;
+  let rr = await procesarWebhook(wh([txt(COMPRADOR, 'hola, no me sale el QR de mis boletas')]), cx);
+  check(rr[0] === 'ia' && enviados.length === n0 + 1 && e164(enviados.at(-1).to) === COMPRADOR, 'Comprador sin registro y fuera del piloto: le responde la IA', rr);
+  const n1 = enviados.length;
+  rr = await procesarWebhook(wh([{ ...txt(COMPRADOR, ''), type: 'image', image: { id: 'm1', mime_type: 'image/jpeg' }, text: undefined }]), cx);
+  check(/^ignorado/.test(rr[0]) && enviados.length === n1, 'Comprador fuera del piloto que no escribe texto: no se procesa', rr);
+  AC.ajustes = { envio_real: false, solo_numeros: [] };
+  rr = await procesarWebhook(wh([txt(COMPRADOR, 'hola')]), cx);
+  check(/^ignorado/.test(rr[0]) && enviados.length === n1, 'Con el interruptor general apagado no responde a nadie', rr);
+}
+
+console.log('\n### Botón de una convocatoria: le llega el audio');
+{ const antes = A.ajustes; A.ajustes = { envio_real: true, solo_numeros: [], audios: { conv: { media: 'MEDIA123', texto: '¡Te esperamos!' } } };
+  const n = enviados.length; const r = await procesarWebhook(wh([btnPlantilla('573001112233', 'audio:conv', 'Quiero escucharlo')]), ctx);
+  const van = enviados.slice(n);
+  check(r[0] === 'audio: enviado' && van[0]?.type === 'audio' && van[0].audio.id === 'MEDIA123' && van[1]?.text?.body === '¡Te esperamos!' && van.every(m => m.to === '573001112233'), 'Toca el botón y le llega el audio y el texto, aunque no esté en el piloto', { r, van });
+  const m = enviados.length; const r2 = await procesarWebhook(wh([btnPlantilla('573001112233', 'audio:otro', 'X')]), ctx);
+  check(r2[0] === 'audio: no configurado' && enviados.length === m, 'Un audio que no existe no envía nada', r2);
+  A.ajustes = antes; }
 const ok = R.filter(Boolean).length; console.log(`\n${ok} PASS · ${R.length - ok} FAIL`);
 process.exit(ok === R.length ? 0 : 1);

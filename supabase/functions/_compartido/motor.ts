@@ -15,7 +15,7 @@ type Opciones = {
 };
 
 // Lo que se saca del portal para usarlo desde afuera (todo vive dentro de su bloque { ... })
-const EXPORTA = ['S', 'D', 'COLS', 'mix', 'entrada27', 'ctx27', 'q27', 'waEntrada', 'waAccion', 'waResponder', 'waPatch', 'waSync', 'log27', 'isDemo', 'APP_URL', 'waNow'];
+const EXPORTA = ['S', 'D', 'COLS', 'mix', 'entrada27', 'ctx27', 'q27', 'waEntrada', 'waAccion', 'waResponder', 'waPatch', 'waSync', 'waDespachar', 'waPrio', 'log27', 'isDemo', 'APP_URL', 'waNow', 'int27', 'FL27', 'seriesGen', 'upd', 'faAprobado', 'waNuevo'];
 
 export async function crearMotor(o: Opciones) {
   const t0 = Date.now();
@@ -69,6 +69,21 @@ export async function crearMotor(o: Opciones) {
     M, S, escrituras, ms: Date.now() - t0,
     // ¿Quién escribe? (por número). null = número que no está en ninguna mesa ni en el banco de oradores
     quien(num: string) { const Q = W.q27(num); return Q ? { conv: Q.conv, nombre: Q.nombre, rol: Q.rol, comite: Q.com || '', mesaId: Q.ms?.id || Q.e?.mesaId || '' } : null; },
+    // ¿Este texto libre lo responde la IA? Sí cuando no hay un paso en curso y el motor no reconoce lo que pide
+    paraIA(num: string, txt: string, ses?: any) {
+      const n = String(txt).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9ñ\s]/g, ' ').split(/\s+/).filter(Boolean);
+      // Con un paso en curso (fecha, lugar…) las respuestas cortas son del paso; una frase larga es otra cosa: la IA
+      // (el servidor cierra ese paso para que no quede trabado)
+      if (ses?.flow) return n.length >= 8;
+      const Q = M.ctx27(num); if (!Q || typeof M.int27 !== 'function') return false;
+      const it = M.int27(txt, Q) || {}; const k = it.k;
+      if (k === 'fuera') return true;
+      // Frases largas («¿cómo invito a…?», «programa el evento semanal…», «el orador es…»): el motor reconoce palabras
+      // sueltas y se confunde; si lo que reconoce es una parte pequeña de la frase, mejor la IA (pregunta u orden)
+      const letras = n.join('').length || 1;
+      if (n.length >= 6 && (it.s || 0) / letras < 0.5) return true;
+      return !(M.FL27 && M.FL27[k]) && !['menu', 'gracias', 'datos', 'cancelar', 'listo', 'noPuedo'].includes(k);
+    },
     // Texto, botón o fila de lista del asistente, o adjunto: lo mismo que hace el simulador
     async entrada(num: string, inp: any, ses?: any) {
       const q = W.q27(num); if (!q) return { r: null, salientes: [], ses: null };
@@ -97,7 +112,8 @@ export async function crearMotor(o: Opciones) {
       });
     },
     // Motor de fechas (recordatorios, semáforo, ventanilla del orador): genera y «despacha» con silencio y tope
-    async sync() { return con(null, null, async () => M.waSync()); },
+    // Antes: los eventos semanales de la próxima semana (con sus tareas), para que el motor ya los vea
+    async sync() { return con(null, null, async () => { if (typeof M.seriesGen === 'function') { try { await M.seriesGen(M.waNow()); } catch (e) { console.error('series', e); } } return M.waSync(); }); },
     // Cambios hechos por otros (portal, otro servidor) desde la última carga
     aplicar(filas: (Fila & { col: string; borrado?: boolean })[]) { db.aplicar(filas); },
     esperar,

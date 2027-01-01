@@ -286,4 +286,81 @@ console.log('\n### Revisión de seguridad (0015)');
 }
 {const {enviar}=await import('../supabase/functions/boletas-clave/logica.ts');const van=[];const r=await enviar('rosa@ejemplo.co',{enlace:async()=>({token:'tg',nombre:'Rosa'}),clave:'',de:'Leadership <info@x.co>',app:'https://ejemplo.co/',fetch:async()=>{throw new Error('no Resend')},smtp:async m=>{van.push(m)}});
  check(r.ok&&van.length===1&&van[0].para==='rosa@ejemplo.co'&&van[0].html.includes('boletas#clave/tg'),'Con Gmail configurado, el enlace sale por SMTP y no por Resend',van)}
+
+console.log("\n### Pagos que llegaron antes que el pedido o con el nombre un poco distinto");
+{const UE="unir-prueba";
+ await db.exec(`insert into bol_eventos (id,nombre,precio,cupos,venta,abierto) values ('${UE}','Unir',60000,500,true,true)`);
+ const ped=async(ref,tit,total,creado,lect)=>{const id=(await db.query(`insert into bol_compras (evento_id,grupo,titular,ref,estado,cantidad,total,correo,comprobante,comprobante_en,creado) values ('${UE}','PED ${ref}','${tit}','${ref}','pendiente',${total/60000},${total},'${ref.toLowerCase()}@ejemplo.co','data:image/png;base64,AA',now(),'${creado}-05') returning id`)).rows[0].id;
+  if(lect)await db.exec(`insert into bol_lecturas (evento_id,origen,huella,legible,exitosa,valor,pagado,llave_ok,compra_id) values ('${UE}','o${ref}','h${ref}',true,true,${total},'${lect}-05',true,'${id}')`);return id};
+ const est=async ref=>(await db.query(`select estado,(select count(*) from bol_cupos k where k.compra_id=c.id)::int cupos from bol_compras c where ref='${ref}'`)).rows[0];
+ await ped("LAUR1","Laura Inés Pardo Ríos",60000,"2026-12-26 09:36","2026-12-20 22:17");
+ await ped("RITA1","Rita Baza Ortiz",60000,"2026-12-26 11:40",null);
+ await ped("TOMA1","Tomás Andrés Vidal",300000,"2026-12-26 12:06","2026-12-20 22:20");
+ await ped("ANAG1","Ana Gil Paz",60000,"2026-12-26 12:30","2026-12-20 22:30");
+ r=await rpc(U.royal,"bol_cargar",{p_evento:UE,p_pagos:[pago("u1","LAURA INES PARDO RIOS",60000,"2026-12-20 22:17"),pago("u2","OTRA PERSONA DISTINTA",300000,"2026-12-20 22:20"),
+  pago("u3","ANA GIL PAZ",60000,"2026-12-20 22:30"),pago("u4","ANA GIL PAZ ROJAS",60000,"2026-12-20 22:31")],p_asistentes:[]});
+ check(r.recuperados===1,"Al leer el archivo, se une solo el pago que coincide sin dudas",r);
+ r=await est("LAUR1");check(r.estado==="pagada"&&r.cupos===1,"Pagó el 20 e hizo el pedido el 26: queda pagado con su cupo (hora leída por la IA)",r);
+ r=(await db.query(`select count(*)::int n from bol_compras where evento_id='${UE}' and grupo='LAURA INES PARDO RIOS' and ref is null`)).rows[0];check(r.n===0,"La compra vacía que había creado el archivo desaparece",r);
+ r=await est("TOMA1");check(r.estado==="pendiente","Pago desde la cuenta de otra persona: no se adivina, sigue para revisión",r);
+ r=await est("ANAG1");check(r.estado==="pendiente","Dos pagos parecidos: no elige uno, sigue para revisión",r);
+ await rpc(U.royal,"bol_cargar",{p_evento:UE,p_pagos:[pago("u5","CLARA NIETO RUIZ",60000,"2026-12-20 22:17")],p_asistentes:[]});
+ await ped("CLAR1","Clara Nieto Ruiz",60000,"2026-12-26 11:06","2026-12-20 22:17");
+ await db.exec(`update bol_compras set reclamada=now(),correo='otro@ejemplo.co' where evento_id='${UE}' and grupo='CLARA NIETO RUIZ'`);
+ r=await rpc(U.royal,"bol_cargar",{p_evento:UE,p_pagos:[pago("u6","RITA BASA ORTIZ",60000,"2026-12-26 11:37")],p_asistentes:[]});
+ check(r.recuperados===1,"Baza en el pedido y Basa en el banco: se une igual",r);
+ r=await est("RITA1");check(r.estado==="pagada"&&r.cupos===1,"Rita queda pagada con su cupo",r);
+ r=await est("CLAR1");check(r.estado==="pendiente","Un pago que otra cuenta ya reclamó no se le quita a nadie",r);
+ r=(await db.query(`select count(*)::int n from bol_registro where evento_id='${UE}' and texto like '%confirmado solo%'`)).rows[0];check(r.n===2,"Queda anotado en el historial",r);
+}
+console.log("\n### Unir mejor (0032): ñ del banco, nombres del archivo, nombre completo, segunda compra y lectura al subir");
+{const UE="unir-prueba";
+ const ped=async(ref,tit,total,creado,correo)=>(await db.query(`insert into bol_compras (evento_id,grupo,titular,ref,estado,cantidad,total,correo,comprobante,comprobante_en,creado) values ('${UE}','PED ${ref}','${tit}','${ref}','pendiente',${total/60000},${total},'${correo||ref.toLowerCase()+'@ejemplo.co'}','data:image/png;base64,AAAA',now(),'${creado}-05') returning id`)).rows[0].id;
+ const est=async ref=>(await db.query(`select estado,(select count(*) from bol_cupos k where k.compra_id=c.id)::int cupos,(select coalesce(sum(monto),0) from bol_pagos p where p.compra_id=c.id)::int pagado from bol_compras c where ref='${ref}'`)).rows[0];
+ const unir=async()=>(await db.query(`select privado.bol_unir_pendientes('${UE}') n`)).rows[0].n;
+ const pagoDirecto=(id,compra,pagador,monto,cuando)=>db.exec(`insert into bol_pagos (id,evento_id,compra_id,pagador,monto,pagado,hora_ok,fuente) values ('${id}','${UE}','${compra}','${pagador}',${monto},'${cuando}-05',true,'archivo')`);
+ // la ñ que corta el banco
+ await rpc(U.royal,"bol_cargar",{p_evento:UE,p_pagos:[pago("v1","NELLY MUO IBAE",180000,"2026-12-27 22:13")],p_asistentes:[]});
+ await ped("UNE01","Nelly Munoz Ibanez",180000,"2026-12-27 22:10");
+ // el archivo ya trajo el nombre de quien pagó, y el pedido también lo tiene
+ await rpc(U.royal,"bol_cargar",{p_evento:UE,p_pagos:[pago("v2","RAFAEL ANTONIO QUIROGA SALAS",180000,"2026-12-27 18:46"),pago("v3","PEDRO RAMOS LARA",60000,"2026-12-27 18:50")],
+  p_asistentes:[{nombre:"Rafael Antonio Quiroga Salas",pago:"v2",pagador:"RAFAEL ANTONIO QUIROGA SALAS",ciudad:"",linea:""},{nombre:"Lucia Fernandez Gil",pago:"v3",pagador:"PEDRO RAMOS LARA",ciudad:"",linea:""}]});
+ const rafa=await ped("UNE02","Rafael A Quiroga S",180000,"2026-12-27 18:40");
+ await db.exec(`insert into bol_cupos (evento_id,compra_id,n,nombre) values ('${UE}','${rafa}',1,'Rafael Antonio Quiroga Salas'),('${UE}','${rafa}',2,'Ana Ruiz Prado'),('${UE}','${rafa}',3,'Tomas Vega Rios')`);
+ await ped("UNE03","Pedro Ramos Lara",60000,"2026-12-27 18:45");
+ // nombre completo: pagó días antes de hacer el pedido y no hay lectura de la IA
+ await rpc(U.royal,"bol_cargar",{p_evento:UE,p_pagos:[pago("v4","VALENTINA ANDREA ROJAS MEJIA",60000,"2026-12-22 20:04"),pago("v5","SOFIA RUIZ",60000,"2026-12-22 20:10")],p_asistentes:[]});
+ await ped("UNE04","Valentina Andrea Rojas Mejia",60000,"2026-12-28 08:13");
+ await ped("UNE05","Sofia Ruiz",60000,"2026-12-28 08:20");
+ // segunda compra: su pago quedó sumado a la compra anterior, que ya estaba pagada sin él
+ const m0=(await db.query(`insert into bol_compras (evento_id,grupo,titular,ref,estado,cantidad,total,correo,creado) values ('${UE}','CLARA INES DUARTE','Clara Ines Duarte Rincon','UNE06','pagada',1,60000,'clara@ejemplo.co','2026-12-26 09:50-05') returning id`)).rows[0].id;
+ await pagoDirecto("w1",m0,"CLARA INES DUARTE",60000,"2026-12-26 10:05");await pagoDirecto("w2",m0,"CLARA INES DUARTE",60000,"2026-12-26 16:16");
+ await ped("UNE07","Clara Ines Duarte Rincon",60000,"2026-12-26 16:10","clara@ejemplo.co");
+ const l0=(await db.query(`insert into bol_compras (evento_id,grupo,titular,ref,estado,cantidad,total,correo,creado) values ('${UE}','LUISA PAZ GIL','Luisa Paz Gil','UNE08','pagada',1,60000,'luisa@ejemplo.co','2026-12-26 09:00-05') returning id`)).rows[0].id;
+ await pagoDirecto("w3",l0,"LUISA PAZ GIL",60000,"2026-12-26 09:10");
+ await ped("UNE09","Luisa Paz Gil",60000,"2026-12-26 11:00","luisa@ejemplo.co");
+ r=await unir();check(r===2,"Cada lectura del archivo ya une lo que puede: esta pasada une los 2 que quedaban",r);
+ r=await est("UNE01");check(r.estado==="pagada"&&r.cupos===3,"«MUO IBAE» del banco es «Muñoz Ibáñez»: queda pagado",r);
+ r=await est("UNE02");check(r.estado==="pagada"&&r.cupos===3&&r.pagado===180000,"La compra del archivo con el nombre de quien pagó se une a su pedido",r);
+ r=(await db.query(`select count(*)::int n from bol_importados where compra_id='${rafa}'`)).rows[0];check(r.n===1,"Ese nombre queda como importado del pedido",r);
+ r=await rpc(U.royal,"bol_cargar",{p_evento:UE,p_pagos:[pago("v2","RAFAEL ANTONIO QUIROGA SALAS",180000,"2026-12-27 18:46")],p_asistentes:[{nombre:"Rafael Antonio Quiroga Salas",pago:"v2",pagador:"RAFAEL ANTONIO QUIROGA SALAS",ciudad:"",linea:""}]});
+ check(r.nombres===0&&r.sin_lugar.length===0,"La próxima lectura del archivo no repite ni pierde ese nombre",r);
+ r=await est("UNE03");check(r.estado==="pendiente","Si el archivo trae a otra persona en esa compra, no se une: sigue para revisión",r);
+ r=await est("UNE04");check(r.estado==="pagada","Mismo nombre completo: se une aunque pagó antes de hacer el pedido",r);
+ r=await est("UNE05");check(r.estado==="pendiente","Con solo dos palabras y pago anterior al pedido no se adivina",r);
+ r=await est("UNE07");const r0=await est("UNE06");check(r.estado==="pagada"&&r.pagado===60000&&r0.estado==="pagada"&&r0.pagado===60000,"Segunda compra: su pago pasa al pedido nuevo y la primera sigue pagada",{r,r0});
+ r=await est("UNE09");check(r.estado==="pendiente","Si la primera compra quedaría sin pagar, no se le quita el pago",r);
+ r=(await db.query(`select count(*)::int n from bol_registro where evento_id='${UE}' and texto like '%compra anterior UNE06%'`)).rows[0];check(r.n===1,"Queda en el historial de dónde salió el pago",r);
+ // subir el comprobante a un pedido ya hecho: con la lectura de la IA se une de una vez
+ await rpc(U.royal,"bol_cargar",{p_evento:UE,p_pagos:[pago("v6","NORA LIMA",60000,"2026-12-20 21:05")],p_asistentes:[]});
+ const pn=await rpc(null,"bol_pedir",{p_evento:UE,p_nombre:"Nora Lima",p_correo:"nora.lima@ejemplo.co",p_clave:"nora-1234",p_cantidad:1});
+ const F1="data:image/jpeg;base64,Tk9SQQ==";
+ const lec=(await db.query(`insert into bol_lecturas (evento_id,origen,huella,legible,exitosa,valor,pagado,llave_ok) values ('${UE}','oN',privado.bol_huella('${F1}'),true,true,60000,'2026-12-20 21:05-05',true) returning id`)).rows[0].id;
+ r=await rpc(null,"bol_subir_comprobante",{p_token:pn.token,p_foto:F1,p_lectura:lec});
+ check(r.ok&&r.pagada===true,"Al subir el comprobante con la lectura, el pedido queda pagado en ese momento",r);
+ r=(await db.query(`select usada is not null u, compra_id is not null c from bol_lecturas where id='${lec}'`)).rows[0];check(r.u&&r.c,"La lectura queda usada y ligada al pedido",r);
+ const pn2=await rpc(null,"bol_pedir",{p_evento:UE,p_nombre:"Otra Persona",p_correo:"otra.persona@ejemplo.co",p_clave:"otra-1234",p_cantidad:1});
+ r=await rpc(null,"bol_subir_comprobante",{p_token:pn2.token,p_foto:F1});check(/ya se usó/.test(r.error||""),"El mismo comprobante no sirve para otra compra",r);
+ r=await rpc(null,"bol_subir_comprobante",{p_token:pn2.token,p_foto:"data:image/jpeg;base64,T1RSQQ=="});check(r.ok&&r.pagada===false,"Sin lectura ni pago, el comprobante se sube y el pedido sigue pendiente",r);
+}
 console.log(`\nRESUMEN boletas: ${ok} PASS · ${mal} FAIL`);process.exit(mal?1:0);

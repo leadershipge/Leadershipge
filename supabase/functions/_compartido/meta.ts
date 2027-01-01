@@ -79,6 +79,22 @@ export function variables(cuerpo: string, texto: string): string[] | null {
   const v: string[] = []; orden.forEach((n, i) => { v[n - 1] = m[i + 1].trim(); });
   return v.every(Boolean) ? v : null; // Meta no acepta variables vacías
 }
+// Avisos que se decidieron no enviar por WhatsApp (repetidos, informativos o que ya están en el portal o el correo).
+// Siguen apareciendo en el portal; solo no salen al celular. El semáforo diario sale solo si hay algo atrasado (🔴).
+export const PLANTILLAS_APAGADAS = new Set([
+  'la_lanzamiento_aviso', 'la_lanzamiento_copia', 'la_sala_resumen', 'la_dia_bloque', 'la_informe_evento',
+  'la_encuesta', 'la_entrega_orador', 'la_entrega_orador_chat', 'la_tarea_atraso_capitan',
+]);
+export function avisoApagado(m: any, plantillas: Plantilla[]): string | null {
+  if (!m?.codigo || m.codigo === 'LIBRE') return null;
+  const hit = plantillaDe(m, plantillas);
+  if (!hit) return null;
+  const n = hit.p[0];
+  if (PLANTILLAS_APAGADAS.has(n)) return n;
+  if (n === 'la_semaforo_diario' && !String(m.texto || '').includes('🔴')) return n;
+  return null;
+}
+
 // Primera plantilla del catálogo con ese código cuyo cuerpo cuadra con el texto
 export function plantillaDe(m: any, plantillas: Plantilla[]): { p: Plantilla; v: string[] } | null {
   for (const p of plantillas) if (p[1] === m.codigo) { const v = variables(p[3], m.texto); if (v) return { p, v }; }

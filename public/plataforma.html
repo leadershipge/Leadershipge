@@ -2479,11 +2479,18 @@ html.listo #app{animation:la-entra .22s ease-out}
 {
 // Fix21 · Sprint 8 (operador simulador): ver app/fixes21.md
 const COMITES=['Oradores','Comunicaciones','Audiovisuales','Logística','Protocolo','Finanzas','Atención al orador'];
+// Mesa digital Leadership (clase 'digital'): sus propios comités. Al entrar se leen de public.comites (los que cree la administración).
+const COMITES_DIG=['Oradores','Creativos','Streaming','Redes sociales','Video'];
+const esDigital=mid=>{const m=S.mesas.find(x=>x.id===mid);return !!(m&&m.clase==='digital')};
+const comitesM=mid=>esDigital(mid)?COMITES_DIG:COMITES;
+const todosCom=()=>[...new Set(COMITES.concat(COMITES_DIG))];
+function comitesDesde(filas){const loc=filas.filter(f=>f.clase==='local').map(f=>f.nombre),dig=filas.filter(f=>f.clase==='digital').map(f=>f.nombre);
+ if(loc.length)COMITES.splice(0,COMITES.length,...loc);if(dig.length)COMITES_DIG.splice(0,COMITES_DIG.length,...dig)}
 const EMPRESA=['super-sabado','open'];
 const PARTE={'Oradores':'todo','Atención al orador':'todo','Logística':['Registro en puerta organizado','Check-in con QR listo'],'Audiovisuales':['Presentación del orador recibida','Fotos y video del evento']};
 const esEmpresa=e=>!!e&&(e.organizador?e.organizador==='Gano Excel':EMPRESA.includes(e.tipo));
-const comitesEv=e=>e&&Array.isArray(e.comites)?COMITES.filter(c=>e.comites.includes(c)):esEmpresa(e)?COMITES.filter(c=>PARTE[c]):COMITES;
-const checkEv=(e,c)=>!esEmpresa(e)||(Array.isArray(e.comites)&&!Array.isArray(PARTE[c]))?CHECK[c]:PARTE[c]==='todo'?CHECK[c]:PARTE[c]?CHECK[c].filter(([t])=>PARTE[c].includes(t)):[];
+const comitesEv=e=>{const B=comitesM(e?.mesaId);return e&&Array.isArray(e.comites)?B.filter(c=>e.comites.includes(c)):esEmpresa(e)?B.filter(c=>PARTE[c]):B};
+const checkEv=(e,c)=>!CHECK[c]?[]:!esEmpresa(e)||(Array.isArray(e.comites)&&!Array.isArray(PARTE[c]))?CHECK[c]:PARTE[c]==='todo'?CHECK[c]:PARTE[c]?CHECK[c].filter(([t])=>PARTE[c].includes(t)):[];
 const SEGMENTOS=['Mixta (diamantes, oros y platinos)','Diamantes','Oros y platinos'];
 const RANGOS=['Bronce','Plata','Oro','Platino','Diamante','Diamante Ejecutivo','Diamante Premier','Diamante Royal'];
 const RK={Bronce:['#B87333',''],Plata:['#C3C7CF',''],Oro:['#D4AF5F',''],Platino:['#E5E4E2',''],Diamante:['#B9E8F2','◆'],'Diamante Ejecutivo':['#B9E8F2','◆◆'],'Diamante Premier':['#B9E8F2','◆◆◆'],'Diamante Royal':['#B9E8F2','◆◆◆◆']};
@@ -2491,6 +2498,11 @@ const LIDER=['Capitán','Subcapitán','Diamante responsable'];
 const ROLES=['Capitán','Subcapitán','Diamante responsable','Coordinador de comité','Miembro de comité'];
 const CATALOGO={'super-sabado':{n:'Súper Sábado',tipos:['A'],d:'Lo organiza Gano Excel. La mesa propone la malla de oradores, atiende al orador y apoya parte de logística y audiovisuales.'},'open':{n:'Open',tipos:['A'],d:'Lo organiza Gano Excel. La mesa propone oradores, atiende al orador y apoya parte de logística y audiovisuales.'},'super-meeting':{n:'Super Meeting',tipos:['B','C'],d:'El gran encuentro de la mesa en su ciudad.'},'coffee':{n:'Coffee grupal',tipos:['B','C'],d:'El open del liderazgo, en formato cercano.'},'academia':{n:'Academia de liderazgo',tipos:['B','C'],d:'Formación de líderes, presencial o virtual.'},'seminario':{n:'Seminario de inducción y bienvenida',tipos:['A','B','C'],d:'Bienvenida a los nuevos y cómo duplicar el negocio.'},'basicos':{n:'Básicos',tipos:['A','B','C'],d:'Lo esencial del negocio para quien empieza.'},'master-class':{n:'Master class',tipos:['A','B','C'],d:'Un tema a fondo con un líder que lo domina.'},'panel-salud':{n:'Charla de bienestar',tipos:['A','B','C'],d:'Bienestar y producto, con testimonios.'}};
 const CHECK={'Oradores':[['Malla de oradores propuesta',-28],['Oradores confirmados',-21],['Tema y contexto enviados a cada orador',-10],['Orden y tiempos de intervención',-3]],'Atención al orador':[['Transporte y hospedaje del orador',-10],['Agenda del orador enviada',-3],['Recibimiento del orador',0],['Agradecimiento y despedida',1]],'Comunicaciones':[['Flyer del evento listo',-14],['Página del evento publicada',-12],['Piezas para redes',-10],['Recordatorio a asistentes',-1]],'Finanzas':[['Presupuesto aprobado',-21],['Cuenta de recaudo lista',-14],['Control de ventas al día',-3],['Cierre de caja',2]],'Logística':[['Lugar reservado',-21],['Montaje confirmado',-5],['Registro en puerta organizado',-2],['Check-in con QR listo',-1]],'Audiovisuales':[['Sonido y pantalla confirmados',-7],['Presentación del orador recibida',-3],['Transmisión configurada',-2],['Fotos y video del evento',3]],'Protocolo':[['Diamantes e invitados especiales confirmados',-14],['Maestro de ceremonias asignado',-7],['Orden del programa',-3],['Recepción de invitados',0]]};
+// Mesa digital (eventos virtuales cada semana): tareas por comité, contadas desde el día del evento.
+Object.assign(CHECK,{'Creativos':[['Flyer del evento listo',-5],['Flyer aprobado por la mesa',-4],['Piezas para historias y recordatorios',-2]],
+ 'Streaming':[['Sala de Zoom o transmisión creada y enlace listo',-5],['Prueba técnica con el orador',-1],['Transmisión y grabación del evento',0]],
+ 'Redes sociales':[['Publicar el evento en redes',-4],['Recordatorio en redes el día anterior',-1],['Historias en vivo durante el evento',0]],
+ 'Video':[['Video promocional del orador',-3],['Edición del video del evento',2],['Clips cortos publicados',4]]});
 const MANUAL=[['Solicitud','Un líder pide abrir la mesa en su ciudad y país.'],['Aprobación','Leadership Las Américas aprueba, asigna el tipo de mesa y el diamante responsable.'],['Capitán y equipo','El capitán da de alta a subcapitanes y delegados con foto, teléfono, correo y rango.'],['Comités','Se arman los siete comités; cada delegado ve su checklist.'],['Capacitación','Cada comité completa la inducción: conceptos de evento, marca y flujos.'],['Primer evento','La mesa crea su primer evento desde el catálogo de su tipo.'],['Mesa activa','Al cerrar el primer evento con sus números, la mesa queda activa.']];
 const S={mesas:[],personas:[],eventos:[],tareas:[],registros:[],oradores:[],avisos:[],evaluaciones:[],loaded:false,db:null,tab:'equipo',evTab:'checklist',f:'todas',pick:0,lastReg:null,q:''};
 const $=s=>document.querySelector(s);
@@ -2555,10 +2567,10 @@ function renderMesa(){
  const gente=S.personas.filter(p=>p.mesaId===ms.id);const evs=S.eventos.filter(e=>e.mesaId===ms.id).sort((a,b)=>a.fecha<b.fecha?1:-1);const m=metricas([ms.id]);const al=grupos(alertas(ms.id));
  const cap=gente.find(p=>p.rol==='Capitán');let body='';
  if(S.tab==='equipo'){
-  const lid=gente.filter(p=>LIDER.includes(p.rol)).sort((a,b)=>LIDER.indexOf(a.rol)-LIDER.indexOf(b.rol));const sin=gente.filter(p=>!LIDER.includes(p.rol)&&!COMITES.includes(p.comite));
+  const lid=gente.filter(p=>LIDER.includes(p.rol)).sort((a,b)=>LIDER.indexOf(a.rol)-LIDER.indexOf(b.rol));const sin=gente.filter(p=>!LIDER.includes(p.rol)&&!comitesM(ms.id).includes(p.comite));
   body=`<section class="card"><div class="ch"><h2>Equipo</h2><span class="t2 sm">${pl(gente.length,'persona','personas')}</span><span style="flex:1"></span><button class="btn pri s" data-a="nuevaPersona">Agregar persona</button></div>
   <div class="sec eb">Liderazgo de la mesa</div>${lid.length?lid.map(personaRow).join(''):`<button class="rw" data-a="nuevaPersona" data-rol="Capitán"><span class="av">+</span><span class="mn t2">Asignar capitán</span></button>`}
-  ${COMITES.map(c=>{const ps=gente.filter(p=>p.comite===c&&!LIDER.includes(p.rol)).sort((a,b)=>a.rol<b.rol?-1:1);return `<div class="sec eb" style="display:flex;align-items:center">${esc(c)}<span style="flex:1"></span><span class="t3" style="letter-spacing:0;text-transform:none;font:500 12px Inter">${ps.length||''}</span></div>${ps.length?ps.map(personaRow).join(''):`<button class="rw" data-a="nuevaPersona" data-rol="Coordinador de comité" data-com="${esc(c)}"><span class="av">+</span><span class="mn t2">Asignar delegado</span></button>`}`}).join('')}
+  ${comitesM(ms.id).map(c=>{const ps=gente.filter(p=>p.comite===c&&!LIDER.includes(p.rol)).sort((a,b)=>a.rol<b.rol?-1:1);return `<div class="sec eb" style="display:flex;align-items:center">${esc(c)}<span style="flex:1"></span><span class="t3" style="letter-spacing:0;text-transform:none;font:500 12px Inter">${ps.length||''}</span></div>${ps.length?ps.map(personaRow).join(''):`<button class="rw" data-a="nuevaPersona" data-rol="Coordinador de comité" data-com="${esc(c)}"><span class="av">+</span><span class="mn t2">Asignar delegado</span></button>`}`}).join('')}
   ${sin.length?`<div class="sec eb">Sin comité</div>${sin.map(personaRow).join('')}`:''}</section>`;
  }else if(S.tab==='eventos'){
   body=`<section class="card"><div class="ch"><h2>Eventos</h2><span style="flex:1"></span><button class="btn pri s" data-a="nuevoEvento">Crear evento</button></div>${evs.length?evs.map(e=>{const ts=S.tareas.filter(t=>t.eventoId===e.id);const h=ts.filter(t=>t.estado==='hecho').length;const n=S.registros.filter(r=>r.eventoId===e.id).reduce((a,r)=>a+(r.personas||1),0);const [y,mo,dd]=(e.fecha||'--').split('-');return `<button class="rw" data-a="irEvento" data-id="${esc(e.id)}"><span style="width:48px;text-align:center;flex:none"><span style="display:block;font-size:22px;font-weight:600;line-height:1">${esc(+dd||'')}</span><span class="eb" style="font-size:10px">${esc(MES[(+mo||1)-1])}</span></span><span class="mn"><span style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-weight:500">${esc(e.nombre||'Evento sin nombre')} ${estPill(e)}</span><span class="t2 sm">${jn(CATALOGO[e.tipo]?.n,e.lugar)}</span><span class="bar" style="display:block;margin-top:8px;max-width:260px"><i style="width:${ts.length?Math.round(h/ts.length*100):0}%"></i></span></span><span class="t2 sm" style="text-align:right">${h}/${ts.length} tareas<br>${pl(n,'entrada','entradas')}</span>${CHEV}</button>`}).join(''):emptyBox('Sin eventos todavía','Crea el primero desde el catálogo de esta mesa.','<button class="btn pri" style="margin-top:16px" data-a="nuevoEvento">Crear evento</button>')}</section>`;
@@ -2724,7 +2736,7 @@ document.addEventListener('mousemove',ev=>{const el=ev.target.closest&&ev.target
 
 // ===== indicadores =====
 const SLOTS=['Capitán','Subcapitán','Diamante responsable'].concat(COMITES);
-function equipo(mid){const g=S.personas.filter(p=>p.mesaId===mid);return SLOTS.map(s=>({s,p:COMITES.includes(s)?g.find(p=>p.comite===s&&p.rol==='Coordinador de comité'):g.find(p=>p.rol===s)}))}
+function equipo(mid){const g=S.personas.filter(p=>p.mesaId===mid);return ['Capitán','Subcapitán','Diamante responsable'].concat(comitesM(mid)).map(s=>({s,p:!LIDER.includes(s)?g.find(p=>p.comite===s&&p.rol==='Coordinador de comité'):g.find(p=>p.rol===s)}))}
 const ETAPAS=['Aprobada','Capitán asignado','Comités completos','Primer evento','Activa'];
 function etapa(m){const eq=equipo(m.id);const evs=S.eventos.filter(e=>e.mesaId===m.id);if(evs.some(e=>e.fecha<today()))return 4;if(evs.length)return 3;if(eq.filter(x=>COMITES.includes(x.s)&&x.p).length===5)return 2;if(eq[0].p)return 1;return 0}
 function salud(m){const et=etapa(m);if(et<3)return['n','En apertura'];const mm=metricas([m.id]);const al=alertas(m.id);const v=al.filter(a=>a.k==='v').length;const full=equipo(m.id).every(x=>x.p);
@@ -2752,7 +2764,7 @@ function renderInterno(){
  const rows=ms.map(x=>{const mm=metricas([x.id]);const eq=equipo(x.id).filter(s=>s.p).length;const nx=S.eventos.filter(e=>e.mesaId===x.id&&e.fecha>=hoy).sort((p,q)=>p.fecha<q.fecha?-1:1)[0];return{x,mm,eq,nx,sa:salud(x),et:etapa(x)}}).sort((p,q)=>q.mm.ing-p.mm.ing);
  const geo=S.pais?rows.map(r=>({l:r.x.ciudad||r.x.nombre,v:r.mm.vend})):paises.map(p=>{const i2=S.mesas.filter(x=>(x.pais||'Sin país')===p).map(x=>x.id);return{l:p,v:metricas(i2).vend,t:pl(i2.length,'mesa','mesas')}}).sort((p,q)=>q.v-p.v);
  const tsAll=S.tareas.filter(t=>ids.includes(t.mesaId)&&t.vence<=hoy);
- const porCom=COMITES.map(c=>{const ts=tsAll.filter(t=>t.comite===c);const ok=ts.filter(t=>t.estado==='hecho'&&!isTarde(t)).length;return{l:c,v:ts.length?ok/ts.length*100:0,t:ok+' de '+ts.length+' a tiempo'}}).sort((p,q)=>q.v-p.v);
+ const porCom=todosCom().map(c=>{const ts=tsAll.filter(t=>t.comite===c);const ok=ts.filter(t=>t.estado==='hecho'&&!isTarde(t)).length;return{l:c,v:ts.length?ok/ts.length*100:0,t:ok+' de '+ts.length+' a tiempo'}}).sort((p,q)=>q.v-p.v);
  const funnel=ETAPAS.map((l,i)=>({l,v:ms.filter(x=>etapa(x)>=i).length}));
  const asis=m.vend?Math.round(m.lleg/m.vend*100):0;
  return `${demoBar()}<div class="eb g">Tablero interno · Leadership Las Américas</div><div class="hrow"><h1>Visión Latam</h1><span style="flex:1"></span><button class="btn s" data-a="nuevaMesa">Abrir mesa</button></div><div class="t2">${esc(new Date().getDate()+' de '+MESL[new Date().getMonth()])} · ${pl(ms.length,'mesa','mesas')} en ${pl(S.pais?1:paises.length,'país','países')}</div>
@@ -2781,7 +2793,7 @@ function renderCapitan(){
  ${finanzasCard(ms)}${semaforoCard(ms,nx)}${evalCard(ms)}${mallaResumen(ms)}${flyersCard(ms,1)}
  <div style="margin-top:16px">${card('Ventas del próximo evento','entradas acumuladas, últimos 30 días',curva||'<div class="t3 sm">Sin evento próximo.</div>')}</div>
  <div class="grid g2" style="margin-top:16px"><section class="card"><div class="ch"><h2>Alertas de la mesa</h2><span class="t2 sm">${g.length?pl(g.length,'evento','eventos'):''}</span></div><div class="lst">${g.length?g.map(alertRow).join(''):emptyBox('Todo al día','Ningún comité tiene tareas vencidas.')}</div><p class="t3 xs" style="padding:0 20px 14px;margin:0">En producción cada alerta llega por WhatsApp al delegado y, si no se resuelve, al capitán.</p></section>
- <section class="card"><div class="ch"><h2>Cargos de la mesa</h2><span class="t2 sm">${full}/${SLOTS.length} asignados</span></div><div class="lst">${eq.map(({s,p})=>`<div class="rw" style="cursor:default;min-height:52px">${p?avatar(p):'<span class="av" style="border:1px dashed var(--b2)">+</span>'}<span class="mn"><span class="t2 xs" style="display:block">${esc(COMITES.includes(s)?'Coordinador de '+s.toLowerCase():s)}</span><span style="font-weight:500">${p?esc(p.nombre):'<span class="t3">Vacante</span>'}</span></span>${p?rank(p.rango):`<button class="btn s" data-a="nuevaPersona" data-rol="${esc(COMITES.includes(s)?'Coordinador de comité':s)}" data-com="${esc(COMITES.includes(s)?s:'')}">Asignar</button>`}</div>`).join('')}</div></section></div>
+ <section class="card"><div class="ch"><h2>Cargos de la mesa</h2><span class="t2 sm">${full}/${eq.length} asignados</span></div><div class="lst">${eq.map(({s,p})=>`<div class="rw" style="cursor:default;min-height:52px">${p?avatar(p):'<span class="av" style="border:1px dashed var(--b2)">+</span>'}<span class="mn"><span class="t2 xs" style="display:block">${esc(!LIDER.includes(s)?'Coordinador de '+s.toLowerCase():s)}</span><span style="font-weight:500">${p?esc(p.nombre):'<span class="t3">Vacante</span>'}</span></span>${p?rank(p.rango):`<button class="btn s" data-a="nuevaPersona" data-rol="${esc(!LIDER.includes(s)?'Coordinador de comité':s)}" data-com="${esc(!LIDER.includes(s)?s:'')}">Asignar</button>`}</div>`).join('')}</div></section></div>
  <div class="grid g2" style="margin-top:16px"><section class="card"><div class="ch"><h2>Movimiento de la mesa</h2><span class="pill p-h" style="margin-left:4px">en vivo</span><span style="flex:1"></span><span class="t3 xs">lo que cada comité marca, todos lo ven</span></div><div class="lst">${(()=>{const mv=movimiento(ms.id,8);return mv.length?mv.map(movRow).join(''):emptyBox('Sin movimiento todavía','Cuando un comité marque una tarea, aparece aquí para toda la mesa.','')})()}</div></section>
  <section class="card"><div class="ch"><h2>Bot de WhatsApp</h2><span class="t2 sm">recordatorios de hoy</span></div><div class="lst">${(()=>{const rs=recordatorios(ms.id);return rs.length?rs.slice(0,6).map(botRow).join('')+(rs.length>6?`<div class="t3 xs" style="padding:8px 20px">y ${rs.length-6} más</div>`:''):emptyBox('Nada que recordar hoy','Ningún encargado tiene tareas por vencer.','')})()}</div><p class="t3 xs" style="padding:0 20px 14px;margin:0">Prototipo: «Enviar» abre WhatsApp con el mensaje listo. En producción el bot los manda solo cada mañana a delegados y capitán.</p></section></div>
  <div style="margin-top:16px">${cumpleCard(cumpleCom(ms.id),'Cumplimiento por comité','todos los eventos de la mesa')}</div>
@@ -2807,7 +2819,7 @@ function renderComite(){
  else if(c==='Comunicaciones')esp=card('Alcance de la difusión','personas con entrada por evento',vbars(evs.map(e=>({l:fdate(e.fecha),tl:e.nombre,v:vend(e.id)}))));
  else esp=card('Entregas a tiempo por evento','tareas de '+c.toLowerCase(),vbars(evs.map(e=>{const ts=all.filter(t=>t.eventoId===e.id);const k=ts.filter(t=>t.estado==='hecho'&&!isTarde(t)).length;return{l:fdate(e.fecha),tl:e.nombre,v:ts.length?Math.round(k/ts.length*100):0}}),pct));
  const otras=S.mesas.map(x=>{const ts=S.tareas.filter(t=>t.mesaId===x.id&&t.comite===c&&t.vence<=hoy);return{l:x.ciudad||x.nombre,v:ts.length?ts.filter(t=>t.estado==='hecho'&&!isTarde(t)).length/ts.length*100:-1,me:x.id===ms.id}}).filter(r=>r.v>=0).sort((a,b)=>b.v-a.v).slice(0,8);
- return `${demoBar()}<div class="eb g">Tablero de comité · ${esc(ms.nombre)}</div><div class="hrow"><h1>${esc(c)}</h1></div><div class="chips" style="margin-top:16px">${COMITES.map(x=>{const n=alertas(ms.id).filter(a=>a.t.comite===x&&a.k==='v').length;return `<button aria-pressed="${x===c}" data-a="irCom" data-id="${esc(x)}">${esc(x)}${n?` <span style="color:var(--bad)">● ${n}</span>`:''}</button>`}).join('')}</div>
+ return `${demoBar()}<div class="eb g">Tablero de comité · ${esc(ms.nombre)}</div><div class="hrow"><h1>${esc(c)}</h1></div><div class="chips" style="margin-top:16px">${comitesM(ms.id).map(x=>{const n=alertas(ms.id).filter(a=>a.t.comite===x&&a.k==='v').length;return `<button aria-pressed="${x===c}" data-a="irCom" data-id="${esc(x)}">${esc(x)}${n?` <span style="color:var(--bad)">● ${n}</span>`:''}</button>`}).join('')}</div>
  <div class="kpis" style="margin-top:8px">${kp('Por hacer',por.length,hx(venc?pl(venc,'vencida','vencidas'):'ninguna vencida'),1)}${kp('Vencidas',venc)}${kp('Por aprobar',rev.length,hx('las aprueba el capitán'))}${kp('Hechas',hec.length,hx('eventos activos'))}${kp('A tiempo',vd.length?Math.round(ok/vd.length*100)+'%':'Sin datos',hx('histórico del comité'))}</div>
  ${c==='Finanzas'?finanzasCard(ms):c==='Comunicaciones'?flyersCard(ms):c==='Oradores'?oradoresCard(ms)+evalCard(ms)+mallaResumen(ms):''}${integrantesCard(ms,c)}${eventosComite(ms,c)}<div class="eb" style="margin:24px 0 10px">Tareas del comité</div><div class="kb">${col('Por hacer',por,'p')}${col('Por aprobar',rev,'r')}${col('Hechas',hec.slice().reverse(),'h',5)}</div>
  <div class="grid g2" style="margin-top:16px">${esp}<div class="grid" style="align-content:start">${otras.length>1&&!enMesa()?card('Este comité en otras mesas','tareas a tiempo',hbars(otras.map(r=>({l:r.l+(r.me?' (esta mesa)':''),v:r.v})),pct,100)):''}</div></div>`;
@@ -2823,11 +2835,11 @@ function renderYo(){
  const ms=mesa();if(!ms)return emptyBox('Elige tu mesa','Entra al portal de tu mesa.','');
  const p=yo();const hoy=today();
  if(!p){const g=S.personas.filter(x=>x.mesaId===ms.id);
-  const grupos=[['Liderazgo de la mesa',g.filter(x=>LIDER.includes(x.rol))]].concat(COMITES.map(c=>[c,g.filter(x=>x.comite===c&&!LIDER.includes(x.rol))])).filter(([,l])=>l.length);
+  const grupos=[['Liderazgo de la mesa',g.filter(x=>LIDER.includes(x.rol))]].concat(comitesM(ms.id).map(c=>[c,g.filter(x=>x.comite===c&&!LIDER.includes(x.rol))])).filter(([,l])=>l.length);
   return `${demoBar()}<div class="md"><div class="eb g">${esc(ms.nombre)}</div><h1 class="mdh">¿Quién eres?</h1><p class="t2" style="margin:6px 0 18px">Toca tu nombre una sola vez. Este celular lo recordará.</p>
   <input class="mdq" id="yoQ" type="search" placeholder="Busca tu nombre" aria-label="Busca tu nombre">
   <div id="yoL">${grupos.map(([t,l])=>`<div class="mdsec">${esc(t)}</div>${l.map(x=>`<button class="mdp" data-a="soyYo" data-id="${esc(x.id)}" data-n="${esc((x.nombre||'').toLowerCase())}">${avatar(x)}<span><b>${esc(x.nombre)}</b><span class="t2 xs">${esc(x.rol)}${x.comite&&!LIDER.includes(x.rol)?'':''}</span></span><span class="mdgo">›</span></button>`).join('')}`).join('')||emptyBox('Aún no hay equipo','Pide al capitán que te agregue en Equipo y eventos.','')}</div></div>`}
- const lider=LIDER.includes(p.rol);const coms=lider?COMITES:[p.comite].filter(Boolean);
+ const lider=LIDER.includes(p.rol);const coms=lider?comitesM(ms.id):[p.comite].filter(Boolean);
  const evs=S.eventos.filter(e=>e.mesaId===ms.id&&aprobadoEv(e)&&e.fecha>=addDays(hoy,-3)).sort((a,b)=>a.fecha<b.fecha?-1:1);
  const misEv=lider?evs:evs.filter(e=>comitesEv(e).includes(p.comite));
  const nx=misEv.find(e=>e.fecha>=hoy);
@@ -2881,7 +2893,7 @@ function tunelEv(nx){const f={i:faseVis(nx)};
  return `<div class="tnl">${FASES.map((F,i)=>{const ts=S.tareas.filter(t=>t.eventoId===nx.id&&faseT(t)===i);const h=ts.filter(t=>t.estado==='hecho').length;const st=i===f.i?'now':(ts.length&&h===ts.length)||(i<f.i&&!ts.length)?'ok':'next';
   return `<div class="tnf ${st}"><span class="tnn">${st==='ok'?'✓':i+1}</span><span class="tnt"><b>${esc(F[0])}</b><span class="xs">${ts.length?h+' de '+ts.length:'—'}</span></span></div>`}).join('')}</div>`}
 function semaforoCard(ms,nx){
- const cards=COMITES.map(c=>{const s=semaforo(nx,c);const gente=S.personas.filter(p=>p.mesaId===ms.id&&p.comite===c);const coord=gente.find(p=>p.rol==='Coordinador de comité');const dls=nx?delsEv(nx,c):[];
+ const cards=comitesM(ms.id).map(c=>{const s=semaforo(nx,c);const gente=S.personas.filter(p=>p.mesaId===ms.id&&p.comite===c);const coord=gente.find(p=>p.rol==='Coordinador de comité');const dls=nx?delsEv(nx,c):[];
   const fotos=gente.slice(0,5).map(p=>avatar(p)).join('')+(gente.length>5?`<span class="av mas">+${gente.length-5}</span>`:'');
   const f0=s.falta[0];
   return `<button class="smc sm-${s.k}" data-a="irCom" data-id="${esc(c)}"><div class="smh"><span class="sml" aria-hidden="true"><i></i></span><b>${esc(c)}</b><span class="smk">${esc(s.l)}</span></div>
@@ -2890,7 +2902,7 @@ function semaforoCard(ms,nx){
   ${s.k==='n'?`<div class="xs t3 smr">${esc(s.nota)}</div>`:`<div class="xs t2 smr">Delegados: ${dls.length?`<b>${esc(nombres(dls))}</b>`:'<span style="color:var(--warn)">sin asignar</span>'}</div>
   ${s.ts.length?`<div class="smbar"><span style="width:${Math.round(s.h/s.ts.length*100)}%"></span></div><div class="xs smr"><span style="color:var(--ok)">✓ ${s.h} de ${s.ts.length} listas</span>${f0?` · <span class="t2">Falta: ${esc(f0.titulo)}${f0.estado==='revision'?' (por aprobar)':' · '+esc(fdate(f0.vence))}</span>`:''}</div>`:''}`}
   </button>`}).join('');
- const cuenta=k=>COMITES.filter(c=>semaforo(nx,c).k===k).length;
+ const cuenta=k=>comitesM(ms.id).filter(c=>semaforo(nx,c).k===k).length;
  return `<section class="card" style="margin-top:16px"><div class="ch" style="flex-wrap:wrap"><h2>Semáforo de comités</h2><span class="t2 sm">${nx?esc(nx.nombre):'sin evento próximo'}</span><span style="flex:1"></span><span class="smleg"><span><i class="g-v"></i>${cuenta('v')} al día</span><span><i class="g-a"></i>${cuenta('a')} atención</span><span><i class="g-r"></i>${cuenta('r')} atrasados</span></span></div>
  ${nx?`<div style="padding:16px 20px 0"><div class="eb" style="margin-bottom:8px">Flujo del evento</div>${tunelEv(nx)}</div>`:''}
  <div class="smg">${cards}</div></section>`}
@@ -2983,7 +2995,7 @@ function recordatorios(mid){const hoy=today();const cap=capitan(mid);const out=[
   else if(d<=3)out.push({k:'p',a:del,rol:'Delegado de '+t.comite.toLowerCase(),t,e,msg:`Hola ${del?del.nombre.split(' ')[0]:''}, recordatorio: «${t.titulo}» de ${e.nombre} vence ${d===0?'hoy':'en '+pl(d,'día','días')} (${fdate(t.vence)}).`})}
  return out.sort((a,b)=>'vrp'.indexOf(a.k)-'vrp'.indexOf(b.k))}
 const botRow=r=>{const ph=wa(r.a?.telefono);const href=(ph||'https://wa.me/')+'?text='+encodeURIComponent(r.msg);return `<div class="rw" style="cursor:default;align-items:flex-start">${ico(r.k)}<span class="mn"><span class="t2 xs" style="display:block">Para ${esc(r.a?r.a.nombre:'(sin asignar)')} · ${esc(r.rol)}</span><span class="sm" style="display:block;margin-top:2px">${esc(r.msg)}</span></span><a class="btn s" href="${esc(href)}" target="_blank" rel="noopener">Enviar</a></div>`};
-function cumpleCom(mid,evIds){return COMITES.map(c=>{const ts=S.tareas.filter(t=>t.mesaId===mid&&t.comite===c&&(!evIds||evIds.includes(t.eventoId))&&t.vence<=today());const ok=ts.filter(t=>t.estado==='hecho'&&!isTarde(t)).length;const tar=ts.filter(t=>t.estado==='hecho'&&isTarde(t)).length;const no=ts.length-ok-tar;const p=ts.length?Math.round(ok/ts.length*100):null;const st=p==null?['p','Sin datos']:p>=90&&!no?['h','Cumple']:p>=70?['w','Mejorar']:['v','Falla'];return{c,ok,tar,no,n:ts.length,p,st,del:delegado(mid,c)}})}
+function cumpleCom(mid,evIds){return comitesM(mid).map(c=>{const ts=S.tareas.filter(t=>t.mesaId===mid&&t.comite===c&&(!evIds||evIds.includes(t.eventoId))&&t.vence<=today());const ok=ts.filter(t=>t.estado==='hecho'&&!isTarde(t)).length;const tar=ts.filter(t=>t.estado==='hecho'&&isTarde(t)).length;const no=ts.length-ok-tar;const p=ts.length?Math.round(ok/ts.length*100):null;const st=p==null?['p','Sin datos']:p>=90&&!no?['h','Cumple']:p>=70?['w','Mejorar']:['v','Falla'];return{c,ok,tar,no,n:ts.length,p,st,del:delegado(mid,c)}})}
 const cumpleCard=(rows,t,sub)=>`<section class="card"><div class="ch"><h2>${esc(t)}</h2><span class="t2 sm">${esc(sub||'')}</span></div><div class="tscroll"><table class="tbl"><thead><tr><th>Comité</th><th>Encargado</th><th class="num">A tiempo</th><th class="num">Tarde</th><th class="num">Sin hacer</th><th style="min-width:140px">Cumplimiento</th><th>Estado</th></tr></thead><tbody>${rows.map(r=>`<tr style="cursor:default"><td><b style="font-weight:500">${esc(r.c)}</b></td><td class="sm">${r.del?esc(r.del.nombre):'<span class="t3">Sin delegado</span>'}</td><td class="num">${r.ok}</td><td class="num">${r.tar}</td><td class="num">${r.no}</td><td>${r.p==null?'<span class="t3">—</span>':`<div style="display:flex;align-items:center;gap:8px"><span class="bar" style="flex:1"><i style="width:${r.p}%"></i></span><span class="sm">${r.p}%</span></div>`}</td><td><span class="pill p-${r.st[0]}">${r.st[1]}</span></td></tr>`).join('')}</tbody></table></div></section>`;
 // flyer
 async function guardar(nombre,blob){try{const d=await claude.use('downloads');if(!d){toast('Descarga no disponible aquí');return}await d.save({filename:nombre,data:blob});toast('Archivo descargado')}catch(err){toast('Descarga cancelada')}}
@@ -3427,7 +3439,7 @@ const ESTADOS=['BORRADOR','PLANEACIÓN','PRODUCCIÓN','VENTA','DÍA','CIERRE','C
 const EST_L={BORRADOR:'Borrador','PLANEACIÓN':'Planeación','PRODUCCIÓN':'Producción',VENTA:'Venta','DÍA':'Día del evento',CIERRE:'Cierre',CERRADO:'Cerrado',CANCELADO:'Cancelado'};
 const EST_P={BORRADOR:'p','PLANEACIÓN':'g','PRODUCCIÓN':'g',VENTA:'h','DÍA':'h',CIERRE:'r',CERRADO:'p',CANCELADO:'v'};
 const TZ_PAIS={'colombia':'America/Bogota','perú':'America/Lima','peru':'America/Lima','ecuador':'America/Guayaquil','méxico':'America/Mexico_City','mexico':'America/Mexico_City','república dominicana':'America/Santo_Domingo','panamá':'America/Panama','venezuela':'America/Caracas','chile':'America/Santiago','argentina':'America/Argentina/Buenos_Aires','bolivia':'America/La_Paz','guatemala':'America/Guatemala','costa rica':'America/Costa_Rica','puerto rico':'America/Puerto_Rico','estados unidos':'America/New_York','españa':'Europe/Madrid'};
-const comitesDef=t=>t==='super-sabado'?COMITES.filter(c=>c!=='Finanzas'):COMITES.slice();
+const comitesDef=(t,mid)=>esDigital(mid)?COMITES_DIG.slice():t==='super-sabado'?COMITES.filter(c=>c!=='Finanzas'):COMITES.slice();
 const orgDef=t=>EMPRESA.includes(t)?'Gano Excel':'La mesa';
 function tzLabel(ms){const z=TZ_PAIS[String(ms?.pais||'').trim().toLowerCase()];let off='';if(z){try{off=new Intl.DateTimeFormat('es',{timeZone:z,timeZoneName:'shortOffset'}).formatToParts(new Date()).find(p=>p.type==='timeZoneName')?.value||''}catch(_){off=''}}return 'Hora de '+(ms?.ciudad||ms?.pais||'la ciudad')+(off?' ('+off.replace('GMT','GMT ')+')':'')}
 const h12=hm=>{if(!/^\d\d:\d\d$/.test(hm||''))return hm||'';const [H,M]=hm.split(':').map(Number);return ((H%12)||12)+':'+pad(M)+(H<12?' a. m.':' p. m.')};
@@ -3501,16 +3513,16 @@ function wzBody(e,p){const ms=S.mesas.find(m=>m.id===e.mesaId);
  if(p===5)return `${wf('meta','Meta de asistentes',e.meta||'','number')}<div class="field"><span class="lb" style="display:block;font-size:13px;font-weight:500;margin-bottom:6px">Boletería</span><div class="wopts">${MODOS.map(([k,l,d])=>opt('modo',k,e.modo,l,d)).join('')}</div></div><div id="wPrecio" ${e.modo==='gratis'?'hidden':''}><div class="g2w">${wf('precio','Precio por entrada',e.precio||'','number')}<div class="field"><label for="w_moneda">Moneda</label><select id="w_moneda">${MONEDAS.map(m=>`<option ${(e.moneda||'COP')===m?'selected':''}>${m}</option>`).join('')}</select></div></div></div><div id="wCupos" ${e.modo==='cupos'?'':'hidden'}>${wf('cupos','Número de cupos',e.cupos||'','number')}</div>`;
  if(p===6){const dl=S.oradores.length?`<datalist id="dlOrW">${bancoOrd(e).map(({o,n,sug})=>`<option value="${esc(oraNombre(o))}">${esc([verNivel()?'Nivel '+n.k+(sug&&NIVEL_PREF[e.tipo]?' · sugerido':''):(sug&&NIVEL_PREF[e.tipo]?'Sugerido':''),o.rango,o.ciudad].filter(Boolean).join(' · '))}</option>`).join('')}</datalist>`:'';const sg=bancoOrd(e).filter(x=>x.sug).slice(0,4);const x=S.oradores.length?'list="dlOrW" placeholder="Escribe o elige del banco de líderes"':'placeholder="Nombre del orador"';
   return `${dl}${sg.length?`<div class="t2 xs">Sugeridos${NIVEL_PREF[e.tipo]?' (nivel '+esc(NIVEL_PREF[e.tipo].join(' o '))+')':''}: ${sg.map(({o,n})=>`<button type="button" class="lnk xs" data-a="wzSug" data-n="${esc(oraNombre(o))}">${esc(o.nombre)}${verNivel()?' ('+esc(n.k)+')':''}</button>`).join(' · ')}</div>`:''}${wf('orador','Orador titular',e.orador||'','text',x)}${wf('oradorSuplente','Orador suplente',e.oradorSuplente||'','text',x)}<label class="wopt"><input type="checkbox" id="w_visita" ${e.visita?'checked':''}><span><b>Viene de otra ciudad (Visita)</b><span class="t2 xs" style="display:block">Atención al orador organiza transporte y hospedaje.</span></span></label>`}
- if(p===7){const g=S.personas.filter(x=>x.mesaId===e.mesaId);const cs=e.comites||comitesDef(e.tipo);
+ if(p===7){const g=S.personas.filter(x=>x.mesaId===e.mesaId);const cs=e.comites||comitesDef(e.tipo,e.mesaId);
   return `<div class="field"><label for="w_capitanEv">Capitán del evento</label><select id="w_capitanEv"><option value="">Elige…</option>${g.filter(x=>LIDER.includes(x.rol)||x.rol==='Coordinador de comité').concat(g.filter(x=>!(LIDER.includes(x.rol)||x.rol==='Coordinador de comité'))).map(x=>`<option value="${esc(x.id)}" ${e.capitanEv===x.id?'selected':''}>${esc(x.nombre)} · ${esc(x.rol)}</option>`).join('')}</select></div>
-  <div class="field"><span class="lb" style="display:block;font-size:13px;font-weight:500;margin-bottom:6px">Comités que participan</span><div class="cklist">${COMITES.map(c=>`<label class="ckrow"><input type="checkbox" name="wcom" value="${esc(c)}" ${cs.includes(c)?'checked':''}><span>${esc(c)}</span></label>`).join('')}</div><div class="hp">${e.tipo==='super-sabado'?'En Súper Sábado Finanzas no participa: la boletería es de la compañía.':'Si la mesa es pequeña, desmarca los comités que no tienes.'}</div></div>`}
+  <div class="field"><span class="lb" style="display:block;font-size:13px;font-weight:500;margin-bottom:6px">Comités que participan</span><div class="cklist">${comitesM(e.mesaId).map(c=>`<label class="ckrow"><input type="checkbox" name="wcom" value="${esc(c)}" ${cs.includes(c)?'checked':''}><span>${esc(c)}</span></label>`).join('')}</div><div class="hp">${e.tipo==='super-sabado'?'En Súper Sábado Finanzas no participa: la boletería es de la compañía.':'Si la mesa es pequeña, desmarca los comités que no tienes.'}</div></div>`}
  if(p===8){const it=e.presupuesto?.items||{};return `<div class="t2 sm">Valores en ${esc(e.moneda||'COP')}. Escribe 0 si no aplica.</div><div class="wpres">${PRES_ITEMS.map(([k,l])=>`<label class="wpr"><span>${esc(l)}${(k==='transporte'||k==='hospedaje')&&!e.visita?' <span class="t3 xs">(si viene de otra ciudad)</span>':''}</span><input id="wp_${k}" type="number" min="0" step="any" inputmode="decimal" value="${esc(it[k]??'')}" placeholder="0"></label>`).join('')}</div>${wf('presNota','Nota para Finanzas (opcional)',e.presupuesto?.nota||'')}<div id="wEq">${equiHTML(e)}</div>`}
  const fal=fichaFalta(e);
  return `${resumenFicha(e)}<div class="eb" style="margin-top:6px">Presupuesto</div>${equiHTML(e)}${avisoPlazo(e)}${fal.length?`<div class="wwarn v">Falta: ${esc(fal.join(', '))}.</div>`:`<div class="wok">La ficha está completa. Al enviarla, Finanzas la aprueba y el evento pasa a Planeación con sus tareas.</div>`}${e.devuelto?`<div class="wwarn">Finanzas la devolvió: «${esc(e.devuelto.nota||'sin nota')}» · ${esc(e.devuelto.por||'')}</div>`:''}`;
 }
 function wzLeer(){const W=S.wz;if(!W)return;const e=W.e;const f=$('#dlgForm');const v=k=>{const el=$('#w_'+k);return el?el.value.trim():undefined};const r=n=>f.querySelector(`input[name=${n}]:checked`)?.value;
  const p=W.p;
- if(p===0){const prev=autoNombre(e);const t=r('tipo');if(t&&t!==e.tipo){e.tipo=t;e.organizador=e.organizadorTocado?e.organizador:orgDef(t);if(!e.comitesTocados)e.comites=comitesDef(t)}const n=v('nombre');if(!n||n===prev){e.nombreAuto=true;e.nombre=autoNombre(e)}else{e.nombreAuto=false;e.nombre=n}}
+ if(p===0){const prev=autoNombre(e);const t=r('tipo');if(t&&t!==e.tipo){e.tipo=t;e.organizador=e.organizadorTocado?e.organizador:orgDef(t);if(!e.comitesTocados)e.comites=comitesDef(t,e.mesaId)}const n=v('nombre');if(!n||n===prev){e.nombreAuto=true;e.nombre=autoNombre(e)}else{e.nombreAuto=false;e.nombre=n}}
  if(p===1){const o=r('organizador');if(o){e.organizador=o;e.organizadorTocado=true}else if(!e.organizadorTocado&&!W.ya)e.organizador=''}
  if(p===2){const o=r('formato');if(o)e.formato=o}
  if(p===3){e.fecha=v('fecha')||'';e.horaApertura=v('horaApertura')||'';e.horaInicio=v('horaInicio')||'';e.hora=h12(e.horaInicio);if(e.nombreAuto!==false)e.nombre=autoNombre(e)}
@@ -4433,7 +4445,7 @@ function pie18(){const f=$('#sfoot');if(!f)return;f.querySelector('.d18')?.remov
 
 // ---------- organigrama de comités (reemplaza la cuadrícula del semáforo) ----------
 semaforoCard=function(ms,nx){
- const sem=COMITES.map(c=>[c,semaforo(nx,c)]);const cuenta=k=>sem.filter(([,s])=>s.k===k).length;
+ const sem=comitesM(ms.id).map(c=>[c,semaforo(nx,c)]);const cuenta=k=>sem.filter(([,s])=>s.k===k).length;
  const cap=capitan(ms.id);const me=yo18();
  const pillK={v:'h',a:'w',r:'v',n:'p',g:'p'};
  const kids=sem.map(([c,s])=>{const gente=S.personas.filter(p=>p.mesaId===ms.id&&p.comite===c);const coord=gente.find(p=>p.rol==='Coordinador de comité');const dls=nx?delsEv(nx,c):[];
@@ -5100,8 +5112,15 @@ function waGenerar(now){const out=[];const tNow=+now;const desde=tNow-WA.ventana
   if(or&&!ok&&e.oradorEstado!=='rechazo'){
    if(e.cambioOrador?.nuevo&&!e.cambioOrador.resuelto&&e.cambioOrador.nuevo===e.orador){add(Object.assign({},base,or,{clave:'ora06|'+e.id+'|'+e.orador,codigo:'ORA-06',cuando:clamp(e.cambioOrador.cuando),urgente:false,texto:`Hola, ${waFirst(or.paraNombre)}. ${e.cambioOrador.anterior||'El orador titular'} no puede estar en «${ev}» (${fch}, ${waHoraEv(e)}). ¿Puedes tomar el evento? Tienes ${VENTANA_CAMBIO_H} horas para responder.`}))}
    else{const inv=Object.assign({},base,or,{clave:'ora01|'+e.id+'|'+e.orador,codigo:'ORA-01',cuando:clamp(e.aprobado?.cuando),texto:`Hola, ${waFirst(or.paraNombre)}. La mesa de ${ms.ciudad||ms.nombre} te invita como orador en «${ev}», el ${fch} a las ${waHoraEv(e)}${e.lugar?' en '+e.lugar:''}. ¿Nos acompañas?`});add(inv);
-    const m0=S.mensajes.find(m=>m.id===waMsg(inv).id);if(m0&&m0.enviado&&m0.estado!=='respondido'){const t2=+new Date(m0.enviado)+48*36e5;if(enVentana(t2)){add(Object.assign({},base,or,{clave:'ora01b|'+e.id+'|'+e.orador,codigo:'ORA-01',cuando:new Date(t2),texto:`Hola, ${waFirst(or.paraNombre)}, te escribimos de nuevo por «${ev}» (${fch}). ¿Puedes confirmarnos con un toque?`}));const co=waCoord(e,'Oradores');if(co)add(Object.assign({},base,co,{clave:'hum|ora48|'+e.id+'|'+e.orador,codigo:'HUM-01',cuando:new Date(t2),texto:`Hola, ${waFirst(co.paraNombre)}. ${or.paraNombre} lleva 48 horas sin responder la invitación a «${ev}». Le escribí otra vez; si no contesta, conviene llamarlo o pasar al suplente.`}))}}}}
+    const m0=S.mensajes.find(m=>m.id===waMsg(inv).id);if(m0&&m0.enviado&&m0.estado!=='respondido'){const q=serieQuienOrador(e);
+     for(const [h,n] of [[48,1],[120,2]]){const t2=+new Date(m0.enviado)+h*36e5;if(q&&enVentana(t2))add(Object.assign({},base,q,{clave:'ora09|'+e.id+'|'+e.orador+'|'+n,codigo:'ORA-09',cuando:new Date(t2),
+      texto:`Hola, ${waFirst(q.paraNombre)}. ${or.paraNombre} todavía no confirma su participación en «${ev}» (${fch}, ${waHoraEv(e)}). ¿Quieres que le recuerde?`,botones:[{t:'Sí, recuérdale',k:'oraRecordar'},{t:'Lo llamo yo',k:'ok'}]}))}}
+    // recordatorio que alguien pidió (botón «Sí, recuérdale» o por chat con el asistente)
+    const rq=e.oraRecordar;if(rq?.cuando&&waNorm(rq.orador)===waNorm(e.orador))add(Object.assign({},base,or,{clave:'ora01r|'+e.id+'|'+e.orador+'|'+rq.cuando,codigo:'ORA-01',cuando:clamp(rq.cuando),
+     texto:`Hola, ${waFirst(or.paraNombre)}, te escribimos de nuevo por «${ev}» (${fch}). ¿Puedes confirmarnos con un toque?`}))}}
   if(or&&ok){const tc=clamp(e.oradorConfirmadoPor?.cuando);const enc=waDelegados(e,'Atención al orador')[0];const lim=fdate(addDays(e.fecha,-10));
+   const rq=e.oraRecordar;if(rq?.telefono&&rq.para&&waNorm(rq.orador)===waNorm(e.orador))add(Object.assign({},base,{para:rq.para,paraNombre:rq.paraNombre||'',telefono:rq.telefono,rol:'oradores',comite:'Oradores',clave:'ora09ok|'+e.id+'|'+e.orador,codigo:'ORA-09',cuando:tc,
+    texto:`✅ ${or.paraNombre} confirmó para «${ev}» (${fch}). ¡Gracias por la gestión, ${waFirst(rq.paraNombre||'')}!`}));
    add(Object.assign({},base,or,{clave:'ora02|'+e.id+'|'+e.orador,codigo:'ORA-02',cuando:tc,texto:`¡Gracias por confirmar, ${waFirst(or.paraNombre)}! Para el flyer y la tarima necesitamos tu foto en buena calidad, el título de tu charla y tus diapositivas, a más tardar el ${lim}. Puedes responder aquí mismo.`}));
    if(enc){add(Object.assign({},base,or,{clave:'ora03|'+e.id+'|'+e.orador,codigo:'ORA-03',cuando:tc,texto:`Hola, ${waFirst(or.paraNombre)}. Tu encargado de Atención al orador es ${enc.paraNombre}${enc.telefono?' (WhatsApp '+enc.telefono+')':''}. Coordina tu llegada, transporte y hospedaje. Lo que pidan los demás comités te llega por este chat, en un solo mensaje al día.`}));
     add(Object.assign({},base,enc,{clave:'ora03e|'+e.id+'|'+e.orador,codigo:'ORA-03',cuando:tc,texto:`Hola, ${waFirst(enc.paraNombre)}. ${or.paraNombre} confirmó para «${ev}». Eres su encargado: escríbele para coordinar llegada y hospedaje. Su WhatsApp: ${or.telefono||'está en la plataforma'}. Los demás comités le piden cosas solo por el asistente (ventanilla única).`}))}
@@ -5168,8 +5187,11 @@ function waPedir(e,item,comite,por,nota){const r=waRecibido(e.id,item);if(r)retu
  const p={id:(isDemo(e.mesaId)?'demo-':'')+'pd'+uid(),eventoId:e.id,mesaId:e.mesaId,comite,item,nota:nota||'',porId:por?.id||'',porNombre:por?.nombre||comite,estado:'en cola',creado:waNow().toISOString()};waSet('pedidosOrador',p);mix();return{k:'nuevo',p}}
 
 // ---------- despachador: aplica reglas a lo programado ----------
+// Prioridad ante el tope diario: primero lo que tiene hora (flyer, orador, presupuesto), al final recordatorios de tareas y lanzamientos.
+// Así, si un evento se crea encima de la fecha, los recordatorios de tareas no dejan para mañana el pedido del flyer.
+const waPrio=m=>/^(SER|ORA|FIN|VIS|SAL)-/.test(m.codigo||'')?0:/^(TAR|LAN|CAP)-/.test(m.codigo||'')?2:1;
 // whatsapp-real: con Supabase conectado, los mensajes reales los despacha solo el servidor (wa-cron / wa-webhook); el navegador sigue simulando las mesas de ejemplo
-function waDespachar(now){const pend=S.mensajes.filter(m=>m.dir==='out'&&m.estado==='programado'&&+new Date(m.cuando)<=+now&&!(S.despachoServidor&&!isDemo(m.id))).sort((a,b)=>a.cuando<b.cuando?-1:a.cuando>b.cuando?1:a.id<b.id?-1:1);const extra={};let n=0;
+function waDespachar(now){const pend=S.mensajes.filter(m=>m.dir==='out'&&m.estado==='programado'&&+new Date(m.cuando)<=+now&&!(S.despachoServidor&&!isDemo(m.id))).sort((a,b)=>waPrio(a)-waPrio(b)||(a.cuando<b.cuando?-1:a.cuando>b.cuando?1:a.id<b.id?-1:1));const extra={};let n=0;
  for(const m of pend){const r=waReglas(m,now,extra);
   if(r.ok){waPatch('mensajes',m,{estado:'enviado',enviado:now.toISOString(),costoEstimado:r.costo,ventana:r.ventana,retenido:m.retenido||null});n++;waAlEnviar(m)}
   else{const ch={cuando:r.hasta.toISOString(),retenido:r.motivo};if(m.cuando!==ch.cuando||m.retenido!==ch.retenido){waPatch('mensajes',m,ch);n++}}}
@@ -6222,10 +6244,10 @@ function falta22(ms,p,nx){const it=[];
    if(s.k==='r')it.push({t:`${c}: ${s.l}`,s:'Toca para ver el comité',go:`data-a="irCom" data-id="${esc(c)}"`,urg:1});
    else if(s.l==='Sin delegados')it.push({t:`Elegir delegado de ${c}`,s:corto22(nx.nombre),go:`data-a="s22Ev" data-id="${esc(nx.id)}" data-tab="checklist"`})}
   const v=vend(nx.id),meta=+nx.meta||+nx.cupo||0,d=diff(nx.fecha,today());if(meta&&d<=14&&v<meta*.5)it.push({t:`Ventas bajas: ${v} de ${meta}`,s:corto22(nx.nombre)+' · '+enDias22(d),go:`data-a="s22Ev" data-id="${esc(nx.id)}" data-tab="entradas"`})}
- equipo(ms.id).filter(x=>!x.p).forEach(({s})=>it.push({t:COMITES.includes(s)?`Falta coordinador de ${s}`:`Falta ${s.toLowerCase()}`,s:'Cargo vacante',go:`data-a="nuevaPersona" data-rol="${esc(COMITES.includes(s)?'Coordinador de comité':s)}" data-com="${esc(COMITES.includes(s)?s:'')}"`}));
+ equipo(ms.id).filter(x=>!x.p).forEach(({s})=>it.push({t:!LIDER.includes(s)?`Falta coordinador de ${s}`:`Falta ${s.toLowerCase()}`,s:'Cargo vacante',go:`data-a="nuevaPersona" data-rol="${esc(!LIDER.includes(s)?'Coordinador de comité':s)}" data-com="${esc(!LIDER.includes(s)?s:'')}"`}));
  return it}
 const fila22=x=>x.go?`<button type="button" class="s22r tap${x.urg?' urg':''}" ${x.go}><span class="s22rt"><b>${esc(x.t)}</b>${x.s?`<span>${esc(x.s)}</span>`:''}</span>${CHEV}</button>`:`<div class="s22r"><span class="s22rt"><b>${esc(x.t)}</b>${x.s?`<span>${esc(x.s)}</span>`:''}</span>${x.h||''}</div>`;
-function dots22(ms,nx){const sem=COMITES.map(c=>[c,semaforo(nx,c)]);const cu=k=>sem.filter(([,s])=>s.k===k).length;
+function dots22(ms,nx){const sem=comitesM(ms.id).map(c=>[c,semaforo(nx,c)]);const cu=k=>sem.filter(([,s])=>s.k===k).length;
  const d=sem.map(([c,s])=>{const co=S.personas.find(p=>p.mesaId===ms.id&&p.comite===c&&p.rol==='Coordinador de comité');return `<span class="s22dot k-${s.k}" title="${esc(c+': '+s.l)}"><span>${esc(co?ini22(co.nombre):c[0])}</span></span>`}).join('');
  const res=[cu('v')?cu('v')+' al día':'',cu('a')?cu('a')+' atención':'',cu('r')?pl(cu('r'),'atrasado','atrasados'):''].filter(Boolean).join(' · ')||'sin evento próximo';
  return `<details class="s22org"><summary><span class="s22dots">${d}</span><span class="s22os"><b>Comités</b><span>${esc(res)}</span></span>${CHEV}</summary><div class="s22in">${semaforoCard(ms,nx)}</div></details>`}
@@ -6483,7 +6505,7 @@ renderGate=function(){const g=P23.g;
  if(g.paso==='mesa'){const L=S.mesas.filter(m=>!q||(m.nombre+' '+m.ciudad+' '+m.pais).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').includes(q)).sort((a,b)=>(a.demo?1:0)-(b.demo?1:0)||(a.ciudad||a.nombre).localeCompare(b.ciudad||b.nombre));
   body=head(g.t==='deleg'?'¿De qué ciudad?':'¿De qué mesa?','Busca tu ciudad.')+buscar('Busca tu ciudad')+`<div class="p23list" id="gl">${L.map(m=>`<button type="button" class="gcard" data-a="g23Mesa" data-id="${esc(m.id)}"><span class="gic">${sv18('pin',18)}</span><span style="flex:1"><b style="font-weight:600;display:block">${esc(m.ciudad||m.nombre)}${ej(m)}</b><span class="t2 sm">${jn(m.nombre,m.pais)}</span></span>${CHEV}</button>`).join('')||'<div class="t2 sm">Ninguna mesa coincide.</div>'}</div>`}
  else if(g.paso==='com'&&g.t==='deleg'){body=comGateDel24(g,ms,head)}
- else if(g.paso==='com'){body=head('¿Qué comité?',(ms?ms.ciudad||ms.nombre:''))+`<div class="p23list">${COMITES.map(c=>{const co=coords23(g.mesa,c)[0];const n=S.personas.filter(p=>p.mesaId===g.mesa&&p.comite===c).length;
+ else if(g.paso==='com'){body=head('¿Qué comité?',(ms?ms.ciudad||ms.nombre:''))+`<div class="p23list">${comitesM(g.mesa).map(c=>{const co=coords23(g.mesa,c)[0];const n=S.personas.filter(p=>p.mesaId===g.mesa&&p.comite===c).length;
    return `<button type="button" class="gcard" data-a="g23Com" data-id="${esc(c)}"><span class="gic">${esc(c[0])}</span><span style="flex:1"><b style="font-weight:600;display:block">${esc(c)}</b><span class="t2 sm">${co?'Capitán: '+esc(co.nombre):'Sin capitán de comité'} · ${pl(n,'persona','personas')}</span></span>${CHEV}</button>`}).join('')}</div>`}
  else{const where=ms?(ms.ciudad||ms.nombre):'';let L=[],sub='';
   if(g.t==='capmesa'){L=lideres23(g.mesa).map(p=>[p,p.rol]);sub='Capitán y subcapitanes de '+where+'.'}
@@ -6837,7 +6859,7 @@ function laborDel24(ms,c){const k=d24Sub();const e=evDel24(ms,c);if(!e||D24TOOL[
 function renderDel24(h){const ms=mesa();const c=com23();if(!ms||!c)return renderYo();
  return h==='tareas'?todasDel24(ms,c):h==='evento'?eventoDel24(ms,c):h==='labor'?laborDel24(ms,c):homeDel24(ms,c)}
 // entrada · paso 2: el comité, 7 botones grandes con ícono
-function comGateDel24(g,ms,head){return head('¿De qué comité eres?',ms?(ms.ciudad||ms.nombre):'')+`<div class="d24cg">${COMITES.map(c=>`<button type="button" class="d24cb" data-a="g23Com" data-id="${esc(c)}"><span class="d24ci">${sv18(D24IC[c]||'check',26)}</span><b>${esc(c)}</b></button>`).join('')}</div>`}
+function comGateDel24(g,ms,head){return head('¿De qué comité eres?',ms?(ms.ciudad||ms.nombre):'')+`<div class="d24cg">${comitesM(g.mesa||ms?.id).map(c=>`<button type="button" class="d24cb" data-a="g23Com" data-id="${esc(c)}"><span class="d24ci">${sv18(D24IC[c]||'check',26)}</span><b>${esc(c)}</b></button>`).join('')}</div>`}
 function noSoyDel24(){const ms=mesa();if(!ms)return;ls.set(d24Key(ms.id,com23()),'?');try{cerrarMas18()}catch(_){}ir23('yo')}
 
 // ---------- acciones ----------
@@ -6885,7 +6907,7 @@ function stats25(ms,per,pais){const [a,b]=rango25(per);const hoy=today();const i
  const asis=regs.filter(r=>evIds.has(r.eventoId)).reduce((s,r)=>s+bolEntraron(r),0);
  const lid=S.oradores.filter(o=>!pais||(o.pais||'')===pais).length;
  return {a,b,paises:new Set(ms.map(pais25)).size,ciudades:ciud.size,mesas:ms.length,ciudEv:ciudEv.size,eventos:evP.length,
-  activas:ms.filter(m=>etapa(m)===4).length,personas:S.personas.filter(p=>ids.has(p.mesaId)&&COMITES.includes(p.comite)).length,equipo:S.personas.filter(p=>ids.has(p.mesaId)).length,lideres:lid,
+  activas:ms.filter(m=>etapa(m)===4).length,personas:S.personas.filter(p=>ids.has(p.mesaId)&&todosCom().includes(p.comite)).length,equipo:S.personas.filter(p=>ids.has(p.mesaId)).length,lideres:lid,
   prox:evs.filter(e=>e.fecha>=hoy&&e.fecha<=addDays(hoy,30)).length,
   vend:regP.reduce((s,r)=>s+(r.personas||1),0),asis,ing:regP.reduce((s,r)=>s+usdR(r),0),mesasEv}}
 const n25=n=>Math.round(n||0).toLocaleString('es-CO');
@@ -7193,7 +7215,7 @@ function rapEv26(ms){const r=R26.e;const b=rapUlt26(ms,r.tipo);const b2=b||rapUl
  const e={mesaId:ms.id,estado:'BORRADOR',creado:today(),tareasCreadas:false,delegados:{},moneda:mon,oradorConfirmado:false,nombreAuto:true,tipo:r.tipo,organizador:orgDef(r.tipo),organizadorTocado:true,formato:'Presencial',rapido26:true};
  if(b){for(const k of ['organizador','meta','modo','precio','cupos','comites','visita'])if(b[k]!==undefined)e[k]=JSON.parse(JSON.stringify(b[k]));if(b.formato&&b.formato!=='Virtual')e.formato=b.formato;e.repiteDe=b.id}
  else if(b2){for(const k of ['meta','modo','precio'])if(b2[k]!==undefined)e[k]=b2[k]}
- if(!e.comites)e.comites=comitesDef(r.tipo);if((b?.moneda||b2?.moneda)&&(b||b2).moneda!==mon&&e.precio)e.precio=r26(lgConv(e.precio,(b||b2).moneda,mon));
+ if(!e.comites)e.comites=comitesDef(r.tipo,e.mesaId);if((b?.moneda||b2?.moneda)&&(b||b2).moneda!==mon&&e.precio)e.precio=r26(lgConv(e.precio,(b||b2).moneda,mon));
  e.fecha=r.fecha;e.horaInicio=r.horaInicio;e.hora=h12(r.horaInicio);
  const ap=b?.horaApertura&&b?.horaInicio?(()=>{const m=x=>{const [H,M]=x.split(':').map(Number);return H*60+M};const d=m(b.horaInicio)-m(b.horaApertura);const t=Math.max(0,m(r.horaInicio)-d);return pad(Math.floor(t/60))+':'+pad(t%60)})():(()=>{const [H,M]=r.horaInicio.split(':').map(Number);const t=Math.max(0,H*60+M-30);return pad(Math.floor(t/60))+':'+pad(t%60)})();e.horaApertura=ap;
  if(r.lugarK==='ult'&&b){for(const k of ['lugar','direccion','piso','capacidad','lugarId','lugarCiudad'])if(b[k]!==undefined)e[k]=b[k];
@@ -7886,8 +7908,8 @@ const fmt27=t=>esc(t).replace(/\*([^*\n]+)\*/g,'<b>$1</b>').replace(/(^|\s)_([^_
 function ruta27(){const h=decodeURIComponent(location.hash.slice(1));if(h==='wa')return{k:'quien'};if(h.startsWith('wa/'))return{k:'chat',num:h.slice(3)};if(h==='wa-prod')return{k:'prod'};return null}
 function quien27(){const sc=S.wa27.mesa||(enMesa()?S.portal:'')||'demo-bog';const ms=S.mesas.find(m=>m.id===sc)||S.mesas[0];if(!ms)return '<p class="t2" style="padding:40px">Cargando…</p>';
  const q=fold26(S.wa27.q||'');const g=S.personas.filter(p=>p.mesaId===ms.id&&p.telefono&&(!q||fold26(p.nombre+' '+p.comite+' '+p.rol+' '+p.telefono).includes(q)));
- const lid=g.filter(p=>LIDER.includes(p.rol)).sort((a,b)=>LIDER.indexOf(a.rol)-LIDER.indexOf(b.rol));const cap=COMITES.map(c=>g.find(p=>p.comite===c&&p.rol==='Coordinador de comité')).filter(Boolean);
- const del=COMITES.flatMap(c=>g.filter(p=>p.comite===c&&p.rol!=='Coordinador de comité').slice(0,2));
+ const lid=g.filter(p=>LIDER.includes(p.rol)).sort((a,b)=>LIDER.indexOf(a.rol)-LIDER.indexOf(b.rol));const cap=comitesM(ms.id).map(c=>g.find(p=>p.comite===c&&p.rol==='Coordinador de comité')).filter(Boolean);
+ const del=comitesM(ms.id).flatMap(c=>g.filter(p=>p.comite===c&&p.rol!=='Coordinador de comité').slice(0,2));
  const evO=S.eventos.filter(e=>e.mesaId===ms.id&&aprobadoEv(e)&&e.fecha>=today()&&e.orador).sort((a,b)=>a.fecha<b.fecha?-1:1).slice(0,3);const ors=[...new Map(evO.map(e=>[e.id,oraDeEv(e)||oraPorNombre(e.orador)]).filter(([,o])=>o&&o.whatsapp&&(!q||fold26(oraNombre(o)).includes(q)))).values()].filter((o,i,a)=>a.indexOf(o)===i);
  const row=(nombre,sub,tel,av)=>`<a class="w27p" href="#wa/${esc(dig27(tel))}">${av}<span class="w27pt"><b>${esc(nombre)}</b><span>${esc(sub)}</span></span><span class="w27tel">${esc(tel)}</span></a>`;
  const sec=(t,L)=>L.length?`<div class="w27sh">${esc(t)}</div>${L.join('')}`:'';
@@ -7940,7 +7962,7 @@ const CAT27=[
  ["la_lanzamiento_copia","LAN-02","UTILITY","Hola, {{1}}. Copia: esta semana {{2}} de {{3}} en «{{4}}»; {{5}}. No tienes que hacer nada: te aviso si algo se atrasa.",["Mateo", "Laura es el delegado", "Logística", "Super Meeting · Enero", "tiene 4 tareas hasta el 8 ene"],["QR:Ver tablero"],"Al lanzar el evento (coordinador)"],
  ["la_presupuesto_aprobar","FIN-01","UTILITY","Hola, {{1}}. {{2}} envió a Finanzas el presupuesto de «{{3}}» ({{4}}) para tu revisión. Total: {{5}}. {{6}} ¿Lo apruebas? Toca un botón para responder.",["Juan", "Paula Gómez", "Super Meeting · Enero", "sáb 9 ene", "COP 7.313.000", "Punto de equilibrio: 183 entradas. La meta cubre los costos."],["QR:Aprobar", "QR:Devolver"],"Cuando el capitán envía la ficha"],
  ["la_orador_invitacion","ORA-01","UTILITY","Hola, {{1}}. La mesa de {{2}} te invita como orador en «{{3}}», el {{4}} a las {{5}}. ¿Nos acompañas?",["Santiago", "Bogotá", "Super Meeting · Enero", "sáb 9 ene", "6:00 p. m. en Hotel Tequendama"],["QR:Confirmo", "QR:No puedo", "QR:Hablar con alguien"],"Al aprobar el evento"],
- ["la_orador_recordatorio","ORA-01","UTILITY","Hola, {{1}}, te escribimos de nuevo por «{{2}}» ({{3}}). ¿Puedes confirmarnos con un toque?",["Santiago", "Super Meeting · Enero", "sáb 9 ene"],["QR:Confirmo", "QR:No puedo", "QR:Hablar con alguien"],"48 h sin respuesta del orador"],
+ ["la_orador_confirmar","ORA-01","UTILITY","Hola, {{1}}, te escribimos de nuevo por «{{2}}» ({{3}}). ¿Puedes confirmarnos con un toque?",["Santiago", "Super Meeting · Enero", "sáb 9 ene"],["QR:Confirmo", "QR:No puedo", "QR:Hablar con alguien"],"48 h sin respuesta del orador"],
  ["la_orador_material","ORA-02","UTILITY","¡Gracias por confirmar, {{1}}! Para el flyer y la tarima necesitamos tu foto en buena calidad, el título de tu charla y tus diapositivas, a más tardar el {{2}}. Puedes responder aquí mismo.",["Santiago", "30 dic"],["QR:Ya lo envío", "QR:Necesito más tiempo"],"Al confirmar el orador"],
  ["la_orador_encargado","ORA-03","UTILITY","Hola, {{1}}. Tu encargado de Atención al orador es {{2}}. Coordina tu llegada, transporte y hospedaje. Lo que pidan los demás comités te llega por este chat, en un solo mensaje al día.",["Santiago", "Sofía Castillo (WhatsApp +57 300 000 0000)"],["QR:Recibido"],"Al confirmar el orador"],
  ["la_encargado_orador","ORA-03","UTILITY","Hola, {{1}}. {{2}} confirmó para «{{3}}». Eres su encargado: escríbele para coordinar llegada y hospedaje. Su WhatsApp: {{4}}. Los demás comités le piden cosas solo por el asistente (ventanilla única).",["Sofía", "Santiago Montoya", "Super Meeting · Enero", "+57 300 000 0010"],["QR:Recibido"],"Al confirmar el orador (a su encargado)"],
@@ -8141,9 +8163,9 @@ function aplicarAcceso28(a){
  const vale=p=>p&&(royal||(p!=='central'&&ms.some(m=>m.mesa_id===p)));
  if(vale(S.portal))return;
  if(royal){S.portal='central';S.tipo='';ls.set('la-portal','central');ls.set('la-tipo23','');return}
- const orden=['capitan_mesa','capitan_comite','delegado','orador'];const m=ms.slice().sort((x,y)=>orden.indexOf(x.rol)-orden.indexOf(y.rol))[0];
+ const orden=['capitan_mesa','capitan_zona','capitan_comite','capitan_apoyo','delegado','orador'];const m=ms.slice().sort((x,y)=>orden.indexOf(x.rol)-orden.indexOf(y.rol))[0];
  if(!m){S.portal='';ls.set('la-portal','');return}
- const t={capitan_mesa:'capmesa',capitan_comite:'capcom',delegado:'deleg'}[m.rol]||'';
+ const t={capitan_mesa:'capmesa',capitan_zona:'capmesa',capitan_comite:'capcom',capitan_apoyo:'capcom',delegado:'deleg'}[m.rol]||'';
  S.portal=m.mesa_id;ls.set('la-portal',m.mesa_id);S.tipo=t;ls.set('la-tipo23',t);
  if(m.comite){S.com23=m.comite;ls.set('la-com23',m.comite)}if(m.persona_id)ls.set('la-yo-'+m.mesa_id,m.persona_id)}
 
@@ -8157,7 +8179,7 @@ function entrar28(sb,obligatoria){
  if(!met.length)met.push(['clave','Correo y clave']);
  const tabs=met.length>1?`<div class="sb-tabs" role="tablist">${met.map(([k,n],i)=>`<button type="button" role="tab" class="sb-tab" aria-selected="${i===0}" data-sbt="${k}">${n}</button>`).join('')}</div>`:'';
  const campo=(id,l,t,extra)=>`<label class="sb-l" for="${id}">${l}</label><input id="${id}" class="sb-in" type="${t}" ${extra||''}>`;
- const f={clave:`<form data-sbf="clave" class="sb-f">${campo('sbCor','Correo','email','required autocomplete="email"')}${campo('sbCla','Contraseña','password','required autocomplete="current-password" minlength="6"')}<button class="btn pri sb-b">Entrar</button>${E.wa_numero?`<a class="sb-link" data-sb="olvide-wa" href="https://wa.me/${String(E.wa_numero).replace(/\D/g,'')}?text=${encodeURIComponent('Olvidé mi contraseña')}" target="_blank" rel="noopener">Olvidé mi contraseña</a><button type="button" class="sb-link" data-sb="olvide">o recibir el link en mi correo</button>`:`<button type="button" class="sb-link" data-sb="olvide">Olvidé mi contraseña</button>`}</form>`,
+ const f={clave:`<form data-sbf="clave" class="sb-f">${campo('sbCor','Correo','email','required autocomplete="email"')}${campo('sbCla','Contraseña','password','required autocomplete="current-password" minlength="6"')}<button class="btn pri sb-b">Entrar</button>${E.wa_numero?`<a class="sb-link" data-sb="olvide-wa" href="https://wa.me/${String(E.wa_numero).replace(/\D/g,'')}?text=${encodeURIComponent('Olvidé mi contraseña')}" target="_blank" rel="noopener">Olvidé mi contraseña</a><button type="button" class="sb-link" data-sb="olvide">o recibir el link en mi correo</button>`:`<button type="button" class="sb-link" data-sb="olvide">Olvidé mi contraseña</button>`}<a class="sb-link" href="/registro">Registrarme</a></form>`,
   wa:`<form data-sbf="wa" class="sb-f">${campo('sbTel','Tu WhatsApp','tel','required autocomplete="tel" inputmode="tel" placeholder="300 000 0000"')}<div class="sb-cod" hidden>${campo('sbCod','Código que te llegó','text','inputmode="numeric" autocomplete="one-time-code" maxlength="10"')}</div><button class="btn pri sb-b">Enviarme el código</button></form>`,
   enlace:`<form data-sbf="enlace" class="sb-f">${campo('sbCorE','Correo','email','required autocomplete="email"')}<button class="btn pri sb-b">Enviarme el enlace</button></form>`};
  const d=capa28('sbEntrar',`<h2 class="sb-h">Entra a Leadership</h2><p class="sb-p">Entra con tu correo y tu contraseña.</p>${tabs}${met.map(([k],i)=>`<div data-sbp="${k}" ${i?'hidden':''}>${f[k]}</div>`).join('')}<p class="sb-msg" role="status" aria-live="polite"></p><p class="sb-p sb-xs">¿No tienes cuenta? <button type="button" class="sb-link" data-sb="registro">Registrarme</button></p>${obligatoria?'':'<p class="sb-p sb-xs">Sin entrar puedes ver la plataforma con datos de ejemplo.</p>'}`,!obligatoria);
@@ -8205,6 +8227,7 @@ async function laDb(){
  addEventListener('hashchange',()=>{if(location.hash==='#entrar'&&!LA.user)entrar28(sb,false)});
  const demo=v=>{S.demo=!!v;mix()};
  if(session){
+  try{const r=await sb.from('comites').select('clase,nombre,orden').order('orden');if(r.data&&r.data.length)comitesDesde(r.data)}catch(e){console.error(e)}
   LA.modo='miembro';S.despachoServidor=true;try{const r=await sb.rpc('mi_acceso');LA.acceso=r.data||{admin:false,miembros:[]}}catch(e){LA.acceso={admin:false,miembros:[]}}
   aplicarAcceso28(LA.acceso);demo(LA.ajustes.entrada.mostrar_demo);cuenta28(sb);
   if(LA.user.user_metadata?.cambiar_clave)cambiarClave28(sb,true);
@@ -8221,7 +8244,7 @@ async function laDb(){
 // los ajustes se guardan directo en public.ajustes (RLS: solo admins escriben).
 const ADM28={tab:'usuarios',usuarios:null,q:'',err:'',ed:null,clave:null,ocupado:false};
 const ACC28=[['oradores_crear','Agregar oradores al banco nacional'],['oradores_editar','Editar oradores del banco nacional'],['oradores_borrar','Borrar oradores del banco nacional'],['calificaciones_ver','Ver la calificación interna de oradores (A/B/C)'],['publicar_eventos','Publicar eventos en la Cartelera y los links']];
-const ROLES28=[['royal','ROYAL'],['capitan_mesa','Capitán de mesa'],['capitan_comite','Capitán de comité'],['delegado','Delegado'],['orador','Orador']];
+const ROLES28=[['royal','ROYAL'],['capitan_zona','Capitán de zona'],['capitan_apoyo','Capitán de apoyo'],['capitan_mesa','Capitán de mesa'],['capitan_comite','Capitán de comité'],['delegado','Delegado'],['orador','Orador']];
 const COMITES28=['Oradores','Comunicaciones','Audiovisuales','Logística','Protocolo','Finanzas','Atención al orador'];
 const ENT28=[['correo_clave','Correo y clave','La forma principal. Tú creas el usuario con una clave temporal y la persona escoge la suya al entrar.'],
  ['whatsapp','Código por WhatsApp','La persona escribe su celular y le llega un código de 6 dígitos. Necesita el número verificado en Meta, la plantilla aprobada y el hook activo (ver docs/admin28.md).'],
@@ -8267,7 +8290,7 @@ function admForm28(){const e=ADM28.ed;const mesas=[{id:'central',nombre:'Leaders
  const fila=(m,i)=>{const ps=(S.R.personas||[]).filter(p=>p.mesaId===m.mesa_id);return `<div class="sb-mrow" data-i="${i}">
   <label class="sb-l">Mesa<select class="sb-in" data-k="mesa_id">${op('','Escoge…',m.mesa_id)}${mesas.map(x=>op(x.id,x.nombre||x.ciudad||x.id,m.mesa_id)).join('')}</select></label>
   <label class="sb-l">Rol<select class="sb-in" data-k="rol">${ROLES28.map(([v,n])=>op(v,n,m.rol)).join('')}</select></label>
-  <label class="sb-l">Comité<select class="sb-in" data-k="comite">${op('','Ninguno',m.comite||'')}${COMITES28.map(c=>op(c,c,m.comite||'')).join('')}</select></label>
+  <label class="sb-l">Comité<select class="sb-in" data-k="comite">${op('','Ninguno',m.comite||'')}${todosCom().map(c=>op(c,c,m.comite||'')).join('')}</select></label>
   <label class="sb-l">Es la persona<select class="sb-in" data-k="persona_id">${op('','Sin enlazar',m.persona_id||'')}${ps.map(p=>op(p.id,p.nombre,m.persona_id||'')).join('')}</select></label>
   <button type="button" class="btn s gh" data-adm="quitarMesa" data-i="${i}" aria-label="Quitar esta mesa">Quitar</button></div>`};
  return `<form class="card sb-form" id="admForm"><h2 class="sb-h">${e.id?'Editar usuario':'Nuevo usuario'}</h2>
@@ -8283,7 +8306,7 @@ function admForm28(){const e=ADM28.ed;const mesas=[{id:'central',nombre:'Leaders
 function admLeerForm28(){const f=document.getElementById('admForm');if(!f||!ADM28.ed)return;const v=id=>f.querySelector('#'+id)?.value??'';
  Object.assign(ADM28.ed,{nombre:v('admN'),email:v('admE'),telefono:v('admT'),clave:v('admC'),admin:!!f.querySelector('#admA')?.checked,
   miembros:[...f.querySelectorAll('.sb-mrow')].map(r=>{const o={};r.querySelectorAll('[data-k]').forEach(s=>o[s.dataset.k]=s.value||null);return o})})}
-function admPermisos28(){const P=LA.ajustes.permisos||{};const cols=[...ROLES28.filter(([r])=>r!=='orador'),...COMITES28.map(c=>['comite:'+c,'Comité de '+c])];
+function admPermisos28(){const P=LA.ajustes.permisos||{};const cols=[...ROLES28.filter(([r])=>r!=='orador'),...todosCom().map(c=>['comite:'+c,'Comité de '+c])];
  return `<p class="sb-p">Marca quién puede hacer cada cosa. El admin siempre puede todo. «Comité de…» incluye a cualquier rol de ese comité en su mesa.</p>
   <div class="sb-perm">${ACC28.map(([k,n])=>`<fieldset class="card sb-pf"><legend class="sb-un">${esc(n)}</legend><div class="sb-pg">${cols.map(([v,l])=>`<label class="sb-chk"><input type="checkbox" data-perm="${k}" value="${esc(v)}" ${(P[k]||[]).includes(v)?'checked':''}> ${esc(l)}</label>`).join('')}</div></fieldset>`).join('')}</div>
   <div class="sb-acc sb-fin"><button type="button" class="btn pri" data-adm="guardarPermisos">Guardar permisos</button></div>`}
@@ -8346,6 +8369,7 @@ addEventListener('hashchange',admRender28);
 // en su lugar tiene Cambiar contraseña y Salir (y Administración si es admin).
 const miembro29=()=>typeof LA==='object'&&LA.modo==='miembro';
 // Boletería: admin, ROYAL, capitán de mesa y Finanzas (la base decide qué eventos ve cada uno)
+const inv29=()=>{const a=LA.acceso||{};return !!a.admin||(a.miembros||[]).some(m=>['capitan_zona','capitan_mesa','capitan_comite'].includes(m.rol))};
 const bol29=()=>{const a=LA.acceso||{};return !!a.admin||(a.miembros||[]).some(m=>m.rol==='royal'||m.rol==='capitan_mesa'||m.comite==='Finanzas')};
 A.clave29=()=>{if(typeof cerrarMas18==="function")cerrarMas18();cambiarClave28(LA.sb,false)};
 A.salir29=async()=>{if(typeof cerrarMas18==="function")cerrarMas18();ls.set('la-portal','');ls.set('la-tipo23','');await LA.sb.auth.signOut()};
@@ -8358,13 +8382,13 @@ const ROT29={'Portal Administrativo ROYAL':'Administración','ROYAL':'ADMINISTRA
 function rotula29(raiz){if(!miembro29()||!adminNoRoyal29()||!raiz)return;const w=document.createTreeWalker(raiz,NodeFilter.SHOW_TEXT);let n;while((n=w.nextNode())){const v=n.nodeValue.trim();if(ROT29[v])n.nodeValue=n.nodeValue.replace(v,ROT29[v])}}
 const masHTML29_0=masHTML18;
 masHTML18=function(){const h=masHTML29_0();if(!miembro29())return h;const t=document.createElement('template');t.innerHTML=h;limpia29(t.content);rotula29(t.content);
- const filas=(LA.acceso?.admin?qrow18('href="#admin"',P23.IC.ajustes,'Administración',''):'')+(bol29()?qrow18('href="/boletas#equipo"','ticket','Boletería',''):'')+qrow18('data-a="clave29" type="button"','yo','Cambiar contraseña','','button')+qrow18('data-a="salir29" type="button"','portal','Salir','','button');
+ const filas=(LA.acceso?.admin?qrow18('href="#admin"',P23.IC.ajustes,'Administración',''):'')+(inv29()?qrow18('href="/invitar"','yo','Invitar a mi equipo',''):'')+(bol29()?qrow18('href="/boletas#equipo"','ticket','Boletería',''):'')+qrow18('data-a="clave29" type="button"','yo','Cambiar contraseña','','button')+qrow18('data-a="salir29" type="button"','portal','Salir','','button');
  const g=t.content.querySelector('[data-a=tema]')?.closest('.shg');if(g)g.insertAdjacentHTML('beforeend',filas);else t.content.append(document.createRange().createContextualFragment(`<div class="shs">Cuenta</div><div class="shg">${filas}</div>`));
  return t.innerHTML};
 const render29_0=render;
 render=function(){render29_0();if(!miembro29()){document.body.classList.remove('m29');$('#sfoot29')?.remove();return}
  document.body.classList.add('m29');const sf0=$('#sfoot');let sf=$('#sfoot29');if(!sf&&sf0){sf=document.createElement('div');sf.id='sfoot29';sf.className='sfoot';sf0.after(sf)}
- const k29=(LA.acceso?.admin?'a':'m')+(bol29()?'b':'');if(sf&&sf.dataset.k29!==k29){sf.dataset.k29=k29;sf.innerHTML=`${LA.acceso?.admin?'<a class="btn s" href="#admin">Administración</a>':''}${bol29()?'<a class="btn s" href="/boletas#equipo">Boletería</a>':''}<button class="btn s" data-a="clave29">Cambiar contraseña</button><button class="btn s" data-a="salir29">Salir</button>`}
+ const k29=(LA.acceso?.admin?'a':'m')+(bol29()?'b':'')+(inv29()?'i':'');if(sf&&sf.dataset.k29!==k29){sf.dataset.k29=k29;sf.innerHTML=`${LA.acceso?.admin?'<a class="btn s" href="#admin">Administración</a>':''}${inv29()?'<a class="btn s" href="/invitar">Invitar a mi equipo</a>':''}${bol29()?'<a class="btn s" href="/boletas#equipo">Boletería</a>':''}<button class="btn s" data-a="clave29">Cambiar contraseña</button><button class="btn s" data-a="salir29">Salir</button>`}
  const app=$('#app');if(app)limpia29(app);rotula29(document.body)};
 document.head.insertAdjacentHTML('beforeend','<style>body.m29 #sfoot{display:none!important}body.sheet-on #sbCuenta{display:none}</style>');
 // ===== fin capa 29 =====
@@ -8383,6 +8407,90 @@ const arranqueListo=()=>{const h=document.documentElement;if(h.classList.contain
    if($('#dlg').open)return;render()},err=>{S.err='No se pudieron leer los datos.';render();arranqueListo()});
  }
 })();
+
+// ===== Eventos semanales (series) · la mesa programa sus eventos fijos y la plataforma los crea cada semana =====
+// mesa.series = [{id, nombre, dia (0 = domingo), hora 'HH:MM', tipo, lugar, activa, desde}] (las escribe el asistente: asistente_accion serie_crear).
+// seriesGen(now) corre en el motor del servidor antes de waSync: crea los eventos de los próximos SER_ANT días, aprobados,
+// con sus comités y tareas (aprobarEv). Ids fijos ('serie-<id>-<fecha>'): nunca se duplican aunque corra cada minuto.
+// waGenerar pide el orador (SER-01) al capitán de Oradores o, si no hay, al capitán de la mesa; si en 2 días sigue sin orador, al capitán (SER-02).
+CATALOGO.virtual=CATALOGO.virtual||{n:'Evento virtual',tipos:['A','B','C'],d:'Evento por Zoom o transmisión, como los de la mesa digital.'};
+const SER_ANT=8,SER_PIDE=7,SER_ESCALA=4;
+const serieId=(ms,s,f)=>(isDemo(ms.id)?'demo-':'')+'serie-'+s.id+'-'+f;
+function serieFechas(s,hoy,dias){const out=[];for(let i=0;i<=dias;i++){const f=addDays(hoy,i);const [y,m,d]=f.split('-').map(Number);if(new Date(y,m-1,d).getDay()===+s.dia)out.push(f)}return out}
+async function seriesGen(now){if(!S.loaded)return 0;let n=0;
+ for(const ms of S.mesas){if(!Array.isArray(ms.series)||!ms.series.length)continue;if(!isDemo(ms.id)&&!S.db)continue;const hoy=waYmd(now||waNow(),waTz(ms));
+  for(const s of ms.series){if(!s||s.activa===false||s.dia==null||!/^\d{1,2}:\d{2}$/.test(s.hora||''))continue;
+   for(const f of serieFechas(s,hoy,SER_ANT)){if(s.desde&&f<s.desde)continue;const id=serieId(ms,s,f);
+    if(S.eventos.some(e=>e.id===id||(e.serieId===s.id&&e.fecha===f)))continue;
+    const cap=S.personas.find(p=>p.mesaId===ms.id&&p.rol==='Capitán');const tipo=s.tipo||'virtual';
+    const e={mesaId:ms.id,tipo,organizador:'La mesa',organizadorTocado:true,formato:'Virtual',nombre:s.nombre,nombreAuto:false,fecha:f,horaInicio:s.hora,hora:h12(s.hora),
+     lugar:s.lugar||'',estado:'BORRADOR',creado:hoy,tareasCreadas:false,delegados:{},capitanEv:cap?.id||'',moneda:mon26(ms),modo:'gratis',oradorConfirmado:false,
+     comites:comitesDef(tipo,ms.id),comitesTocados:true,serieId:s.id,fichaPaso:0,actualizado:new Date().toISOString()};
+    try{await put('eventos',id,e);const ev=S.eventos.find(x=>x.id===id)||Object.assign({id},e);
+     await aprobarEv(ev,{por:'Evento semanal',porId:'',rol:'Plataforma',cuando:new Date().toISOString()});n++}catch(err){console.warn('serie',s.id,f,err)}}}}
+ if(n)mix();return n}
+function serieQuienOrador(e){const co=delegado(e.mesaId,'Oradores');if(co&&co.telefono)return waP(co,'coordinador','Oradores');
+ const cap=S.personas.find(p=>p.mesaId===e.mesaId&&p.rol==='Capitán'&&p.telefono);return cap?waP(cap,'capitán',''):null}
+{const prevGen=waGenerar;waGenerar=function(now){const out=prevGen(now);try{const tNow=+now;const ya=new Set(S.mensajes.map(m=>m.id).concat(out.map(m=>m.id)));
+ const add=o=>{if(!o||!o.para||!o.telefono)return;const m=waMsg(o);if(ya.has(m.id))return;ya.add(m.id);out.push(m)};
+ for(const e of S.eventos){if(!e.serieId||e.estado==='CANCELADO'||e.orador)continue;const ms=S.mesas.find(m=>m.id===e.mesaId);if(!ms)continue;
+  if(!isDemo(e.mesaId)&&!S.db)continue;const hoy=waYmd(now,waTz(ms));const d=diff(e.fecha,hoy);if(d<0||d>SER_PIDE)continue;
+  const base={eventoId:e.id,mesaId:e.mesaId,cuando:new Date(tNow).toISOString()};const q=serieQuienOrador(e);const cuando=`${waDiaTxt(e.fecha)} a las ${waHoraEv(e)}`;
+  if(q)add(Object.assign({},base,q,{clave:'ser01|'+e.id,codigo:'SER-01',texto:`Hola, ${waFirst(q.paraNombre)}. «${e.nombre}» es el ${cuando} y todavía no tiene orador. ¿Quién nos acompaña? Respóndeme con su nombre y su WhatsApp, y yo lo invito. Si ya lo tienes, igual escríbemelo para dejarlo en la plataforma.`}));
+  const cap=S.personas.find(p=>p.mesaId===e.mesaId&&p.rol==='Capitán'&&p.telefono);
+  if(d<=SER_ESCALA&&cap&&(!q||q.para!==cap.id))add(Object.assign({},base,waP(cap,'capitán',''),{clave:'ser02|'+e.id,codigo:'SER-02',texto:`Hola, ${waFirst(cap.nombre)}. «${e.nombre}» es el ${cuando} y sigue sin orador${q?'; ya se lo pregunté a '+waFirst(q.paraNombre)+' de Oradores':''}. ¿Me ayudas? Respóndeme con el nombre y el WhatsApp del orador y yo lo invito.`}));
+ }}catch(err){console.warn('serie orador',err)}return out}}
+
+// ===== Flyer automático de los eventos semanales (lo arma el servidor; aquí: a quién se le pide y se le muestra) =====
+// mesa.flyer = {fondo, por, cuando}: el diseño de fondo que mandó Creativos. evento.flyerAuto = {url, estado, version, …}
+// estados: por_aprobar → aprobado | otro_estilo (espera fondo nuevo) | propio (espera el flyer de Creativos) | rehacer.
+// SER-05: pedir el diseño de fondo a Creativos · SER-03: flyer listo para aprobar · SER-04: aprobado, a Redes sociales.
+const FA_DIAS=6;
+const faPara=e=>waDelegados(e,'Creativos')[0]||(()=>{const cap=S.personas.find(p=>p.mesaId===e.mesaId&&p.rol==='Capitán'&&p.telefono);return cap?waP(cap,'capitán',''):null})();
+const faCuando=e=>`${waDiaTxt(e.fecha)} a las ${waHoraEv(e)}`;
+// Si nadie responde: el flyer por aprobar se le recuerda a Creativos a las 24 h y pasa al capitán a las 48 h (o la víspera);
+// el diseño de fondo se recuerda a las 48 h y pasa al capitán a las 72 h.
+const FA_RECORDAR_H=24,FA_ESCALA_H=48,FA_FONDO_H=48,FA_FONDO_CAP_H=72;
+const faCap=e=>{const cap=S.personas.find(p=>p.mesaId===e.mesaId&&p.rol==='Capitán'&&p.telefono);return cap?waP(cap,'capitán',''):null};
+const FA_BOT=[{t:'Aprobar',k:'faOk'},{t:'Otro estilo',k:'faEstilo'},{t:'Lo hago yo',k:'faPropio'}];
+{const prevGen=waGenerar;waGenerar=function(now){const out=prevGen(now);try{const tNow=+now;const ya=new Set(S.mensajes.map(m=>m.id).concat(out.map(m=>m.id)));
+ const add=o=>{if(!o||!o.para||!o.telefono)return;const m=waMsg(o);if(ya.has(m.id))return;ya.add(m.id);out.push(m)};
+ const pedido=new Set();
+ for(const e of S.eventos){if(!e.serieId||e.estado==='CANCELADO')continue;const ms=S.mesas.find(m=>m.id===e.mesaId);if(!ms)continue;if(!isDemo(e.mesaId)&&!S.db)continue;
+  const hoy=waYmd(now,waTz(ms));const d=diff(e.fecha,hoy);if(d<0||d>FA_DIAS)continue;const base={eventoId:e.id,mesaId:e.mesaId,cuando:new Date(tNow).toISOString()};const q=faPara(e);if(!q)continue;
+  const fa=e.flyerAuto||{};
+  if(!ms.flyer?.fondo&&!pedido.has(ms.id)&&!fa.estado){pedido.add(ms.id);
+   add(Object.assign({},base,q,{clave:'ser05|'+ms.id+'|'+e.id,codigo:'SER-05',comite:'Creativos',texto:`Hola, ${waFirst(q.paraNombre)}. Para que la plataforma haga sola los flyers de ${ms.nombre||'la mesa'} (empezando por «${e.nombre}», ${faCuando(e)}), mándame por aquí el diseño de fondo: vertical (1080 × 1350), sin la foto del orador ni los textos del evento. Yo pongo la foto, el nombre del evento, el orador y la fecha, y te lo mando para que lo apruebes.`}))
+   {const p5=S.mensajes.filter(m=>m.codigo==='SER-05'&&m.mesaId===ms.id&&m.dir!=='in').map(m=>Date.parse(m.enviado||m.cuando)).filter(x=>x>0).sort((x,y)=>x-y)[0];
+    const h5=p5?(tNow-p5)/36e5:0;
+    if(h5>=FA_FONDO_H)add(Object.assign({},base,q,{clave:'ser05r|'+ms.id,codigo:'SER-05',comite:'Creativos',texto:`Hola, ${waFirst(q.paraNombre)}. Te recuerdo el diseño de fondo para los flyers de ${ms.nombre||'la mesa'}: vertical (1080 × 1350), sin la foto del orador ni los textos. Mándamelo por aquí y yo armo el flyer de «${e.nombre}» (${faCuando(e)}).`}));
+    const cp=faCap(e);if(h5>=FA_FONDO_CAP_H&&cp&&cp.para!==q.para)add(Object.assign({},base,cp,{clave:'ser05c|'+ms.id,codigo:'SER-05',comite:'Creativos',texto:`Hola, ${waFirst(cp.paraNombre)}. Hace ${Math.floor(h5/24)} días le pedí a ${waFirst(q.paraNombre)} de Creativos el diseño de fondo para los flyers de ${ms.nombre||'la mesa'} y todavía no llega. Si lo tienes tú, mándamelo por aquí (vertical, 1080 × 1350, sin la foto ni los textos) y yo armo el de «${e.nombre}».`}));}}
+  if(fa.estado==='por_aprobar'&&fa.url)
+   add(Object.assign({},base,q,{clave:'ser03|'+e.id+'|'+(fa.version||1),codigo:'SER-03',comite:'Creativos',texto:`Hola, ${waFirst(q.paraNombre)}. Te armé el flyer de «${e.nombre}» (${faCuando(e)}) con ${e.orador||'el orador'}, con el estilo de la mesa:\n${fa.url}\n¿Lo apruebas? Si este evento va con otro estilo, toca «Otro estilo» y me mandas el diseño de fondo nuevo.`,
+    botones:[{t:'Aprobar',k:'faOk'},{t:'Otro estilo',k:'faEstilo'},{t:'Lo hago yo',k:'faPropio'}]}));
+  if(fa.estado==='por_aprobar'&&fa.url&&fa.cuando){const h=(tNow-Date.parse(fa.cuando))/36e5,v=fa.version||1;
+   if(h>=FA_RECORDAR_H)add(Object.assign({},base,q,{clave:'ser03r|'+e.id+'|'+v,codigo:'SER-03',comite:'Creativos',texto:`Hola, ${waFirst(q.paraNombre)}. Te recuerdo el flyer de «${e.nombre}» (${faCuando(e)}): sigue esperando tu aprobación.\n${fa.url}\n¿Lo apruebas?`,botones:FA_BOT}));
+   const cp=faCap(e);if(cp&&cp.para!==q.para&&(h>=FA_ESCALA_H||(d<=1&&h>=2)))add(Object.assign({},base,cp,{clave:'ser03c|'+e.id+'|'+v,codigo:'SER-03',comite:'Creativos',texto:`Hola, ${waFirst(cp.paraNombre)}. El flyer de «${e.nombre}» (${faCuando(e)}) sigue sin aprobar; se lo mandé a ${waFirst(q.paraNombre)} de Creativos.\n${fa.url}\n¿Lo apruebas tú?`,botones:FA_BOT}));}
+ }}catch(err){console.warn('flyer auto',err)}return out}}
+async function faAprobado(e,fa,quien){const now=new Date().toISOString();
+ await upd('eventos',e.id,{flyerAuto:Object.assign({},fa,{estado:'aprobado',aprobadoPor:quien,aprobado:now,esperaFondo:null,esperaPropio:null})});
+ for(const t of ['Flyer del evento listo','Flyer aprobado por la mesa']){const id=tareaId(e,'Creativos',t);if(id&&S.tareas.some(x=>x.id===id))await upd('tareas',id,{estado:'hecho',cambio:now,por:quien})}
+ const r=waDelegados(e,'Redes sociales')[0];
+ if(r)waNuevo({eventoId:e.id,mesaId:e.mesaId,...r,clave:'ser04|'+e.id+'|'+(fa.version||1)+(fa.propio?'p':''),codigo:'SER-04',comite:'Redes sociales',texto:`Hola, ${waFirst(r.paraNombre)}. El flyer de «${e.nombre}» (${faCuando(e)}) ya está aprobado:\n${fa.url}\nPublícalo en las redes de Leadership. ¡Gracias!`});
+ return r}
+{const prevAcc=waAccion;waAccion=async function(m,b){if(b?.k!=='oraRecordar')return prevAcc(m,b);
+ const e=waEv(m);if(!e)return{r:'No encontré ese evento.'};if(!e.orador)return{r:`«${e.nombre}» ya no tiene orador asignado.`};
+ if(oradorOK(e))return{r:`${e.orador} ya confirmó ✅. No hace falta recordarle.`};
+ await upd('eventos',e.id,{oraRecordar:{orador:e.orador,cuando:new Date().toISOString(),para:m.para,paraNombre:m.paraNombre,telefono:m.telefono}});mix();
+ return{r:`Listo, le recordé a ${waFirst(e.orador)}. Te aviso apenas confirme.`}}}
+{const prevAcc=waAccion;waAccion=async function(m,b){if(!['faOk','faEstilo','faPropio'].includes(b?.k))return prevAcc(m,b);
+ const e=waEv(m);if(!e)return{r:'No encontré ese evento.'};const fa=e.flyerAuto||{};const now=new Date().toISOString();
+ if(b.k==='faOk'){if(fa.estado==='aprobado')return{r:'Ese flyer ya estaba aprobado.'};if(!fa.url)return{r:'Todavía no hay flyer para aprobar.'};const red=await faAprobado(e,fa,m.paraNombre);mix();
+  return{r:`¡Aprobado! ${red?'Ya se lo pasé a '+waFirst(red.paraNombre)+' de Redes sociales para publicarlo.':'Quedó listo en la plataforma.'}`}}
+ if(b.k==='faEstilo'){await upd('eventos',e.id,{flyerAuto:Object.assign({},fa,{estado:'otro_estilo',esperaFondo:{tel:m.telefono,cuando:now}})});mix();
+  return{r:'Perfecto. Mándame por aquí el diseño de fondo nuevo: vertical (1080 × 1350), sin la foto ni los textos del evento. Con ese armo este flyer y queda como el estilo de la mesa.'}}
+ await upd('eventos',e.id,{flyerAuto:Object.assign({},fa,{estado:'propio',esperaPropio:{tel:m.telefono,cuando:now}})});mix();
+ return{r:`Listo. Mándame por aquí el flyer terminado de «${e.nombre}» y lo dejo como el oficial.`}}}
 }
 </script>
 </body>

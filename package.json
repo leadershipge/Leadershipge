@@ -3,12 +3,14 @@
   "private": true,
   "description": "Plataforma de las mesas de Leadership Las Américas",
   "scripts": {
-    "pruebas": "node pruebas/wa27.js && node pruebas/sim.js && node pruebas/demo.js && node pruebas/royal.js && node pruebas/flows.js && node pruebas/supabase.js && node pruebas/admin.js && node pruebas/base.js && node pruebas/admin-usuarios.mjs && node pruebas/auth-whatsapp.mjs && node pruebas/wa-real.mjs && node pruebas/boletas.mjs && node pruebas/boletas-ia.mjs && node pruebas/boletas-pagos.mjs && node pruebas/boletas-etapas.mjs && node pruebas/boletas-pagina.mjs",
+    "pruebas": "node pruebas/wa27.js && node pruebas/sim.js && node pruebas/demo.js && node pruebas/royal.js && node pruebas/flows.js && node pruebas/supabase.js && node pruebas/admin.js && node pruebas/base.js && node pruebas/admin-usuarios.mjs && node pruebas/auth-whatsapp.mjs && node pruebas/wa-real.mjs && node pruebas/boletas.mjs && node pruebas/boletas-ia.mjs && node pruebas/boletas-pagos.mjs && node pruebas/boletas-etapas.mjs && node pruebas/boletas-pagina.mjs && node pruebas/registro.mjs && node pruebas/digital.mjs && node pruebas/mesa-digital-portal.js && node pruebas/series-motor.mjs && node pruebas/flyer-auto.mjs && node pruebas/orador-recordar.mjs && node pruebas/asistente.mjs && node pruebas/boletas-alertas.mjs && node pruebas/avisos-apagados.mjs",
     "publicar": "node fuente/publicar.js",
     "plantillas": "node fuente/plantillas-meta.mjs"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.3.16",
+    "@expo-google-fonts/montserrat": "0.2.3",
+    "imagescript": "1.3.0",
     "linkedom": "^0.18.15",
     "playwright-core": "^1.48.0"
   }

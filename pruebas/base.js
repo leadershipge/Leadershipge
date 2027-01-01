@@ -52,8 +52,9 @@ check(!(await ins(U.oraCali,'oradores','o2',null)).error,'Comité de Oradores pu
 check((await ins(U.logCali,'oradores','o2',null)).error,'Delegado de Logística no puede (no está en la lista)');
 check(!(await como(U.capCali,`update docs set data='{"nombre":"Editado"}' where col='oradores' and id='o1' returning id`)).error&&ids(await como(U.capCali,`update docs set data='{"a":1}' where col='oradores' and id='o1' returning id`))==='o1','Capitán de mesa edita un orador');
 check(ids(await como(U.capCali,`delete from docs where col='oradores' and id='o1' returning id`))==='','Capitán de mesa no borra oradores (solo ROYAL por defecto)');
-check(ids(await como(U.royal,`delete from docs where col='oradores' and id='o1' returning id`))==='o1','ROYAL borra oradores');
-check(!!(await ins(U.capCali,'eventos','g1',null)).error,'Nadie salvo ROYAL crea otros datos globales');
+check(ids(await como(U.royal,`delete from docs where col='oradores' and id='o1' returning id`))==='','ROYAL es de solo lectura: no borra oradores');
+check(ids(await como(U.admin,`delete from docs where col='oradores' and id='o1' returning id`))==='o1','La administración borra oradores');
+check(!!(await ins(U.capCali,'eventos','g1',null)).error,'Nadie salvo la administración crea otros datos globales');
 // Cambiar el permiso desde el admin
 check(!(await como(U.admin,`update ajustes set valor=jsonb_set(valor,'{oradores_crear}','["royal","capitan_mesa","comite:Oradores","delegado"]') where clave='permisos' returning clave`)).error,'Admin cambia el permiso');
 await db.exec(`update ajustes set valor=jsonb_set(valor,'{oradores_crear}','["royal","capitan_mesa","comite:Oradores","delegado"]') where clave='permisos'`);
