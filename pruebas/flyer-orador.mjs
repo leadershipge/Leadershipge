@@ -118,6 +118,7 @@ await mo.M.upd('eventos', 'A', { flyerEd: null, flyerOradores: [], horaInicio: '
   check(ba.includes('8:00 PM cl br ar') && ba.includes('6:00 PM co ec pe pa ca'), 'evento de Buenos Aires: aparece la bandera de Argentina con su hora', ba);
   const sj = M.flyOps({ ...E('A'), tipo: 'academia', ciudad: 'San José', pais: 'Costa Rica' });
   check(textos(sj).includes('S A N   J O S É') && M.flyClave(E('A')) !== M.flyClave({ ...E('A'), ciudad: 'San José', pais: 'Costa Rica' }), 'el flyer lleva la ciudad del evento y se vuelve a armar si cambia', textos(sj));
+  check(['HORA DE TIJUANA', 'HORA DE COSTA RICA'].every((h, i) => JSON.stringify(M.flyOps({ ...E('A'), tipo: 'sala-vip', ...V, ...[{ ciudad: 'Tijuana', pais: 'México' }, { ciudad: 'San José', pais: 'Costa Rica' }][i] }).ops).includes(h)), 'Sala VIP dice de qué lugar es la hora');
   check(M.AMERICA.every(p => existsSync(`public/flyer/bandera-${p.c}.png`)), 'cada país del continente tiene su bandera');
   check(M.AMERICA.every(p => p.ciudades.length && p.ciudades.every(c => { try { new Intl.DateTimeFormat('es', { timeZone: c.z }); return true; } catch { return false; } })), 'y cada ciudad una zona horaria válida');
   check(ju['6:00 PM'] === 'us' && ju['9:00 PM'] === 'ca pr do cl us' && ju['10:00 PM'] === 'br', 'en julio se corren solos con el horario de verano', ju);

@@ -4107,7 +4107,7 @@ const FLY_PROPIO={
   T('zoom','ZOOM',117,1034,'signika-700',34,B,{w:120});T('acceso','ACCESO EXCLUSIVO',307,1034,'signika-700',31,B,{w:290});
   T('rangos','OROS • PLATINOS • DIAMANTES',312,1107,'signika-400',38,O,{al:'c',w:580});T('regla','TU RANGO TE DA ACCESO.',347,1206,'signika-700',35,O,{al:'c',w:430});
   // es virtual y la ven de otros países: la hora va con el país de la mesa
-  Col('fecha',312,ini!=='Por confirmar'?1289:1296,410,'c',[{s:d.sem?d.sem+' '+d.dia+' DE '+mesL:'',f:'montserrat-700',sz:29,c:B,gap:6},{s:ini!=='Por confirmar'?ini+'  ·  HORA DE '+String(d.pais||'Colombia').toUpperCase():'',f:'montserrat-700',sz:23,c:O}])},
+  Col('fecha',312,ini!=='Por confirmar'?1289:1296,410,'c',[{s:d.sem?d.sem+' '+d.dia+' DE '+mesL:'',f:'montserrat-700',sz:29,c:B,gap:6},{s:ini!=='Por confirmar'?ini+'  ·  HORA DE '+String((geoPais(d.pais)&&geoZona(d)!==geoPais(d.pais).zona?d.ciudad:d.pais)||'Colombia').toUpperCase():'',f:'montserrat-700',sz:23,c:O}])},
  'liderazgo-global'({e,d,sp,n,ops,T,Col,Img,lbl,mesL}){const N='#0F1B3D',V='#167A8B',B='#FFFFFF',O='#B07F22';
   const caja=(id,x,y,w,h,r,c)=>ops.push({id,k:'caja',x,y,w,h,r,c});
   const L=n===1?[[812,235,560,605]]:n===2?[[655,330,290,510],[925,330,290,510]]:flyRejilla(n,510,200,560,640);
