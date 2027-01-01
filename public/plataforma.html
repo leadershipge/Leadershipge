@@ -2683,9 +2683,9 @@ const closePop=()=>{$('#pop').classList.remove('open');$('#swBtn').setAttribute(
 
 function form(title,fields,submitLabel,onSave,extra=''){
  const f=$('#dlgForm');
- f.innerHTML=`<div class="dh"><h2 id="dlgT" style="font-size:20px">${esc(title)}</h2></div><div class="dbd">${fields.map(x=>x.sec?`<div class="eb" style="margin-top:6px">${esc(x.sec)}</div>`:x.type==='file'?`<label class="drop" for="f_${x.k}"><span class="av" id="f_prev">${x.v&&String(x.v).startsWith('data:image/')?`<img class="av" style="width:64px;height:64px" alt="" src="${esc(x.v)}">`:'Foto'}</span><span><b style="font-weight:600">Subir foto</b><span class="t2 xs" style="display:block">JPG o PNG, se recorta en círculo.</span></span><input id="f_${x.k}" type="file" accept="image/*" style="position:absolute;opacity:0;width:1px;height:1px"></label>`:`<div class="field"><label for="f_${x.k}">${esc(x.l)}</label>${x.opts?`<select id="f_${x.k}">${x.opts.map(o=>`<option ${o===x.v?'selected':''}>${esc(o)}</option>`).join('')}</select>`:`<input id="f_${x.k}" type="${x.type||'text'}" value="${esc(x.v??'')}" ${x.req?'required':''} ${x.ph?`placeholder="${esc(x.ph)}"`:''} ${x.type==='number'?'min="0" step="any"':''}>`}${x.hp?`<div class="hp">${esc(x.hp)}</div>`:''}</div>`).join('')}${extra}</div><div class="df"><button type="button" class="btn gh" data-close>Cancelar</button><button class="btn pri" type="submit">${esc(submitLabel)}</button></div>`;
+ f.innerHTML=`<div class="dh"><h2 id="dlgT" style="font-size:20px">${esc(title)}</h2></div><div class="dbd">${fields.map(x=>x.sec?`<div class="eb" style="margin-top:6px">${esc(x.sec)}</div>`:x.type==='file'?`<label class="drop" for="f_${x.k}"><span class="av" id="f_prev">${x.v&&String(x.v).startsWith('data:image/')?`<img class="av" style="width:64px;height:64px" alt="" src="${esc(x.v)}">`:'Foto'}</span><span><b style="font-weight:600">Subir foto</b><span class="t2 xs" style="display:block">JPG o PNG, se recorta en círculo.</span></span><input id="f_${x.k}" type="file" accept="image/*" style="position:absolute;opacity:0;width:1px;height:1px"></label>`:x.geo?geoCampos('f_pais','f_ciudad',x.v,x.c,{req:x.req})+(x.hp?`<div class="t2 xs">${esc(x.hp)}</div>`:''):`<div class="field"><label for="f_${x.k}">${esc(x.l)}</label>${x.opts?`<select id="f_${x.k}">${x.opts.map(o=>`<option ${o===x.v?'selected':''}>${esc(o)}</option>`).join('')}</select>`:`<input id="f_${x.k}" type="${x.type||'text'}" value="${esc(x.v??'')}" ${x.req?'required':''} ${x.ph?`placeholder="${esc(x.ph)}"`:''} ${x.type==='number'?'min="0" step="any"':''}>`}${x.hp?`<div class="hp">${esc(x.hp)}</div>`:''}</div>`).join('')}${extra}</div><div class="df"><button type="button" class="btn gh" data-close>Cancelar</button><button class="btn pri" type="submit">${esc(submitLabel)}</button></div>`;
  const fi=f.querySelector('input[type=file]');if(fi)fi.onchange=async()=>{const d=await shrink(fi.files[0]);if(d)$('#f_prev').innerHTML=`<img class="av" style="width:64px;height:64px" alt="" src="${d}">`};
- f.onsubmit=async ev=>{ev.preventDefault();const o={};for(const x of fields){if(x.sec)continue;const el=$('#f_'+x.k);o[x.k]=x.type==='file'?el.files[0]:el.value.trim()}const b=f.querySelector('[type=submit]');b.disabled=true;try{await onSave(o);$('#dlg').close()}catch(err){toast('No se pudo guardar. Intenta de nuevo.')}b.disabled=false};
+ f.onsubmit=async ev=>{ev.preventDefault();const o={};for(const x of fields){if(x.sec)continue;if(x.geo){o.ciudad=$('#f_ciudad').value.trim();o.pais=$('#f_pais').value;continue}const el=$('#f_'+x.k);o[x.k]=x.type==='file'?el.files[0]:el.value.trim()}const b=f.querySelector('[type=submit]');b.disabled=true;try{await onSave(o);$('#dlg').close()}catch(err){toast('No se pudo guardar. Intenta de nuevo.')}b.disabled=false};
  f.querySelector('[data-close]').onclick=()=>$('#dlg').close();$('#dlg').showModal();return f;
 }
 const shrink=file=>new Promise(res=>{if(!file)return res(null);const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas');const s=Math.min(1,160/Math.max(im.width,im.height));c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',.8))};im.onerror=()=>res(null);im.src=r.result};r.readAsDataURL(file)});
@@ -2779,7 +2779,7 @@ const hx=t=>`<div class="h">${esc(t)}</div>`;
 const card=(t,sub,body,act='')=>`<section class="card"><div class="ch"><h2>${esc(t)}</h2>${sub?`<span class="t2 sm">${esc(sub)}</span>`:''}<span style="flex:1"></span>${act}</div><div class="cpad">${body}</div></section>`;
 const demoBar=()=>enMesa()?(mesa()?.demo?`<div class="demo"><span style="flex:1">Esta es una mesa de ejemplo para ver el portal con movimiento; no se guarda.</span></div>`:''):S.demo&&D.mesas.length?`<div class="demo"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--rev)" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8v.5"/></svg><span style="flex:1">Ves ${pl(D.mesas.length,'mesa','mesas')} de ejemplo junto a tus datos reales, para que el tablero se vea con movimiento. Las de ejemplo dicen «Ejemplo» y no se guardan.</span><button class="btn s" data-a="demo">Ocultar ejemplos</button></div>`:'';
 const ej=m=>m&&m.demo?' <span class="ej">Ejemplo</span>':'';
-const evRow=e=>{const ms=S.mesas.find(m=>m.id===e.mesaId);const v=vend(e.id);const d=diff(e.fecha,today());return `<button class="rw" data-a="irEvento" data-id="${esc(e.id)}"><span class="dblk"><b>${esc(+e.fecha.slice(8))}</b><span>${esc(MES[+e.fecha.slice(5,7)-1])}</span></span><span class="mn"><span style="display:block;font-weight:500">${esc(e.nombre)}</span><span class="t2 sm">${jn(ms?.ciudad,d===0?'hoy':'en '+pl(d,'día','días'))}</span>${e.cupo?`<span class="bar" style="display:block;margin-top:8px;max-width:240px"><i style="width:${Math.min(100,v/e.cupo*100)}%"></i></span>`:''}</span><span class="t2 sm" style="text-align:right">${v}${e.cupo?' / '+e.cupo:''}<br><span class="t3 xs">entradas</span></span></button>`};
+const evRow=e=>{const ms=S.mesas.find(m=>m.id===e.mesaId);const v=vend(e.id);const d=diff(e.fecha,today());return `<button class="rw" data-a="irEvento" data-id="${esc(e.id)}"><span class="dblk"><b>${esc(+e.fecha.slice(8))}</b><span>${esc(MES[+e.fecha.slice(5,7)-1])}</span></span><span class="mn"><span style="display:block;font-weight:500">${esc(e.nombre)}</span><span class="t2 sm">${jn(evSitio(e,ms).ciudad,d===0?'hoy':'en '+pl(d,'día','días'))}</span>${e.cupo?`<span class="bar" style="display:block;margin-top:8px;max-width:240px"><i style="width:${Math.min(100,v/e.cupo*100)}%"></i></span>`:''}</span><span class="t2 sm" style="text-align:right">${v}${e.cupo?' / '+e.cupo:''}<br><span class="t3 xs">entradas</span></span></button>`};
 
 // ===== tablero interno =====
 function renderInterno(){
@@ -3031,7 +3031,7 @@ async function guardar(nombre,blob){try{const d=await claude.use('downloads');if
 function renderCartelera(){const hoy=today();const ps=[...new Set(S.mesas.map(m=>m.pais))].sort();const evs=S.eventos.filter(e=>e.fecha>=hoy&&publicable(e)&&(!S.cpais||S.mesas.find(m=>m.id===e.mesaId)?.pais===S.cpais)).sort((a,b)=>a.fecha<b.fecha?-1:1);
  const pub=!S.portal;return `${pub?'<div class="cpub"><div class="cpubh"><span class="cpubb">LEADERSHIP <span style="color:var(--g5)">LAS AMÉRICAS</span></span><a class="btn s gh" href="#interno">Entrar al panel</a></div>':''}${enMesa()||pub?'':demoBar()}<div class="eb g">Cartelera · comunidad Leadership Las Américas</div><div class="hrow"><h1>Próximos eventos en América</h1><span style="flex:1"></span>${mesa()&&!pub?'<button class="btn pri s" data-a="nuevoEvento">Crear evento</button>':''}</div><div class="t2">Aquí aparece cada evento con orador confirmado y flyer aprobado, para toda la comunidad.</div>
  <div class="chips" style="margin-top:18px"><button aria-pressed="${!S.cpais}" data-a="cpais" data-id="">Toda América</button>${ps.map(p=>`<button aria-pressed="${S.cpais===p}" data-a="cpais" data-id="${esc(p)}">${esc(p)}</button>`).join('')}</div>
- <div class="cart">${evs.length?evs.map(e=>{const m=S.mesas.find(x=>x.id===e.mesaId);const d=diff(e.fecha,hoy);return `<article class="ccard"><button class="cfl" data-a="irPagina" data-id="${esc(e.id)}" aria-label="Ver página de ${esc(e.nombre)}">${flyerHTML(e)}</button><div style="padding:12px 4px 0"><div class="t2 xs">${jn(m?.ciudad,m?.pais)}${ej(m)}</div><div style="font-weight:600;margin-top:2px">${esc(e.nombre)}</div><div class="t2 sm">${esc(fdate(e.fecha))} · ${d===0?'hoy':'en '+pl(d,'día','días')}</div><div style="display:flex;gap:6px;margin-top:10px"><a class="btn s pri" href="#pagina/${esc(encodeURIComponent(e.id))}" data-a="irPagina" data-id="${esc(e.id)}">Comprar entrada</a><a class="btn s" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(e.nombre+' · '+fdate(e.fecha)+' · '+(m?.ciudad||'')+' · Entradas: '+pagURL(e))}">Compartir</a></div></div></article>`}).join(''):emptyBox('Sin eventos próximos','Cuando una mesa cree un evento, su flyer aparece aquí.','')}</div>${pub?'</div>':''}`}
+ <div class="cart">${evs.length?evs.map(e=>{const m=S.mesas.find(x=>x.id===e.mesaId);const d=diff(e.fecha,hoy);return `<article class="ccard"><button class="cfl" data-a="irPagina" data-id="${esc(e.id)}" aria-label="Ver página de ${esc(e.nombre)}">${flyerHTML(e)}</button><div style="padding:12px 4px 0"><div class="t2 xs">${jn(evSitio(e,m).ciudad,evSitio(e,m).pais)}${ej(m)}</div><div style="font-weight:600;margin-top:2px">${esc(e.nombre)}</div><div class="t2 sm">${esc(fdate(e.fecha))} · ${d===0?'hoy':'en '+pl(d,'día','días')}</div><div style="display:flex;gap:6px;margin-top:10px"><a class="btn s pri" href="#pagina/${esc(encodeURIComponent(e.id))}" data-a="irPagina" data-id="${esc(e.id)}">Comprar entrada</a><a class="btn s" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(e.nombre+' · '+fdate(e.fecha)+' · '+(evSitio(e,m).ciudad||'')+' · Entradas: '+pagURL(e))}">Compartir</a></div></div></article>`}).join(''):emptyBox('Sin eventos próximos','Cuando una mesa cree un evento, su flyer aparece aquí.','')}</div>${pub?'</div>':''}`}
 function informeTab(e){const ms=S.mesas.find(m=>m.id===e.mesaId);const regs=S.registros.filter(r=>r.eventoId===e.id);const v=regs.reduce((a,r)=>a+(r.personas||1),0);const l=regs.filter(r=>r.checkin).reduce((a,r)=>a+(r.personas||1),0);const ing=regs.reduce((a,r)=>a+(r.total||0),0);
  const porEnt={};regs.forEach(r=>{const k=r.entrada||'Entrada';porEnt[k]=porEnt[k]||{n:0,p:0,s:0};porEnt[k].n++;porEnt[k].p+=r.personas||1;porEnt[k].s+=r.total||0});
  const L={};regs.forEach(r=>{if(r.codigo)L[r.codigo]=(L[r.codigo]||0)+(r.personas||1)});const lid=Object.entries(L).sort((a,b)=>b[1]-a[1]).slice(0,5);
@@ -3080,8 +3080,8 @@ const A2={cpais:el=>{S.cpais=el.dataset.id;render()},descFlyer:()=>{const e=even
 
 const A={
  go:el=>{location.hash=el.dataset.id;window.scrollTo(0,0)},
- nuevaMesa:()=>{closePop();need()&&form('Abrir mesa nueva',[{k:'nombre',l:'Nombre de la mesa',req:1,ph:'Mesa de Liderazgo Cali'},{k:'ciudad',l:'Ciudad',req:1},{k:'pais',l:'País',req:1},{k:'tipo',l:'Tipo de mesa',opts:['A','B','C'],v:'B',hp:'A: ciudades donde la compañía hace Súper Sábado y Open. B y C: la mesa produce sus eventos.'},{k:'segmento',l:'¿Quiénes conforman la mesa?',opts:SEGMENTOS,v:SEGMENTOS[0],hp:'Una ciudad puede tener más de una mesa: por ejemplo una de diamantes y otra de oros y platinos.'},{k:'diamante',l:'Diamante responsable'}],'Abrir mesa',async o=>{const id=uid();await put('mesas',id,Object.assign(o,{creada:today()}));mesaId=id;ls.set('la-mesa',id);S.tab='equipo';location.hash='mesa';toast('Mesa creada')})},
- editMesa:()=>{const m=mesa();if(!m||!need())return;form('Editar mesa',[{k:'nombre',l:'Nombre',v:m.nombre,req:1},{k:'ciudad',l:'Ciudad',v:m.ciudad},{k:'pais',l:'País',v:m.pais},{k:'tipo',l:'Tipo',opts:['A','B','C'],v:m.tipo},{k:'segmento',l:'¿Quiénes conforman la mesa?',opts:SEGMENTOS,v:m.segmento||SEGMENTOS[0]},{k:'diamante',l:'Diamante responsable',v:m.diamante}],'Guardar',async o=>{await upd('mesas',m.id,o);toast('Mesa actualizada')})},
+ nuevaMesa:()=>{closePop();need()&&form('Abrir mesa nueva',[{k:'nombre',l:'Nombre de la mesa',req:1,ph:'Mesa de Liderazgo Cali'},{k:'pais',geo:1,v:'',c:'',req:1,hp:'Si la ciudad no sale en la lista, escríbela. De aquí salen la hora, la moneda y la ciudad del flyer.'},{k:'tipo',l:'Tipo de mesa',opts:['A','B','C'],v:'B',hp:'A: ciudades donde la compañía hace Súper Sábado y Open. B y C: la mesa produce sus eventos.'},{k:'segmento',l:'¿Quiénes conforman la mesa?',opts:SEGMENTOS,v:SEGMENTOS[0],hp:'Una ciudad puede tener más de una mesa: por ejemplo una de diamantes y otra de oros y platinos.'},{k:'diamante',l:'Diamante responsable'}],'Abrir mesa',async o=>{const id=uid();await put('mesas',id,Object.assign(o,{creada:today()}));mesaId=id;ls.set('la-mesa',id);S.tab='equipo';location.hash='mesa';toast('Mesa creada')})},
+ editMesa:()=>{const m=mesa();if(!m||!need())return;form('Editar mesa',[{k:'nombre',l:'Nombre',v:m.nombre,req:1},{k:'pais',geo:1,v:m.pais,c:m.ciudad,hp:'Si la ciudad no sale en la lista, escríbela. De aquí salen la hora, la moneda y la ciudad del flyer.'},{k:'tipo',l:'Tipo',opts:['A','B','C'],v:m.tipo},{k:'segmento',l:'¿Quiénes conforman la mesa?',opts:SEGMENTOS,v:m.segmento||SEGMENTOS[0]},{k:'diamante',l:'Diamante responsable',v:m.diamante}],'Guardar',async o=>{await upd('mesas',m.id,o);toast('Mesa actualizada')})},
  irMesa:el=>{closePop();mesaId=el.dataset.id;ls.set('la-mesa',mesaId);if(!['mesa','capitan','comite'].includes(view()))location.hash='capitan';render()},
  irEvento:el=>{eventoId=el.dataset.id;ls.set('la-evento',eventoId);const e=evento();if(e){mesaId=e.mesaId;ls.set('la-mesa',mesaId)}S.evTab='checklist';S.f='todas';S.q='';location.hash='evento';window.scrollTo(0,0);render()},
  tab:el=>{S.tab=el.dataset.id;render()},evTab:el=>{S.evTab=el.dataset.id;render()},fil:el=>{S.f=el.dataset.id;render()},
@@ -3114,7 +3114,7 @@ S.ofil=Object.assign({q:'',pais:'',ciudad:'',rango:'',ora:'',nivel:''},S.ofil||{
 const PRODUCTOS=['Ganocafé 3 en 1','Ganocafé Clásico','Gano Mocha','Gano Cappuccino','Gano Schokolade','Oleaf Gano Rooibos','Cápsulas de Ganoderma','Excelium','Spirulina','Cordyceps','Línea Ganozhi (cuidado personal)','Otro'];
 const TEMAS=['Liderazgo','Duplicación','Inducción a nuevos','Producto y testimonio','Ventas y cierre','Motivación','Plan de compensación','Finanzas personales','Mentalidad','Redes sociales','Historia de vida'];
 const IDIOMAS=['Español','Inglés','Portugués'];
-const PAISES_OR=['Colombia','México','Perú','Ecuador','Panamá','República Dominicana','Estados Unidos','Venezuela','Chile','Argentina','Bolivia','Guatemala','Costa Rica','Puerto Rico','España','Malasia','Otro'];
+const paisesOr=()=>AMERICA.map(p=>p.pais).concat('España','Malasia','Otro');
 const oraPct=o=>{const k=['nombre','pais','ciudad','rango','whatsapp','correo','foto','edificacion','temas','productos','redes'];return Math.round(k.filter(x=>{const v=x==='redes'?(o.instagram||o.facebook||o.tiktok||o.youtube):o[x];return Array.isArray(v)?v.length:!!v}).length/k.length*100)};
 const oraNombre=o=>o.nombreFlyer||o.nombre||'';
 const oraPorNombre=n=>{if(!n)return null;const k=String(n).toLowerCase().replace(/^(diamante( ejecutivo| premier| royal)?|platino|oro)\s+/,'').trim();return S.oradores.find(o=>[o.nombre,o.nombreFlyer].some(x=>x&&x.toLowerCase().trim()===k)||(o.nombre&&String(n).toLowerCase().includes(o.nombre.toLowerCase())))||null};
@@ -3301,7 +3301,7 @@ function oraForm(o,pub){
  <div class="eb">Foto profesional</div>
  <label class="drop ofoto" for="o_foto"><span id="o_prev">${fotoPrev(oraFoto(o))}</span><span><b>${oraFoto(o)?'Cambiar foto':'Sube una foto profesional'}${pub?' *':''}</b><span class="t2 xs" style="display:block">De medio cuerpo (de la cabeza a la cintura), de frente, con buena luz y fondo liso. Con ella armamos los flyers.</span></span><input id="o_foto" type="file" accept="image/*" style="position:absolute;opacity:0;width:1px;height:1px"></label>
  <div class="eb">Tus datos</div>
- <div class="g2">${fld('nombre','Nombre completo','text','',true)}${sel('rango','Rango',rangos,true)}${sel('pais','País',PAISES_OR,true)}${fld('ciudad','Ciudad','text','',true)}${sel('mesaRef','Mesa (opcional)',mesas,false,'No pertenezco a una mesa')}${fld('nombreFlyer','Cómo apareces en el flyer','text','Ej: Diamante Santiago Montoya')}${fld('whatsapp','WhatsApp con indicativo','tel','+57 300 000 0000',true)}${fld('correo','Correo','email')}</div>
+ <div class="g2">${fld('nombre','Nombre completo','text','',true)}${sel('rango','Rango',rangos,true)}${sel('pais','País',paisesOr(),true)}${fld('ciudad','Ciudad','text','',true)}${sel('mesaRef','Mesa (opcional)',mesas,false,'No pertenezco a una mesa')}${fld('nombreFlyer','Cómo apareces en el flyer','text','Ej: Diamante Santiago Montoya')}${fld('whatsapp','WhatsApp con indicativo','tel','+57 300 000 0000',true)}${fld('correo','Correo','email')}</div>
  <div class="eb">Como líder</div>
  ${ta('edificacion','Edificación o perfil corto','Tu trayectoria en 3 o 4 líneas, como quieres que te presenten.',false,'Si vas a ser orador, el maestro de ceremonias la lee al presentarte.',3)}
  <div class="field"><span class="lb">Temas que dominas</span>${ck('temas',TEMAS,o.temas)}</div>
@@ -3470,10 +3470,72 @@ const PRES_ITEMS=[['lugar','Lugar'],['sonido','Sonido y pantalla'],['refrigerio'
 const ESTADOS=['BORRADOR','PLANEACIÓN','PRODUCCIÓN','VENTA','DÍA','CIERRE','CERRADO'];
 const EST_L={BORRADOR:'Borrador','PLANEACIÓN':'Planeación','PRODUCCIÓN':'Producción',VENTA:'Venta','DÍA':'Día del evento',CIERRE:'Cierre',CERRADO:'Cerrado',CANCELADO:'Cancelado'};
 const EST_P={BORRADOR:'p','PLANEACIÓN':'g','PRODUCCIÓN':'g',VENTA:'h','DÍA':'h',CIERRE:'r',CERRADO:'p',CANCELADO:'v'};
-const TZ_PAIS={'colombia':'America/Bogota','perú':'America/Lima','peru':'America/Lima','ecuador':'America/Guayaquil','méxico':'America/Mexico_City','mexico':'America/Mexico_City','república dominicana':'America/Santo_Domingo','panamá':'America/Panama','venezuela':'America/Caracas','chile':'America/Santiago','argentina':'America/Argentina/Buenos_Aires','bolivia':'America/La_Paz','guatemala':'America/Guatemala','costa rica':'America/Costa_Rica','puerto rico':'America/Puerto_Rico','estados unidos':'America/New_York','españa':'Europe/Madrid'};
+// ---------- países y ciudades del continente ----------
+// Una sola lista para mesas, eventos, lugares, oradores y flyers: [código de la bandera, país, zona horaria, ciudades].
+// La ciudad que usa otra hora lleva su zona después de @. Si una ciudad no está, se escribe igual y toma la hora del país.
+const AMERICA=[
+['co','Colombia','America/Bogota','Bogotá|Medellín|Cali|Barranquilla|Cartagena|Bucaramanga|Pereira|Manizales|Armenia|Ibagué|Cúcuta|Santa Marta|Villavicencio|Neiva|Pasto|Popayán|Montería|Valledupar|Sincelejo|Tunja|Rionegro|Apartadó|Yopal|Florencia|Riohacha|Quibdó|San Andrés|Leticia'],
+['ar','Argentina','America/Argentina/Buenos_Aires','Buenos Aires|Córdoba|Rosario|Mendoza|La Plata|Mar del Plata|San Miguel de Tucumán|Salta|Santa Fe|Neuquén|Bariloche'],
+['bo','Bolivia','America/La_Paz','Santa Cruz de la Sierra|La Paz|El Alto|Cochabamba|Sucre|Tarija|Oruro|Potosí'],
+['br','Brasil','America/Sao_Paulo','São Paulo|Río de Janeiro|Brasilia|Belo Horizonte|Salvador de Bahía|Fortaleza|Recife|Curitiba|Porto Alegre|Goiânia|Florianópolis|Belém|Manaos@America/Manaus|Cuiabá@America/Cuiaba|Campo Grande@America/Campo_Grande|Porto Velho@America/Porto_Velho|Boa Vista@America/Boa_Vista|Río Branco@America/Rio_Branco'],
+['ca','Canadá','America/Toronto','Toronto|Montreal|Ottawa|Quebec|Hamilton|London|Vancouver@America/Vancouver|Calgary@America/Edmonton|Edmonton@America/Edmonton|Winnipeg@America/Winnipeg|Regina@America/Regina|Saskatoon@America/Regina|Halifax@America/Halifax|San Juan de Terranova@America/St_Johns'],
+['cl','Chile','America/Santiago','Santiago|Valparaíso|Viña del Mar|Concepción|Antofagasta|La Serena|Iquique|Temuco|Rancagua|Puerto Montt|Punta Arenas@America/Punta_Arenas|Isla de Pascua@Pacific/Easter'],
+['cr','Costa Rica','America/Costa_Rica','San José|Alajuela|Heredia|Cartago|Liberia|Puntarenas|Limón|Pérez Zeledón'],
+['cu','Cuba','America/Havana','La Habana|Santiago de Cuba|Holguín|Camagüey|Santa Clara|Varadero'],
+['ec','Ecuador','America/Guayaquil','Quito|Guayaquil|Cuenca|Santo Domingo de los Tsáchilas|Machala|Manta|Portoviejo|Ambato|Riobamba|Loja|Ibarra|Esmeraldas|Puerto Ayora@Pacific/Galapagos'],
+['sv','El Salvador','America/El_Salvador','San Salvador|Santa Ana|San Miguel|Santa Tecla|Soyapango|Sonsonate'],
+['us','Estados Unidos','America/New_York','Miami|Orlando|Tampa|Fort Lauderdale|Nueva York|Nueva Jersey|Newark|Boston|Washington|Atlanta|Charlotte|Filadelfia|Detroit|Houston@America/Chicago|Dallas@America/Chicago|San Antonio@America/Chicago|Austin@America/Chicago|McAllen@America/Chicago|Chicago@America/Chicago|Nueva Orleans@America/Chicago|Nashville@America/Chicago|Mineápolis@America/Chicago|Denver@America/Denver|El Paso@America/Denver|Salt Lake City@America/Denver|Albuquerque@America/Denver|Phoenix@America/Phoenix|Las Vegas@America/Los_Angeles|Los Ángeles@America/Los_Angeles|San Diego@America/Los_Angeles|San Francisco@America/Los_Angeles|San José@America/Los_Angeles|Sacramento@America/Los_Angeles|Portland@America/Los_Angeles|Seattle@America/Los_Angeles|Anchorage@America/Anchorage|Honolulu@Pacific/Honolulu'],
+['gt','Guatemala','America/Guatemala','Ciudad de Guatemala|Quetzaltenango|Mixco|Villa Nueva|Antigua Guatemala|Escuintla|Cobán|Huehuetenango'],
+['hn','Honduras','America/Tegucigalpa','Tegucigalpa|San Pedro Sula|La Ceiba|Choloma|El Progreso|Comayagua|Choluteca|Roatán'],
+['mx','México','America/Mexico_City','Ciudad de México|Guadalajara|Monterrey|Puebla|Querétaro|León|Toluca|Mérida|Veracruz|Xalapa|San Luis Potosí|Aguascalientes|Morelia|Oaxaca|Acapulco|Cuernavaca|Villahermosa|Tuxtla Gutiérrez|Saltillo|Torreón|Durango|Tampico|Chihuahua|Ciudad Juárez@America/Denver|Cancún@America/Cancun|Playa del Carmen@America/Cancun|Tijuana@America/Tijuana|Mexicali@America/Tijuana|Hermosillo@America/Hermosillo|Culiacán@America/Mazatlan|Mazatlán@America/Mazatlan|La Paz@America/Mazatlan|Los Cabos@America/Mazatlan'],
+['ni','Nicaragua','America/Managua','Managua|León|Granada|Masaya|Estelí|Chinandega|Matagalpa'],
+['pa','Panamá','America/Panama','Ciudad de Panamá|David|Colón|Santiago|Chitré|La Chorrera|Penonomé'],
+// Paraguay quedó en GMT -3 todo el año desde octubre de 2024; con la zona de Buenos Aires acierta también en equipos sin actualizar
+['py','Paraguay','America/Argentina/Buenos_Aires','Asunción|Ciudad del Este|Encarnación|San Lorenzo|Luque|Pedro Juan Caballero'],
+['pe','Perú','America/Lima','Lima|Arequipa|Trujillo|Chiclayo|Piura|Cusco|Huancayo|Iquitos|Tacna|Chimbote|Ica|Juliaca|Pucallpa|Cajamarca|Ayacucho'],
+['pr','Puerto Rico','America/Puerto_Rico','San Juan|Bayamón|Carolina|Ponce|Caguas|Mayagüez|Guaynabo|Arecibo'],
+['do','República Dominicana','America/Santo_Domingo','Santo Domingo|Santiago de los Caballeros|La Romana|San Pedro de Macorís|Punta Cana|Higüey|La Vega|Puerto Plata|San Francisco de Macorís'],
+['uy','Uruguay','America/Montevideo','Montevideo|Punta del Este|Maldonado|Salto|Paysandú|Colonia del Sacramento|Rivera'],
+['ve','Venezuela','America/Caracas','Caracas|Maracaibo|Valencia|Barquisimeto|Maracay|Ciudad Guayana|San Cristóbal|Mérida|Barcelona|Puerto La Cruz|Maturín|Porlamar'],
+['ag','Antigua y Barbuda','America/Antigua','Saint John’s'],
+['aw','Aruba','America/Aruba','Oranjestad'],
+['bs','Bahamas','America/Nassau','Nasáu|Freeport'],
+['bb','Barbados','America/Barbados','Bridgetown'],
+['bz','Belice','America/Belize','Ciudad de Belice|Belmopán|San Pedro'],
+['cw','Curazao','America/Curacao','Willemstad'],
+['dm','Dominica','America/Dominica','Roseau'],
+['gd','Granada','America/Grenada','Saint George’s'],
+['gy','Guyana','America/Guyana','Georgetown'],
+['gf','Guayana Francesa','America/Cayenne','Cayena'],
+['ht','Haití','America/Port-au-Prince','Puerto Príncipe|Cabo Haitiano'],
+['jm','Jamaica','America/Jamaica','Kingston|Montego Bay|Ocho Ríos'],
+['kn','San Cristóbal y Nieves','America/St_Kitts','Basseterre'],
+['vc','San Vicente y las Granadinas','America/St_Vincent','Kingstown'],
+['lc','Santa Lucía','America/St_Lucia','Castries'],
+['sr','Surinam','America/Paramaribo','Paramaribo'],
+['tt','Trinidad y Tobago','America/Port_of_Spain','Puerto España|San Fernando|Chaguanas']
+].map(([c,pais,zona,cs])=>({c,pais,zona,ciudades:cs.split('|').map(x=>{const [n,z]=x.split('@');return{n,z:z||zona}})}));
+const geoN=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ').trim();
+const GEO_ALIAS={usa:'us',eeuu:'us','ee. uu.':'us','ee.uu.':'us','united states':'us',brazil:'br','rep. dominicana':'do',panama:'pa',belize:'bz',curacao:'cw'};
+const PAIS_COD=Object.assign({},GEO_ALIAS);for(const p of AMERICA)PAIS_COD[geoN(p.pais)]=p.c;
+const geoPais=p=>AMERICA.find(x=>x.c===PAIS_COD[geoN(p)]);
+const geoCiudades=p=>{const n=geoN(p);const g=geoPais(p);return[...new Set((g?g.ciudades.map(c=>c.n):[]).concat(S.mesas.concat(S.lugares||[]).filter(m=>m.ciudad&&geoN(m.pais)===n).map(m=>m.ciudad)))]};
+// La hora del lugar: la de la ciudad si el país tiene varias; si no, la del país ('' si no se reconoce el país)
+const geoZona=ms=>{const g=geoPais(ms?.pais);if(!g)return geoN(ms?.pais)==='espana'?'Europe/Madrid':'';const c=geoN(ms.ciudad);return(g.ciudades.find(x=>geoN(x.n)===c)||{}).z||g.zona};
+// La ciudad y el país donde es el evento: los suyos si se hace fuera de la ciudad de la mesa; si no, los de la mesa
+const evSitio=(e,ms)=>{ms=ms||S.mesas.find(m=>m.id===e?.mesaId)||{};return e?.ciudad||e?.pais?Object.assign({},ms,{ciudad:e.ciudad||'',pais:e.pais||ms.pais||''}):ms};
+// Guarda el lugar en el evento solo si es distinto al de la mesa: así un evento normal sigue a su mesa
+function ponSitio(e,ciudad,pais){const ms=S.mesas.find(m=>m.id===e.mesaId)||{};ciudad=String(ciudad||'').trim();pais=pais||ms.pais||'';
+ if(!ciudad&&geoN(pais)===geoN(ms.pais)||geoN(ciudad)===geoN(ms.ciudad)&&geoN(pais)===geoN(ms.pais)){delete e.ciudad;delete e.pais}else{e.ciudad=ciudad;e.pais=pais}}
+// Los dos campos, país y ciudad; al cambiar el país cambian las ciudades sugeridas. La ciudad se puede escribir aunque no esté.
+const geoOpts=v=>{const L=AMERICA.map(p=>p.pais);if(v&&!geoPais(v))L.unshift(v);const k=geoPais(v)?.pais||v||'';return L.map(p=>`<option ${p===k?'selected':''}>${esc(p)}</option>`).join('')};
+const geoLista=p=>geoCiudades(p).map(c=>`<option value="${esc(c)}">`).join('');
+function geoCampos(idP,idC,pais,ciudad,x={}){return `<div class="g2w"><div class="field"><label for="${idP}">${esc(x.lp||'País')}</label><select id="${idP}" data-geo="${idC}" ${x.req?'required':''}>${pais?'':'<option value="">Elige el país</option>'}${geoOpts(pais)}</select></div><div class="field"><label for="${idC}">${esc(x.lc||'Ciudad')}</label><input id="${idC}" type="text" value="${esc(ciudad||'')}" list="${idC}_l" autocomplete="off" placeholder="Elige o escribe la ciudad" ${x.req?'required':''}><datalist id="${idC}_l">${geoLista(pais)}</datalist></div></div>`}
+document.addEventListener('change',ev=>{const t=ev.target;const k=t?.dataset?.geo;if(!k)return;const i=document.getElementById(k),l=document.getElementById(k+'_l');if(!i||!l)return;
+ const g=geoPais(t.value);if(i.value&&g&&!g.ciudades.some(c=>geoN(c.n)===geoN(i.value)))i.value='';l.innerHTML=geoLista(t.value)},true);
 const comitesDef=(t,mid)=>esDigital(mid)?COMITES_DIG.slice():t==='super-sabado'?COMITES.filter(c=>c!=='Finanzas'):COMITES.slice();
 const orgDef=t=>EMPRESA.includes(t)?'Gano Excel':'La mesa';
-function tzLabel(ms){const z=TZ_PAIS[String(ms?.pais||'').trim().toLowerCase()];let off='';if(z){try{off=new Intl.DateTimeFormat('es',{timeZone:z,timeZoneName:'shortOffset'}).formatToParts(new Date()).find(p=>p.type==='timeZoneName')?.value||''}catch(_){off=''}}return 'Hora de '+(ms?.ciudad||ms?.pais||'la ciudad')+(off?' ('+off.replace('GMT','GMT ')+')':'')}
+function tzLabel(ms){const z=geoZona(ms);let off='';if(z){try{off=new Intl.DateTimeFormat('es',{timeZone:z,timeZoneName:'shortOffset'}).formatToParts(new Date()).find(p=>p.type==='timeZoneName')?.value||''}catch(_){off=''}}return 'Hora de '+(ms?.ciudad||ms?.pais||'la ciudad')+(off?' ('+off.replace('GMT','GMT ')+')':'')}
 const h12=hm=>{if(!/^\d\d:\d\d$/.test(hm||''))return hm||'';const [H,M]=hm.split(':').map(Number);return ((H%12)||12)+':'+pad(M)+(H<12?' a. m.':' p. m.')};
 const monE=(n,cur)=>(cur||'COP')+' '+Math.round(+n||0).toLocaleString('es-CO');
 const needM=m=>(m&&isDemo(m.id))||need();
@@ -3532,7 +3594,7 @@ function autoNombre(e){return (CATALOGO[e.tipo]?.n||'Evento')+(e.fecha?' · '+ME
 function avisoPlazo(e){const min=MIN_DIAS[e.tipo];if(!min||!e.fecha)return '';const d=diff(e.fecha,today());if(d<0)return `<div class="wwarn v">Esa fecha ya pasó.</div>`;return d<min?`<div class="wwarn">Faltan ${pl(d,'día','días')}. «${esc(CATALOGO[e.tipo]?.n||'Evento')}» necesita al menos ${min} días de preparación. Puedes seguir, pero varias tareas nacen atrasadas.</div>`:`<div class="wok">Buen plazo: ${pl(d,'día','días')} para preparar (mínimo ${min}).</div>`}
 function equiHTML(e){const q=equilibrio(e);return `<div class="weq ${q.k}"><div style="display:flex;justify-content:space-between;gap:12px"><span>Total</span><b>${esc(monE(q.tot,e.moneda))}</b></div>${q.ent!=null?`<div style="display:flex;justify-content:space-between;gap:12px;margin-top:6px"><span>Punto de equilibrio</span><b>${pl(q.ent,'entrada','entradas')}${e.modo==='2x1'?' · '+q.per+' personas':''}</b></div><div class="t2 xs" style="margin-top:4px">Meta: ${num(q.meta)} personas${q.cap?' · Capacidad: '+num(q.cap):''}${e.modo==='2x1'?' · cuenta 2 personas por entrada':''}</div>`:''}<div class="sm" style="margin-top:8px;font-weight:600">${esc(q.msg)}</div></div>`}
 function resumenFicha(e){const ms=S.mesas.find(m=>m.id===e.mesaId);const cap=S.personas.find(p=>p.id===e.capitanEv);const md=MODOS.find(m=>m[0]===e.modo);
- const rows=[['Evento',CATALOGO[e.tipo]?.n],['Nombre',e.nombre],['Organiza',e.organizador],['Formato',e.formato],['Fecha',e.fecha?fdate(e.fecha):''],['Apertura',h12(e.horaApertura)],['Inicio',e.hora],['Zona horaria',e.tz||tzLabel(ms)],['Lugar',e.lugar],['Dirección',jn(e.direccion,e.piso?'piso '+e.piso:'').replace(/&amp;/g,'&')],['Capacidad',e.capacidad?num(+e.capacidad):''],['Meta',e.meta?pl(+e.meta,'persona','personas'):''],['Boletería',md?md[1]+(e.modo!=='gratis'&&e.precio?' · '+monE(e.precio,e.moneda):'')+(e.modo==='cupos'&&e.cupos?' · '+e.cupos+' cupos':''):''],...(e.tema?[['Tema',e.tema]]:[]),['Orador titular',e.orador?e.orador+(e.visita?' (Visita)':''):''],['Suplente',e.oradorSuplente],['Capitán del evento',cap?.nombre],['Comités',(e.comites||[]).join(', ')]];
+ const rows=[['Evento',CATALOGO[e.tipo]?.n],['Nombre',e.nombre],['Organiza',e.organizador],['Formato',e.formato],['Fecha',e.fecha?fdate(e.fecha):''],['Apertura',h12(e.horaApertura)],['Inicio',e.hora],['Zona horaria',tzLabel(evSitio(e,ms))],['Ciudad',[evSitio(e,ms).ciudad,evSitio(e,ms).pais].filter(Boolean).join(', ')],['Lugar',e.lugar],['Dirección',jn(e.direccion,e.piso?'piso '+e.piso:'').replace(/&amp;/g,'&')],['Capacidad',e.capacidad?num(+e.capacidad):''],['Meta',e.meta?pl(+e.meta,'persona','personas'):''],['Boletería',md?md[1]+(e.modo!=='gratis'&&e.precio?' · '+monE(e.precio,e.moneda):'')+(e.modo==='cupos'&&e.cupos?' · '+e.cupos+' cupos':''):''],...(e.tema?[['Tema',e.tema]]:[]),['Orador titular',e.orador?e.orador+(e.visita?' (Visita)':''):''],['Suplente',e.oradorSuplente],['Capitán del evento',cap?.nombre],['Comités',(e.comites||[]).join(', ')]];
  return `<div class="fg">${rows.map(([k,v])=>`<div><div class="t2 xs">${esc(k)}</div><div>${v?esc(v):'<span class="t3">—</span>'}</div></div>`).join('')}</div>`}
 // Fix17: el organizador no viene marcado (como el formato): tocar una opción avanza
 const wzOrg=e=>e.organizadorTocado||S.wz?.ya?e.organizador||'':'';
@@ -3540,7 +3602,7 @@ function wzBody(e,p){const ms=S.mesas.find(m=>m.id===e.mesaId);
  if(p===0)return `<div class="wopts">${TIPOS_EV.map(t=>opt('tipo',t,e.tipo,CATALOGO[t].n,(CATALOGO[t].d||'')+(MIN_DIAS[t]?' Mínimo '+MIN_DIAS[t]+' días.':''))).join('')}</div>${wf('nombre','Nombre que verá el público',e.nombre||'','text','placeholder="Se arma solo con el tipo y el mes"')}`;
  if(p===1)return `<div class="wopts">${opt('organizador','La mesa',wzOrg(e),'La mesa','La mesa produce el evento completo.')}${opt('organizador','Gano Excel',wzOrg(e),'La compañía Gano Excel','La mesa apoya: oradores, atención al orador y parte de logística.')}</div>`;
  if(p===2)return `<div class="wopts">${opt('formato','Presencial',e.formato,'Presencial','En un salón.')}${opt('formato','Virtual',e.formato,'Virtual','Por Zoom, Meet o transmisión.')}${opt('formato','Híbrido',e.formato,'Híbrido','En salón y transmitido.')}</div>`;
- if(p===3)return `${wf('fecha','Fecha',e.fecha||'','date',`min="${today()}"`)}<div class="g2w">${wf('horaApertura','Apertura de puertas',e.horaApertura||'','time')}${wf('horaInicio','Inicio',e.horaInicio||'','time')}</div><div class="t2 sm">🕒 ${esc(tzLabel(ms))}</div><div id="wPlazo">${avisoPlazo(e)}</div>`;
+ if(p===3)return `${wf('fecha','Fecha',e.fecha||'','date',`min="${today()}"`)}<div class="g2w">${wf('horaApertura','Apertura de puertas',e.horaApertura||'','time')}${wf('horaInicio','Inicio',e.horaInicio||'','time')}</div><div class="t2 sm">🕒 ${esc(tzLabel(evSitio(e,ms)))}. ¿Es en otra ciudad o país? Lo cambias en el paso siguiente.</div><div id="wPlazo">${avisoPlazo(e)}</div>`;
  if(p===4){const v=e.formato==='Virtual';return `${wf('lugar',v?'Plataforma o enlace':'Lugar',e.lugar||'','text',v?'placeholder="Zoom, Meet, YouTube…"':'placeholder="Ej: Hotel Dann, salón Rubí"')}${v?'':`${wf('direccion','Dirección',e.direccion||'')}<div class="g2w">${wf('piso','Piso o salón',e.piso||'')}${wf('capacidad','Capacidad (personas)',e.capacidad||'','number')}</div>`}<div class="t3 xs">Pronto podrás elegir el lugar de un directorio de salones.</div>`}
  if(p===5)return `${wf('meta','Meta de asistentes',e.meta||'','number')}<div class="field"><span class="lb" style="display:block;font-size:13px;font-weight:500;margin-bottom:6px">Boletería</span><div class="wopts">${MODOS.map(([k,l,d])=>opt('modo',k,e.modo,l,d)).join('')}</div></div><div id="wPrecio" ${e.modo==='gratis'?'hidden':''}><div class="g2w">${wf('precio','Precio por entrada',e.precio||'','number')}<div class="field"><label for="w_moneda">Moneda</label><select id="w_moneda">${MONEDAS.map(m=>`<option ${(e.moneda||'COP')===m?'selected':''}>${m}</option>`).join('')}</select></div></div></div><div id="wCupos" ${e.modo==='cupos'?'':'hidden'}>${wf('cupos','Número de cupos',e.cupos||'','number')}</div>`;
  if(p===6){const dl=S.oradores.length?`<datalist id="dlOrW">${bancoOrd(e).map(({o,n,sug})=>`<option value="${esc(oraNombre(o))}">${esc([verNivel()?'Nivel '+n.k+(sug&&NIVEL_PREF[e.tipo]?' · sugerido':''):(sug&&NIVEL_PREF[e.tipo]?'Sugerido':''),o.rango,o.ciudad].filter(Boolean).join(' · '))}</option>`).join('')}</datalist>`:'';const sg=bancoOrd(e).filter(x=>x.sug).slice(0,4);const x=S.oradores.length?'list="dlOrW" placeholder="Escribe o elige del banco de líderes"':'placeholder="Nombre del orador"';
@@ -3569,14 +3631,14 @@ function wzValida(e,p){
  if(p===1&&!e.organizador)return 'Elige quién organiza.';
  if(p===2&&!e.formato)return 'Elige el formato.';
  if(p===3){if(!e.fecha)return 'Pon la fecha.';if(!e.horaInicio)return 'Pon la hora de inicio.';if(e.horaApertura&&e.horaApertura>e.horaInicio)return 'La apertura debe ser antes del inicio.'}
- if(p===4){if(!e.lugar)return e.formato==='Virtual'?'Escribe la plataforma o el enlace.':'Escribe el lugar.';if(e.formato!=='Virtual'&&!(e.capacidad>0))return 'Pon la capacidad del lugar.'}
+ if(p===4){if(!evSitio(e).ciudad)return 'Pon la ciudad del evento.';if(!e.lugar)return e.formato==='Virtual'?'Escribe la plataforma o el enlace.':'Escribe el lugar.';if(e.formato!=='Virtual'&&!(e.capacidad>0))return 'Pon la capacidad del lugar.'}
  if(p===5){if(!(e.meta>0))return 'Pon la meta de asistentes.';if(!e.modo)return 'Elige el modo de boletería.';if(e.modo!=='gratis'&&!(e.precio>0))return 'Pon el precio.';if(e.modo==='cupos'&&!(e.cupos>0))return 'Pon el número de cupos.'}
  if(p===6&&!e.orador)return 'Escribe el orador titular.';
  if(p===7){if(!e.capitanEv)return 'Elige el capitán del evento.';if(!(e.comites||[]).length)return 'Marca al menos un comité.'}
  return '';
 }
 function wzEntradas(e){const p=+e.precio||0;if(e.modo==='gratis')return [{nombre:'Entrada libre',precio:0,personas:1}];if(e.modo==='2x1')return [{nombre:'Entrada general',precio:p,personas:1},{nombre:'Promoción 2x1',precio:p,personas:2}];return [{nombre:e.modo==='cupos'?'Cupo':'Entrada general',precio:p,personas:1}]}
-async function wzGuardar(){const W=S.wz;if(!W)return;const e=W.e;e.fichaPaso=W.p;e.estado=e.estado||'BORRADOR';e.entradas=wzEntradas(e);e.cupo=e.modo==='cupos'?(+e.cupos||0):(+e.capacidad||+e.meta||0);e.tz=tzLabel(S.mesas.find(m=>m.id===e.mesaId));e.actualizado=new Date().toISOString();
+async function wzGuardar(){const W=S.wz;if(!W)return;const e=W.e;e.fichaPaso=W.p;e.estado=e.estado||'BORRADOR';e.entradas=wzEntradas(e);e.cupo=e.modo==='cupos'?(+e.cupos||0):(+e.capacidad||+e.meta||0);e.tz=tzLabel(evSitio(e));e.actualizado=new Date().toISOString();
  const o=Object.assign({},e);delete o.id;await put('eventos',W.id,o);W.guardado=true}
 function wzPintar(){const W=S.wz;const e=W.e;const p=W.p;const f=$('#dlgForm');const n=WZ.length;
  f.innerHTML=`<div class="wzh"><div style="display:flex;align-items:center;gap:8px"><span class="eb g" style="flex:1">Ficha · paso ${p+1} de ${n}</span><button type="button" class="btn s gh" data-wz="salir">Guardar y salir</button></div><div class="wzbar" role="progressbar" aria-valuemin="1" aria-valuemax="${n}" aria-valuenow="${p+1}" aria-label="Avance de la ficha"><i style="width:${(p+1)/n*100}%"></i></div><h2 id="dlgT" style="font-size:22px;margin-top:14px">${esc(WZ[p].d)}</h2><div class="t2 xs">${esc(WZ[p].t)}${e.tipo&&p?' · '+esc(CATALOGO[e.tipo]?.n||''):''}</div></div>
@@ -3785,7 +3847,8 @@ function flyBol(e){let modo=e.modo,p=+e.precio||0;const cur=lgMonEv(e);
  return{modo,l:'BOLETERÍA',v:val||'Por confirmar',s:''}}
 function flyData(e){const ms=S.mesas.find(m=>m.id===e.mesaId)||{};const [Y,M,D]=String(e.fecha||'').split('-').map(Number);const dt=Y&&M&&D?new Date(Y,M-1,D):null;
  const fam=FLY_FAM[e.tipo]||'academia';const tit=FLY_TIT[e.tipo]||['EVENTO',String(CATALOGO[e.tipo]?.n||e.nombre||'Leadership').toUpperCase()];
- return{e,fam,est:FLY_EST[e.tipo]||fam,tit,ciudad:ms.ciudad||'',pais:ms.pais||'',dia:dt?String(D):'',mes:dt?FLY_MES[M-1]:'',sem:dt?FLY_DIA[dt.getDay()]:'',
+ const si=evSitio(e,ms);
+ return{e,fam,est:FLY_EST[e.tipo]||fam,tit,ciudad:si.ciudad||'',pais:si.pais||'',dia:dt?String(D):'',mes:dt?FLY_MES[M-1]:'',sem:dt?FLY_DIA[dt.getDay()]:'',
   ap:flyHora(e.horaApertura),ini:flyHora(e.horaInicio,e.hora),virtual:e.formato==='Virtual',lugar:e.lugar||'',dir:[e.direccion,e.piso?'Piso '+e.piso:''].filter(Boolean).join(' · '),
   bol:flyBol(e),spk:flySpeakers(e),link:pagURL(e)}}
 // Lo que se compara para "cambió después de aprobar" (no depende de S: sirve también en demoFlyers)
@@ -3802,7 +3865,7 @@ const flyerOK=e=>!flyHace(e)||!comitesEv(e).includes('Comunicaciones')||(tareaHe
 function flyAprobado(e){if(!flyHace(e))return !!e?.flyer;const t=flyTask(e);return (t?t.estado==='hecho':!!e.flyerAprob)&&!flyPend(e)}
 function flyEstado(e){if(!flyHace(e))return e.flyer?['h','Subido']:['p','No lo hacemos nosotros'];if(flyPend(e))return['v',e.flyerRehacer?'Rehacer: cambió el orador':'Cambió: aprobar otra vez'];const t=flyTask(e);if(flyAprobado(e))return['h','Aprobado'];if(t&&t.estado==='revision')return['r','Por aprobar'];return['p','Sin aprobar']}
 function flyVenueCity(e){const v=(S.lugares||[]).find(l=>l.id&&l.id===e.lugarId);if(v&&v.ciudad)return v.ciudad;if(e.lugarCiudad)return e.lugarCiudad;
- const txt=' '+flyNorm((e.lugar||'')+' '+(e.direccion||'')).replace(/[^a-z0-9]+/g,' ')+' ';const own=flyNorm(S.mesas.find(m=>m.id===e.mesaId)?.ciudad);if(own&&txt.includes(' '+own+' '))return '';
+ const txt=' '+flyNorm((e.lugar||'')+' '+(e.direccion||'')).replace(/[^a-z0-9]+/g,' ')+' ';const own=flyNorm(evSitio(e).ciudad);if(own&&txt.includes(' '+own+' '))return '';
  return [...new Set(S.mesas.map(m=>m.ciudad).filter(Boolean))].find(c=>{const n=flyNorm(c);return n&&n!==own&&txt.includes(' '+n.replace(/[^a-z0-9]+/g,' ')+' ')})||''}
 // Revisión antes de aprobar: 'v' bloquea, 'w' avisa
 function flyChecks(e){const d=flyData(e);const out=[];
@@ -4005,16 +4068,17 @@ const flyEsp=s=>String(s||'').toUpperCase().split(/\s+/).map(w=>[...w].join(' ')
 const FLY_MESL=['ENERO','FEBRERO','MARZO','ABRIL','MAYO','JUNIO','JULIO','AGOSTO','SEPTIEMBRE','OCTUBRE','NOVIEMBRE','DICIEMBRE'];
 // ---------- horarios por país (eventos virtuales) ----------
 // Salen de la hora del evento en su país y de las zonas horarias de ese día: el horario de verano corre solo.
-const FLY_ZONA={co:'America/Bogota',us:'America/New_York',mx:'America/Mexico_City',gt:'America/Guatemala',sv:'America/El_Salvador',hn:'America/Tegucigalpa',ni:'America/Managua',cr:'America/Costa_Rica',ec:'America/Guayaquil',pe:'America/Lima',pa:'America/Panama',ca:'America/Toronto',cl:'America/Santiago',pr:'America/Puerto_Rico',do:'America/Santo_Domingo',br:'America/Sao_Paulo'};
-const FLY_PAIS={colombia:'co','estados unidos':'us',mexico:'mx',guatemala:'gt','el salvador':'sv',honduras:'hn',nicaragua:'ni','costa rica':'cr',ecuador:'ec',peru:'pe',panama:'pa',canada:'ca',chile:'cl','puerto rico':'pr','republica dominicana':'do',brasil:'br'};
-const flyCasa=d=>FLY_PAIS[flyNorm(d.pais)]||'co';
+const FLY_ZONA=Object.fromEntries(AMERICA.map(p=>[p.c,p.zona]));
+const flyCasa=d=>geoPais(d.pais)?.c||'co';
+// Países que salen en los virtuales. Hernán (1 ene 2027): Costa Rica y Honduras sí; Nicaragua todavía no. Para prenderla, se quita de aquí.
+const FLY_PAUSA=['ni'];
 function flyEnZona(ms,z){const p={};for(const x of new Intl.DateTimeFormat('en-US',{timeZone:z,hourCycle:'h23',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}).formatToParts(new Date(ms)))p[x.type]=+x.value;return Date.UTC(p.year,p.month-1,p.day,p.hour,p.minute)}
 // lista: [[bandera, zona, ciudad]] → [{ t:'8:00 PM', v:[…] }] de la hora más temprana a la más tarde
-function flyHusos(e,d,lista){if(!/^\d{4}-\d\d-\d\d$/.test(e.fecha||'')||!/^\d\d:\d\d$/.test(e.horaInicio||''))return[];
- const z=FLY_ZONA[flyCasa(d)],loc=Date.parse(e.fecha+'T'+e.horaInicio+':00Z');let u=loc;for(let i=0;i<2;i++)u+=loc-flyEnZona(u,z);
- const g=new Map();for(const x of lista){const t=flyEnZona(u,x[1]);if(!g.has(t))g.set(t,[]);g.get(t).push(x)}
+function flyHusos(e,d,lista,sinCasa){if(!/^\d{4}-\d\d-\d\d$/.test(e.fecha||'')||!/^\d\d:\d\d$/.test(e.horaInicio||''))return[];
+ const z=geoZona(d)||FLY_ZONA.co,loc=Date.parse(e.fecha+'T'+e.horaInicio+':00Z');let u=loc;for(let i=0;i<2;i++)u+=loc-flyEnZona(u,z);
+ const g=new Map();for(const x of lista){const t=flyEnZona(u,x[1]);if(sinCasa&&x[0]===flyCasa(d)&&t===loc)continue;if(!g.has(t))g.set(t,[]);g.get(t).push(x)}
  return[...g].sort((a,b)=>a[0]-b[0]).map(([t,v])=>({t:flyHora(new Date(t).toISOString().slice(11,16)).t,v}))}
-const flyZ=cs=>cs.split(' ').map(c=>[c,FLY_ZONA[c]]);
+const flyZ=(cs,casa)=>{const L=cs.split(' ').filter(c=>!FLY_PAUSA.includes(c));if(casa&&casa!=='us'&&!L.includes(casa))L.push(casa);return L.map(c=>[c,FLY_ZONA[c]])};
 // Reparte de 2 a 4 personas dentro de una zona del flyer: [centro x, arriba, ancho, alto]
 const flyRejilla=(n,x,y,w,h)=>{const c=n<3?n:2,f=n<3?1:2;return Array.from({length:n},(_,i)=>{const r=i/c|0,m=r===f-1?n-c*(f-1):c;return[x+(w-w/c*m)/2+w/c*(i%c+.5),y+h/f*r,w/c,h/f]})};
 // ---------- diseños propios: Coffee Grupal, Sala VIP, Liderazgo Global y Jueves de Bienestar siguen los flyers que mandó Hernán (31 dic);
@@ -4053,11 +4117,11 @@ const FLY_PROPIO={
   if(e.tema){T('temaT','TEMA:',286,542,'montserrat-500',22,V,{esp:1,al:'c',w:300});Col('tema',286,576,474,'c',[{s:String(e.tema).toUpperCase(),f:'montserrat-700',sz:26,c:N,n:2}])}
   if(d.dia){T('sem',d.sem,156,665,'montserrat-700',27,V,{w:300});T('dia',d.dia,154,732,'montserrat-800',76,N);const x=154+flyAncho(d.dia.replace(/\d/g,c=>c==='1'?'f':'e'),80)+12;T('de','DE',x,700,'montserrat-700',26,N);T('mes',mesL,x,731,'montserrat-700',26,N,{w:470-x})}
   // horarios: una píldora por hora; Estados Unidos aparte, con sus ciudades
-  const P=flyHusos(e,d,flyZ('co mx gt sv hn ni cr ec pe pa ca cl pr do br')),U=flyHusos(e,d,[['us','America/Los_Angeles','Los Ángeles / Las Vegas'],['us','America/Denver','Denver'],['us','America/Chicago','Dallas / Chicago'],['us','America/New_York','Miami / Nueva York']]);
+  const P=flyHusos(e,d,flyZ('co mx gt sv hn ni cr ec pe pa ca cl pr do br',flyCasa(d))),U=flyHusos(e,d,[['us','America/Los_Angeles','Los Ángeles / Las Vegas'],['us','America/Denver','Denver'],['us','America/Chicago','Dallas / Chicago'],['us','America/New_York','Miami / Nueva York']]);
   if(P.length){const hU=30+U.length*25,gap=11,h=Math.min(74,(1240-762-hU-gap*P.length)/P.length),corte=P.length-1;let y=762;const borde=(id,h,c)=>{caja(id,45,y,424,h,Math.min(34,h/2),c);caja(id,47,y+2,420,h-4,Math.min(32,h/2-2),'rgba(246,248,250,1)')};
    P.forEach((g,i)=>{if(i===corte&&U.length){borde('husoUS',hU,'rgba(22,122,139,1)');Img('husoUS',FLY_DIR+'bandera-us.png',64,y+hU/2-20,52,40);U.forEach((u,j)=>ops.push({id:'husoUS',k:'t',x:123,y:y+36+j*25,w:330,sz:19,runs:[{s:u.t+'  ',f:'montserrat-500',c:V},{s:u.v[0][2],f:'montserrat-700',c:V}]}));y+=hU+gap}
     const id='huso'+i,k=Math.min(1,h/74),fw=36,m=g.v.length,x0=257-(m*(fw+9)-9)/2;borde(id,h,i%2?'rgba(208,170,92,1)':'rgba(22,122,139,1)');T(id,g.t,257,y+29*k,'montserrat-700',23*k,V,{al:'c'});g.v.forEach((c,j)=>Img(id,FLY_DIR+'bandera-'+c[0]+'.png',x0+j*(fw+9),y+38*k,fw,27.7));y+=h+gap})}
-  if(n===1)sp.forEach(s=>{const pin=flyPin(s.rango),w=pin?312:540,x=pin?520:788,al=pin?'l':'c';T('rot:'+s.id,lbl(s),x,884,'montserrat-500',21,'#8FD3DC',{al,w});const N2=s.nombre.toUpperCase(),dos=flyAncho(N2,44)>w,sz=dos?flyPar(N2.split(/\s+/),44,w):44;Col('nom:'+s.id,x,dos?928:942,w,al,[{s:N2,f:'montserrat-700',sz,c:B,n:2}]);
+  if(n===1)sp.forEach(s=>{const pin=flyPin(s.rango),w=pin?312:540,x=pin?520:788,al=pin?'l':'c';T('rot:'+s.id,lbl(s),x,884,'montserrat-500',21,'#8FD3DC',{al,w});const N2=s.nombre.toUpperCase(),dos=flyAncho(N2,44)>w,sz=dos?flyPar([flyMitad(N2)],44,w):44;Col('nom:'+s.id,x,dos?928:942,w,al,[{s:N2,f:'montserrat-700',sz,c:B,n:2}]);
    Img('pin:'+s.id,pin,862,820,186,186);if(s.rango){caja('rango:'+s.id,730,1019,330,42,8,'rgba(14,85,96,1)');T('rango:'+s.id,s.rango.toUpperCase(),895,1048,'montserrat-700',23,B,{al:'c',w:300})}})
   else sp.forEach((s,i)=>{const q=n===2?[[655,884],[925,884]][i]:[[648,872],[928,872],[n===3?788:648,952],[928,952]][i],pin=flyPin(s.rango),Q=pin?(n===2?76:58):0,an=(n===2?256:268)-Q-10,sz=n===2?flyPar(sp.map(o=>flyMitad(o.nombre.toUpperCase())),25,256-86):19,tw=n===2?Math.min(an,Math.max(flyAncho(flyMitad(s.nombre.toUpperCase()),sz),flyAncho(s.rango||lbl(s),sz*.8))):Math.min(an,Math.max(s.nombre.length*sz*.6,s.rango.length*sz*.5)),x=q[0]-(Q+10+tw)/2;Img('nom:'+s.id,pin,x,q[1]-(n===2?14:16),Q,Q);
     Col('nom:'+s.id,x+Q+10,q[1]+(n===2?18:8),an,'l',[{s:s.nombre.toUpperCase(),f:'montserrat-700',sz,c:B,n:2,gap:5},{s:s.rango||lbl(s),f:'montserrat-500',sz:sz*.8,c:'#8FD3DC'}])});
@@ -4071,9 +4135,9 @@ const FLY_PROPIO={
   if(d.dia){T('sem',d.sem,139,503,'montserrat-700',26,V,{w:280});T('dia',d.dia,137,575,'montserrat-800',76,V);const x=137+flyAncho(d.dia.replace(/\d/g,c=>c==='1'?'f':'e'),80)+12;T('de','DE',x,543,'montserrat-700',26,V);T('mes',mesL,x,574,'montserrat-700',26,V,{w:492-x})}
   if(e.tema){T('temaT','TEMA:',38,652,'montserrat-700',27,O,{w:200});const t=String(e.tema).toUpperCase();Col('tema',38,706,446,'l',[{s:t,f:L,sz:t.length>48?36:46,c:V,n:t.length>48?4:3}])}
   T('horarioT','HORARIO',130,937,'montserrat-700',28,B,{w:300});Img('hora',FLY_DIR+'bandera-'+flyCasa(d)+'.png',84,972,91,70);T('hora',ini,346,1031,'oswald-700',ini.length>9?36:58,N,{al:'c',w:290});T('elige','ELIGE EL HORARIO DE TU PAÍS',277,1091,'montserrat-700',20,N,{al:'c',w:420});
-  const P=flyHusos(e,d,[['us','America/Los_Angeles','Los Ángeles'],['us','America/Chicago','Chicago'],...flyZ('mx sv gt pa ec pe us ca pr do cl br co').map(x=>x[0]==='us'?[...x,'Miami']:x).filter(x=>x[0]!==flyCasa(d))]);const h=Math.min(41,205/Math.max(1,P.length));
+  const P=flyHusos(e,d,[['us','America/Los_Angeles','Los Ángeles'],['us','America/Chicago','Chicago'],...flyZ('mx sv gt hn ni cr pa ec pe us ca pr do cl br co').map(x=>x[0]==='us'?[...x,'Miami']:x)],1);const h=Math.min(41,205/Math.max(1,P.length)),ps=Math.min(49,...P.map(g=>(304-Math.max(0,...g.v.map(c=>c[2]?flyAncho(c[2],18)+6:0)))/g.v.length)),fw=ps-7;// las banderas se aprietan todas igual para que quepan con la ciudad
   P.forEach((g,i)=>{const y=1118+i*h,id='huso'+i,us=g.v.find(c=>c[2]);if(us)g.v=[...g.v.filter(c=>c!==us),us];// Estados Unidos va de último, con su ciudad al lado
-   if(us)T(id,us[2],84+g.v.length*49+2,y+h/2+7,'montserrat-500',18,N,{w:Math.max(30,398-86-g.v.length*49)});g.v.forEach((c,j)=>Img(id,FLY_DIR+'bandera-'+c[0]+'.png',84+j*49,y+(h-33)/2,42,32.3));T(id,g.t,500,y+h/2+9,'oswald-700',25,N,{al:'r'});if(i<P.length-1)ops.push({id,k:'caja',x:76,y:y+h-1,w:434,h:2,r:1,c:'rgba(26,53,24,.45)'})});
+   if(us)T(id,us[2],84+g.v.length*ps+2,y+h/2+7,'montserrat-500',18,N,{w:392-86-g.v.length*ps});g.v.forEach((c,j)=>Img(id,FLY_DIR+'bandera-'+c[0]+'.png',84+j*ps,y+(h-fw*.77-.6)/2,fw,fw*.77));T(id,g.t,500,y+h/2+9,'oswald-700',25,N,{al:'r'});if(i<P.length-1)ops.push({id,k:'caja',x:76,y:y+h-1,w:434,h:2,r:1,c:'rgba(26,53,24,.45)'})});
   if(n===1)sp.forEach(s=>{const pin=flyPin(s.rango),Q=pin?138:0,cx=pin?884:808,w=pin?350:500;Img('pin:'+s.id,pin,558,1004,Q,Q);const dos=s.nombre.length*50*.5>w;T('rot:'+s.id,(s.rango||(s.fem?'Empresaria':'Empresario')).toUpperCase(),cx,dos?1030:1046,'montserrat-700',25,O2,{al:'c',w});Col('nom:'+s.id,cx,dos?1078:1104,w,'c',[{s:s.nombre,f:L,sz:dos?46:50,c:B,n:2}])})
   else sp.forEach((s,i)=>{const q=n===2?[[676,1052],[942,1052]][i]:[[672,1030],[945,1030],[n===3?808:672,1110],[945,1110]][i],pin=flyPin(s.rango),Q=pin?(n===2?76:56):0,an=(n===2?252:258)-Q-10,sz=n===2?flyPar(sp.map(o=>flyMitad(o.nombre)),29,252-86):22,tw=n===2?Math.min(an,Math.max(flyAncho(flyMitad(s.nombre),sz)*.92,flyAncho(s.rango||'Empresario',sz*.62))):Math.min(an,Math.max(s.nombre.length*sz*.52,s.rango.length*sz*.4)),x=q[0]-(Q+10+tw)/2;Img('nom:'+s.id,pin,x,q[1]-(n===2?18:22),Q,Q);
     Col('nom:'+s.id,x+Q+10,q[1]+(n===2?14:2),an,'l',[{s:s.nombre,f:L,sz,c:B,n:2,gap:4},{s:s.rango||(s.fem?'Empresaria':'Empresario'),f:'montserrat-700',sz:sz*.62,c:O2}])});
@@ -4217,7 +4281,7 @@ function flyAplicar(e,r){const ed=e.flyerEd;if(!ed)return r;const D=flyDis(e),ov
 const FLY_LETRAS=[['antonio-700','Alta y gruesa'],['big-700','Alta ancha'],['bebas-400','Cartel'],['montserrat-700','Montserrat gruesa'],['montserrat-500','Montserrat'],['poppins-700','Redonda gruesa'],['poppins-400','Redonda']];
 // Con qué datos se armó: si cambia algo (orador, foto, rango, fecha, hora, lugar, precio), el servidor lo vuelve a armar
 const flyListo=e=>e.flyerListo?.url&&e.flyerListo.clave===flyClave(e)?e.flyerListo:null;
-const flyClave=e=>{const d=flyData(e);return waHash(JSON.stringify([...(e.tema?[e.tema]:[]),e.tipo,e.fecha,d.ciudad,d.ap.t,d.ini.t,d.lugar,d.dir,d.bol.l,d.bol.v,d.spk.map(s=>[s.nombre,s.rango,s.fem,s.foto])].concat(e.flyerEd?[flyEdH(e)]:[])))};
+const flyClave=e=>{const d=flyData(e);return waHash(JSON.stringify([...(e.tema?[e.tema]:[]),...(e.pais?[e.pais]:[]),e.tipo,e.fecha,d.ciudad,d.ap.t,d.ini.t,d.lugar,d.dir,d.bol.l,d.bol.v,d.spk.map(s=>[s.nombre,s.rango,s.fem,s.foto])].concat(e.flyerEd?[flyEdH(e)]:[])))};
 // Recorte: quita el fondo de la foto. 'ya' si venía recortada, 'si' si el fondo era de un solo color, 'no' si toca ponerla en círculo.
 function flyCut(p,w,h){const r=flyCut0(p,w,h);if(r!=='no')flyBorde(p,w,h);return r}
 // Si a la persona la cortaba el borde de la foto (un brazo, un hombro), ese lado se desvanece para que no quede una línea recta
@@ -4314,7 +4378,7 @@ async function flyWebm(e){if(!flyRecOK()){toast('Este navegador no exporta video
 
 // ---------- pintar los <canvas data-fly> después de cada render ----------
 const FLY_CACHE=new Map();
-const flyKey=e=>JSON.stringify([e.tema,e.tipo,e.fecha,e.horaApertura,e.horaInicio,e.hora,e.lugar,e.direccion,e.piso,e.modo,e.precio,e.moneda,e.formato,e.orador,e.oradorId,e.flyerOradores,flyEdH(e),(e.entradas||[]).map(t=>t.precio),S.mesas.find(m=>m.id===e.mesaId)?.ciudad,flySpeakers(e).map(s=>[s.rango,s.fem,s.foto.length,s.foto.slice(-24)])]);
+const flyKey=e=>JSON.stringify([e.tema,e.tipo,e.fecha,e.horaApertura,e.horaInicio,e.hora,e.lugar,e.direccion,e.piso,e.modo,e.precio,e.moneda,e.formato,e.orador,e.oradorId,e.flyerOradores,flyEdH(e),(e.entradas||[]).map(t=>t.precio),evSitio(e).ciudad,evSitio(e).pais,flySpeakers(e).map(s=>[s.rango,s.fem,s.foto.length,s.foto.slice(-24)])]);
 async function flyPaintCanvas(cv){const e=S.eventos.find(x=>x.id===cv.dataset.fly);if(!e)return;const k=+cv.dataset.k||.5;
  if(cv.dataset.com){await flyComRender(e,cv,k);return}const sz=FLY_SIZES[cv.dataset.s]?cv.dataset.s:'feed';const key=flyKey(e)+sz+k;const hit=FLY_CACHE.get(key);
  if(hit){cv.width=hit.width;cv.height=hit.height;cv.getContext('2d').drawImage(hit,0,0);return}
@@ -5043,7 +5107,7 @@ function lgStatsP(p){const mon=p.moneda||'COP';const by={};let conv=false;
  const evs=Object.keys(by).map(lgEv).filter(Boolean).sort((a,b)=>(b.fecha||'').localeCompare(a.fecha||''));
  return{evs,n:evs.length,costo:lgAvg(Object.values(by)),conv,mon,cal:lgCal('proveedor',p.id)}}
 // ciudad donde se hizo el evento: la del lugar del directorio, la guardada en la ficha o la de la mesa
-const lgCiudadEv=e=>{const v=S.lugares.find(l=>l.id===e.lugarId);return v?.ciudad||e.lugarCiudad||S.mesas.find(m=>m.id===e.mesaId)?.ciudad||''};
+const lgCiudadEv=e=>{const v=S.lugares.find(l=>l.id===e.lugarId);return v?.ciudad||e.lugarCiudad||evSitio(e).ciudad||''};
 // referencias: solo promedios de gastos APROBADOS de todas las mesas (nunca gastos individuales de otra mesa)
 function lgRefs(f){const mon=f.mon||'COP';const evs={};let conv=false;
  for(const g of S.gastos){if(g.estado!=='aprobado')continue;const e=lgEv(g.eventoId);if(!e||e.estado==='CANCELADO')continue;
@@ -5113,7 +5177,7 @@ function pvFicha(p){const s=lgStatsP(p);const w=wa(p.whatsapp);
 function lgForm(v,cb){const ms=enMesa()?mesa():null;v=v||{};const nuevo=!v.id;const mon=v.moneda||lgMonMesa(ms)||'COP';
  const body=`${lgFld('lgf_nombre','Nombre del lugar *',v.nombre,'text','required placeholder="Ej: Hotel Dann Carlton"')}
  ${lgSel('lgf_tipo','Tipo *',LG_TIPOS,v.tipo||'Salón')}
- <div class="g2w">${lgFld('lgf_ciudad','Ciudad *',v.ciudad??(ms?.ciudad||''),'text','list="lgCiuL" required')}${lgFld('lgf_pais','País',v.pais??(ms?.pais||'Colombia'))}</div><datalist id="lgCiuL">${lgCiudades().map(c=>`<option value="${esc(c)}">`).join('')}</datalist>
+ ${geoCampos('lgf_pais','lgf_ciudad',v.pais??(ms?.pais||'Colombia'),v.ciudad??(ms?.ciudad||''),{lc:'Ciudad *',req:1})}
  ${lgFld('lgf_dir','Dirección',v.direccion)}
  <div class="g2w">${lgFld('lgf_piso','Piso o sala',v.piso)}${lgFld('lgf_cap','Capacidad (personas)',v.capacidad||'','number')}</div>
  <div class="g2w">${lgFld('lgf_precio','Precio de referencia',v.precioRef??'','number','placeholder="0 si no cuesta"')}${lgSel('lgf_mon','Moneda',MONEDAS,mon)}</div>
@@ -5132,7 +5196,7 @@ function lgForm(v,cb){const ms=enMesa()?mesa():null;v=v||{};const nuevo=!v.id;co
 function pvForm(p,cb){const ms=enMesa()?mesa():null;p=p||{};const nuevo=!p.id;
  const body=`${lgFld('pvf_nombre','Nombre del proveedor *',p.nombre,'text','required')}
  ${lgSel('pvf_cat','Categoría *',PV_CATS,p.categoria||'Sonido')}
- <div class="g2w">${lgFld('pvf_ciudad','Ciudad *',p.ciudad??(ms?.ciudad||''),'text','list="lgCiuL2" required')}${lgFld('pvf_pais','País',p.pais??(ms?.pais||'Colombia'))}</div><datalist id="lgCiuL2">${lgCiudades().map(c=>`<option value="${esc(c)}">`).join('')}</datalist>
+ ${geoCampos('pvf_pais','pvf_ciudad',p.pais??(ms?.pais||'Colombia'),p.ciudad??(ms?.ciudad||''),{lc:'Ciudad *',req:1})}
  <div class="g2w">${lgFld('pvf_contacto','Contacto (nombre)',p.contacto)}${lgFld('pvf_wa','WhatsApp',p.whatsapp,'tel','inputmode="tel" placeholder="+57 300 000 0000"')}</div>
  <div class="g2w">${lgFld('pvf_precio','Precio de referencia',p.precioRef??'','number')}${lgSel('pvf_uni','Unidad',PV_UNI,p.unidad||'por evento')}</div>
  ${lgSel('pvf_mon','Moneda',MONEDAS,p.moneda||lgMonMesa(ms)||'COP')}
@@ -5147,7 +5211,7 @@ function pvForm(p,cb){const ms=enMesa()?mesa():null;p=p||{};const nuevo=!p.id;
 // ======================================================================
 // FICHA DEL EVENTO · paso «Lugar» (elegir del directorio o agregar) y paso «Presupuesto» (referencias)
 // ======================================================================
-function lgWzCiudad(e){return S.mesas.find(m=>m.id===e.mesaId)?.ciudad||''}
+function lgWzCiudad(e){return evSitio(e).ciudad||''}
 function lgWzPicker(e){const vir=e.formato==='Virtual';const ciu=lgWzCiudad(e);const sel=S.lugares.find(l=>l.id===e.lugarId);
  let L=S.lugares.filter(v=>vir?v.tipo==='Virtual':v.tipo!=='Virtual');const enCiu=L.filter(v=>lgNorm(v.ciudad)===lgNorm(ciu));
  if(!vir&&!LG.wzOtras)L=enCiu;
@@ -5157,7 +5221,7 @@ function lgWzPicker(e){const vir=e.formato==='Virtual';const ciu=lgWzCiudad(e);c
  return `<div class="lg-wz"><div class="lg-wzh"><span class="eb g">Del directorio${vir?' · virtual':ciu?' · '+esc(ciu):''}</span>${sel?`<button type="button" class="btn s gh" data-a="lgWzQuitar">Quitar</button>`:''}</div>
  ${L.length?`<div class="lg-pks">${L.map(it).join('')}</div>`:`<div class="t2 sm">${vir?'Aún no hay plataformas en el directorio.':'Aún no hay lugares de '+esc(ciu||'esta ciudad')+' en el directorio.'}</div>`}
  ${!vir&&nOtras>0?`<button type="button" class="btn s gh lg-more" data-a="lgWzOtras">${LG.wzOtras?'Solo '+esc(ciu||'mi ciudad'):'Ver lugares de otras ciudades ('+nOtras+')'}</button>`:''}
- ${sel&&!vir&&lgNorm(sel.ciudad)!==lgNorm(ciu)?`<div class="wwarn">Este lugar está en ${esc(sel.ciudad)} y la mesa es de ${esc(ciu)}. El flyer lo va a advertir.</div>`:''}
+ ${sel&&!vir&&lgNorm(sel.ciudad)!==lgNorm(ciu)?`<div class="wwarn">Este lugar está en ${esc(sel.ciudad)} y el evento es en ${esc(ciu)}. El flyer lo va a advertir.</div>`:''}
  <details class="lg-add"${S.wz?.lgAdd?' open':''}><summary>¿No está? Agrégalo al directorio</summary><div class="lg-addb">
  ${lgFld('lgw_nombre','Nombre del lugar',sel?'':(e.lugar||''))}${lgSel('lgw_tipo','Tipo',LG_TIPOS,vir?'Virtual':'Salón')}
  <div class="g2w">${lgFld('lgw_ciudad','Ciudad',vir?'':ciu,'text','list="lgCiuW"')}${lgFld('lgw_cap','Capacidad',e.capacidad||'','number')}</div><datalist id="lgCiuW">${lgCiudades().map(c=>`<option value="${esc(c)}">`).join('')}</datalist>
@@ -5173,14 +5237,18 @@ function lgHint(e,k){if(!e.tipo)return '';const ciu=lgCiudadEv(e);if(!ciu)return
  return `<div class="lg-hint"><span>En ${esc(ciu)} ${esc(quien)} cuesta en promedio <b>${esc(lgF(v,mon,r.conv))}</b> en ${esc(rl.toLowerCase())} (${pl(r.rub[k].n,'evento','eventos')}).</span><button type="button" class="btn s" data-a="lgUsarRef" data-k="${esc(k)}" data-v="${v}" aria-label="Usar ${esc(lgF(v,mon))} en ${esc(rl)}">Usar</button></div>`}
 const wzBody16=wzBody;
 wzBody=function(e,p){let h=wzBody16(e,p);
- if(p===4){h=h.replace(/<div class="t3 xs">Pronto podrás elegir el lugar de un directorio de salones\.<\/div>/,'');return lgWzPicker(e)+h}
+ if(p===4){h=h.replace(/<div class="t3 xs">Pronto podrás elegir el lugar de un directorio de salones\.<\/div>/,'');const si=evSitio(e),hi=h12(e.horaInicio);return geoCampos('w_pais','w_ciudad',si.pais,si.ciudad)+`<div class="t2 xs">🕒 ${hi?esc(hi)+' · ':''}${esc(tzLabel(si))}. ${e.formato==='Virtual'?'El flyer pone la hora de los demás países.':'Es la ciudad que sale en el flyer.'}</div>`+lgWzPicker(e)+h}
  if(p===8){for(const [k] of PRES_ITEMS){const i=h.indexOf(`id="wp_${k}"`);if(i<0)continue;const j=h.indexOf('</label>',i);if(j<0)continue;const hint=lgHint(e,k);if(hint)h=h.slice(0,j+8)+hint+h.slice(j+8)}
   const ciu=lgCiudadEv(e);const r=e.tipo&&ciu?lgRefs({ciudad:ciu,tipo:e.tipo,mon:e.moneda||'COP',sin:S.wz?.id}):null;
   if(r&&r.n)h=`<div class="lg-hint top"><span>${esc(CATALOGO[e.tipo]?.n||'Evento')} en ${esc(ciu)}: en promedio <b>${esc(lgF(r.tot,r.mon,r.conv))}</b> en total${r.costoAsis?' · '+esc(lgF(r.costoAsis,r.mon,r.conv))+' por asistente':''} (${pl(r.n,'evento','eventos')}). <a href="#aprender" data-a="lgAprenderDe" data-c="${esc(ciu)}" data-t="${esc(e.tipo)}">Ver referencias</a></span></div>`+h}
  return h};
 const wzLeer16=wzLeer;
-wzLeer=function(){wzLeer16();const W=S.wz;if(!W||W.p!==4)return;const e=W.e;if(!e.lugarId)return;const v=S.lugares.find(l=>l.id===e.lugarId);
+wzLeer=function(){wzLeer16();const W=S.wz;if(!W||W.p!==4)return;const e=W.e;if($('#w_pais'))ponSitio(e,$('#w_ciudad').value,$('#w_pais').value);if(!e.lugarId)return;const v=S.lugares.find(l=>l.id===e.lugarId);
  if(!v||lgNorm(e.lugar)!==lgNorm(v.nombre)){e.lugarId='';e.lugarCiudad=''}else e.lugarCiudad=v.ciudad||''};
+
+// Al cambiar el país o la ciudad se ven los lugares de esa ciudad y su hora
+document.addEventListener('change',ev=>{const t=ev.target;if(!S.wz||S.wz.p!==4||!['w_pais','w_ciudad'].includes(t?.id))return;const pais=t.id==='w_pais';
+ if(pais&&!$('#w_ciudad').value){$('#w_ciudad').focus();return}setTimeout(()=>{if(!S.wz||S.wz.p!==4||!$('#w_pais'))return;const foco=document.activeElement?.id;wzLeer();LG.wzOtras=false;wzPintar();if(foco)document.getElementById(foco)?.focus()},0)});
 
 // ======================================================================
 // GASTOS, CIERRE DE CAJA Y CALIFICACIÓN (pestaña «Gastos y caja» del evento)
@@ -5322,7 +5390,7 @@ const A_LG={
  lgWzPick:el=>{const W=S.wz;if(!W)return;wzLeer();const v=S.lugares.find(x=>x.id===el.dataset.id);if(!v)return;lgUsarLugar(W.e,v);wzPintar()},
  lgWzQuitar:()=>{const W=S.wz;if(!W)return;wzLeer();W.e.lugarId='';W.e.lugarCiudad='';wzPintar()},
  lgWzOtras:()=>{const W=S.wz;if(!W)return;wzLeer();LG.wzOtras=!LG.wzOtras;wzPintar()},
- lgWzNuevo:async()=>{const W=S.wz;if(!W)return;const e=W.e;const o={nombre:lgVal('lgw_nombre'),tipo:lgVal('lgw_tipo')||'Salón',ciudad:lgVal('lgw_ciudad'),pais:S.mesas.find(m=>m.id===e.mesaId)?.pais||'',direccion:lgVal('lgw_dir'),piso:lgVal('lgw_piso'),capacidad:+lgVal('lgw_cap')||0,precioRef:lgVal('lgw_precio')===''?'':+lgVal('lgw_precio')||0,moneda:e.moneda||'COP',contacto:'',whatsapp:lgVal('lgw_wa'),notas:'',incluye:{},fotos:[]};
+ lgWzNuevo:async()=>{const W=S.wz;if(!W)return;const e=W.e;const o={nombre:lgVal('lgw_nombre'),tipo:lgVal('lgw_tipo')||'Salón',ciudad:lgVal('lgw_ciudad'),pais:evSitio(e).pais||'',direccion:lgVal('lgw_dir'),piso:lgVal('lgw_piso'),capacidad:+lgVal('lgw_cap')||0,precioRef:lgVal('lgw_precio')===''?'':+lgVal('lgw_precio')||0,moneda:e.moneda||'COP',contacto:'',whatsapp:lgVal('lgw_wa'),notas:'',incluye:{},fotos:[]};
   const err=$('#wErr');if(!o.nombre||(!o.ciudad&&o.tipo!=='Virtual')){if(err)err.textContent='Escribe el nombre y la ciudad del lugar.';return}
   const dup=S.lugares.find(x=>lgNorm(x.nombre)===lgNorm(o.nombre)&&lgNorm(x.ciudad)===lgNorm(o.ciudad));if(dup){lgUsarLugar(e,dup);W.lgAdd=false;wzPintar();toast('Ya estaba en el directorio: quedó elegido');return}
   o.mesaId=e.mesaId;o.creado=o.actualizado=new Date().toISOString();const id=(isDemo(e.mesaId)?'demo-':'')+uid();
@@ -5502,8 +5570,8 @@ const WA_CAT={utility:'Utilidad',marketing:'Marketing',servicio:'Servicio (grati
 // ---------- reloj simulado y zona horaria de la mesa ----------
 S.waOff=+(ls.get('la-wa-off')||0)||0;S.waTab=S.waTab||'bandeja';S.waF=S.waF||'todos';S.waPub=S.waPub||[];S.waSubs=S.waSubs||{};
 const waNow=()=>new Date(Date.now()+S.waOff);
-const waTz=ms=>TZ_PAIS[String(ms?.pais||'').trim().toLowerCase()]||'America/Bogota';
-const waTzEv=e=>waTz(S.mesas.find(m=>m.id===e?.mesaId));
+const waTz=ms=>geoZona(ms)||'America/Bogota';
+const waTzEv=e=>waTz(evSitio(e));
 const WA_FMT={};
 function waParts(d,tz){const f=WA_FMT[tz]||(WA_FMT[tz]=new Intl.DateTimeFormat('en-US',{timeZone:tz,hourCycle:'h23',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'}));const o={};for(const p of f.formatToParts(d))o[p.type]=p.value;return{y:+o.year,mo:+o.month,d:+o.day,h:(+o.hour)%24,mi:+o.minute,s:+o.second}}
 const waYmd=(d,tz)=>{const p=waParts(new Date(d),tz);return p.y+'-'+pad(p.mo)+'-'+pad(p.d)};
@@ -5563,7 +5631,7 @@ function waGenerar(now){const out=[];const tNow=+now;const desde=tNow-WA.ventana
  const porEv={};for(const t of S.tareas)(porEv[t.eventoId]=porEv[t.eventoId]||[]).push(t);
  const avPorEv={};for(const a of S.avisos)(avPorEv[a.eventoId]=avPorEv[a.eventoId]||[]).push(a);
  const real=id=>isDemo(id)||!!S.db;
- for(const e of S.eventos){if(!e.fecha||!real(e.mesaId)||e.estado==='CANCELADO')continue;const ms=S.mesas.find(m=>m.id===e.mesaId);if(!ms)continue;const tz=waTz(ms);const hoy=waYmd(now,tz);
+ for(const e of S.eventos){if(!e.fecha||!real(e.mesaId)||e.estado==='CANCELADO')continue;const ms=S.mesas.find(m=>m.id===e.mesaId);if(!ms)continue;const tz=waTzEv(e);const hoy=waYmd(now,tz);
   if(e.fecha<addDays(hoy,-2)||e.fecha>addDays(hoy,60))continue;
   const base={eventoId:e.id,mesaId:e.mesaId};const ev=e.nombre||'el evento';const fch=waDiaTxt(e.fecha);
   // 0) presupuesto enviado a Finanzas
@@ -5604,7 +5672,7 @@ function waGenerar(now){const out=[];const tNow=+now;const desde=tNow-WA.ventana
     // En la plataforma real el servidor arma el flyer al confirmar: el aviso sale con la imagen; si en 2 horas no se pudo (falta la foto), sale sin ella
     const espera=S.db&&!isDemo(e.id)&&!e.serieId&&!fl&&+now-+tc<2*36e5;
     if(d&&!espera)add(Object.assign({},base,d,{clave:'com01|'+e.id+'|'+e.orador+(fl?'|'+fl.version:''),imagen:fl?.url,codigo:'COM-01',cuando:fl?clamp(fl.cuando):tc,texto:`Hola, ${waFirst(d.paraNombre)}. ${or.paraNombre} confirmó y el flyer de «${ev}» está listo para revisar. ¿Lo apruebas para publicarlo en la Cartelera?`}))}
-   if(e.visita){const t5=waAt(addDays(e.fecha,-10),'10:00',tz);add(Object.assign({},base,or,{clave:'ora05|'+e.id+'|'+e.orador,codigo:'ORA-05',cuando:new Date(Math.max(+tc,+t5)),texto:`Hola, ${waFirst(or.paraNombre)}. Este es tu itinerario para la Visita a ${ms.ciudad||ms.nombre}:\n• ${waDiaTxt(addDays(e.fecha,-1))}: llegada y recogida por ${enc?enc.paraNombre:'Atención al orador'}\n• ${fch}, ${h12(e.horaApertura)||'1 hora antes'}: prueba de sonido\n• ${fch}, ${waHoraEv(e)}: ${ev}${e.lugar?' en '+e.lugar:''}\n• ${waDiaTxt(addDays(e.fecha,1))}: regreso\nCada cambio te llega por aquí.`}))}
+   if(e.visita){const t5=waAt(addDays(e.fecha,-10),'10:00',tz);add(Object.assign({},base,or,{clave:'ora05|'+e.id+'|'+e.orador,codigo:'ORA-05',cuando:new Date(Math.max(+tc,+t5)),texto:`Hola, ${waFirst(or.paraNombre)}. Este es tu itinerario para la Visita a ${evSitio(e,ms).ciudad||ms.nombre}:\n• ${waDiaTxt(addDays(e.fecha,-1))}: llegada y recogida por ${enc?enc.paraNombre:'Atención al orador'}\n• ${fch}, ${h12(e.horaApertura)||'1 hora antes'}: prueba de sonido\n• ${fch}, ${waHoraEv(e)}: ${ev}${e.lugar?' en '+e.lugar:''}\n• ${waDiaTxt(addDays(e.fecha,1))}: regreso\nCada cambio te llega por aquí.`}))}
    const t4a=waAt(addDays(e.fecha,-1),'10:00',tz),t4b=waAt(e.fecha,'08:00',tz);
    if(enVentana(+t4a))add(Object.assign({},base,or,{clave:'ora04a|'+e.id+'|'+e.orador,codigo:'ORA-04',cuando:t4a,texto:`Hola, ${waFirst(or.paraNombre)}. Mañana es «${ev}». Apertura ${h12(e.horaApertura)||'—'}, tu intervención ${waHoraEv(e)}. Lugar: ${e.lugar||'por confirmar'}${e.direccion?', '+e.direccion:''}. ${enc?enc.paraNombre+' te espera.':''} Avísame cuando vayas en camino.`}));
    if(enVentana(+t4b))add(Object.assign({},base,or,{clave:'ora04b|'+e.id+'|'+e.orador,codigo:'ORA-04',cuando:t4b,diaEvento:true,texto:`Buenos días, ${waFirst(or.paraNombre)}. Hoy es «${ev}». Toca un botón cuando salgas y cuando llegues.`}))}
@@ -5876,9 +5944,9 @@ function waPagina(r){if(r.ev!=null&&r.ev!==S.waEvR){S.waEvR=r.ev;S.waEv=r.ev||''
 // ---------- asistente público (número separado; solo lee la Cartelera publicada) ----------
 // PRODUCCIÓN: Claude con una sola herramienta de lectura sobre eventos publicados (sin personas, tareas ni finanzas).
 const WA_TIPOS=[['masterclass wellness','master-wellness'],['master class wellness','master-wellness'],['masterclass financiera','master-financiera'],['master class financiera','master-financiera'],['sala vip','sala-vip'],['liderazgo global','liderazgo-global'],['academia global','liderazgo-global'],['jueves de bienestar','jueves-bienestar'],['bienestar global','jueves-bienestar'],['wellness','master-wellness'],['bienestar','master-wellness'],['super meeting','super-meeting'],['supermeeting','super-meeting'],['super sabado','super-sabado'],['academia','academia'],['seminario','seminario'],['induccion','seminario'],['financiera','master-financiera'],['master class','master-wellness'],['masterclass','master-wellness'],['coffee','coffee'],['basicos','basicos'],['open','open']];
-const WA_PAISES=['colombia','peru','ecuador','mexico','republica dominicana','panama','venezuela','chile','argentina','bolivia','guatemala','costa rica'];
+const WA_PAISES=AMERICA.map(p=>waNorm(p.pais));
 function waPubEventos(){const hoy=today();return S.eventos.filter(e=>e.fecha&&e.fecha>=hoy&&publicable(e)).sort((a,b)=>a.fecha<b.fecha?-1:1)}
-function waPubCiudad(n){for(const m of S.mesas){const c=waNorm(m.ciudad);if(c&&(' '+n+' ').includes(' '+c+' '))return{k:'ciudad',v:m.ciudad,c}}if(/\b(cdmx|df)\b/.test(n))return{k:'ciudad',v:'Ciudad de México',c:'ciudad de mexico'};for(const p of WA_PAISES)if((' '+n+' ').includes(' '+p+' '))return{k:'pais',v:p,c:p};return null}
+function waPubCiudad(n){for(const m of S.mesas){const c=waNorm(m.ciudad);if(c&&(' '+n+' ').includes(' '+c+' '))return{k:'ciudad',v:m.ciudad,c}}for(const e of S.eventos){const c=waNorm(e.ciudad);if(c&&(' '+n+' ').includes(' '+c+' '))return{k:'ciudad',v:e.ciudad,c}}if(/\b(cdmx|df)\b/.test(n))return{k:'ciudad',v:'Ciudad de México',c:'ciudad de mexico'};for(const p of WA_PAISES)if((' '+n+' ').includes(' '+p+' '))return{k:'pais',v:p,c:p};return null}
 function waPubResp(txt){const n=waNorm(txt);const now=Date.now();S.waPubT=(S.waPubT||[]).filter(t=>now-t<36e5);S.waPubT.push(now);
  if(S.waPubT.length>30)return{t:'Vas muy rápido. Espera un momento y vuelve a escribir.'};
  if(/\b(telefono|celular|numero de|numero del|whatsapp de|whatsapp del|correo|email|cedula|donde vive|direccion de (la casa|su casa)|datos de|contacto de|contacto del|quien compro|quienes compraron|lista de asistentes|cuanto (recaudaron|vendieron|gastaron|ganan)|presupuesto|finanzas)\b/.test(n))
@@ -5897,7 +5965,7 @@ function waPubResp(txt){const n=waNorm(txt);const now=Date.now();S.waPubT=(S.waP
   if(/^(gracias|ok|vale|perfecto)\b/.test(n))return{t:'¡Con gusto! Aquí estoy para la agenda de eventos.'};
   return{t:'Solo puedo ayudarte con la agenda de eventos de Leadership Las Américas: qué eventos hay, flyers, cómo comprar la entrada y cómo llegar. ¿Quieres que pase tu pregunta a una persona de Leadership? Escribe «Leadership».'}}
  let evs=waPubEventos();const desc=[];
- if(lug){evs=evs.filter(e=>{const m=S.mesas.find(x=>x.id===e.mesaId);return lug.k==='ciudad'?waNorm(m?.ciudad)===lug.c:waNorm(m?.pais)===lug.c});desc.push('en '+lug.v.replace(/^./,c=>c.toUpperCase()))}
+ if(lug){evs=evs.filter(e=>{const m=S.mesas.find(x=>x.id===e.mesaId);const s=evSitio(e,m);return lug.k==='ciudad'?waNorm(s.ciudad)===lug.c:waNorm(s.pais)===lug.c});desc.push('en '+lug.v.replace(/^./,c=>c.toUpperCase()))}
  if(mes!=null){evs=evs.filter(e=>+e.fecha.slice(5,7)-1===mes);desc.push('en '+MESL[mes])}
  if(rango){evs=evs.filter(e=>e.fecha>=rango[0]&&e.fecha<=rango[1]);desc.push(rango[0]===rango[1]?(rango[0]===today()?'hoy':'mañana'):'esta semana')}
  if(tipo){evs=evs.filter(e=>e.tipo===tipo);desc.unshift('de '+(CATALOGO[tipo]?.n||tipo))}
@@ -5908,7 +5976,7 @@ function waPubResp(txt){const n=waNorm(txt);const now=Date.now();S.waPubT=(S.waP
  return{t:`${evs.length===1?'Hay 1 evento publicado':'Hay '+evs.length+' eventos publicados'} ${d}:`.replace(/ :$/,':'),evs:evs.slice(0,5),compra}}
 function waPubEvHTML(e,o){const m=S.mesas.find(x=>x.id===e.mesaId);const precio=e.modo==='gratis'?'Entrada gratis':+e.precio?monE(e.precio,e.moneda):e.entradas?.length?(e.moneda?monE:money)(Math.min(...e.entradas.map(t=>+t.precio||0)),e.moneda):'';
  const dir=[e.lugar,e.direccion,m?.ciudad].filter(Boolean).join(', ');
- return `<div class="wap-ev">${o.fly?`<div class="wap-fly">${flyerHTML(e)}</div>`:''}<b>${esc(e.nombre)}</b><span class="t2 xs">${esc([m?.ciudad,m?.pais].filter(Boolean).join(', '))}</span><span class="sm">${esc(waDiaTxt(e.fecha))} · ${esc(waHoraEv(e))}${e.lugar?' · '+esc(e.lugar):''}</span>${e.orador?`<span class="sm">Con ${esc(e.orador)}</span>`:''}${precio?`<span class="sm">${esc(precio)}</span>`:''}
+ return `<div class="wap-ev">${o.fly?`<div class="wap-fly">${flyerHTML(e)}</div>`:''}<b>${esc(e.nombre)}</b><span class="t2 xs">${esc([evSitio(e,m).ciudad,evSitio(e,m).pais].filter(Boolean).join(', '))}</span><span class="sm">${esc(waDiaTxt(e.fecha))} · ${esc(waHoraEv(e))}${e.lugar?' · '+esc(e.lugar):''}</span>${e.orador?`<span class="sm">Con ${esc(e.orador)}</span>`:''}${precio?`<span class="sm">${esc(precio)}</span>`:''}
  <span class="wap-evb">${o.mapa&&dir?`<a class="wa-bt" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(dir)}">Ver en el mapa</a>`:''}<a class="wa-bt" href="#pagina/${esc(encodeURIComponent(e.id))}">Comprar entrada</a>${o.fly?'':`<button type="button" class="wa-bt" data-a="waPubFly" data-id="${esc(e.id)}">Ver flyer</button>`}</span></div>`}
 function waPubAdd(de,txt,r){S.waPub.push({de,t:txt,r,c:new Date().toISOString()})}
 function waPublico(){if(!S.waPub.length)waPubAdd('bot','¡Hola! Soy el asistente de eventos de Leadership Las Américas. Te cuento qué eventos hay en tu ciudad, te paso el flyer y el link de compra.',null);
@@ -6071,7 +6139,7 @@ const vsLinea=x=>`${x.h?h12(x.h):'Hora por definir'} · ${x.t}${x.lug&&x.k!=='ho
 // texto del itinerario para el orador (WhatsApp ORA-05, copiar y compartir). Sin costos ni nombres de invitados.
 function vsTextoOrador(e,v){const ms=S.mesas.find(m=>m.id===e.mesaId);const o=vsOrador(e);const nom=vsFirst(o?.nombre||e.orador)||'orador';const items=vsItems(e,v);
  const enc=encargados(e,'Atención al orador')[0];
- let t=`Hola, ${nom}. Este es tu itinerario para la Visita a ${ms?.ciudad||ms?.nombre||'la mesa'}:`;
+ let t=`Hola, ${nom}. Este es tu itinerario para la Visita a ${evSitio(e,ms).ciudad||ms?.nombre||'la mesa'}:`;
  for(const d of vsDias(items)){t+=`\n\n${vsDiaL(d)}`;for(const x of items.filter(y=>y.f===d))t+=`\n• ${vsLinea(x)}`}
  if(enc)t+=`\n\nTu encargado: ${enc.nombre}${enc.telefono?' ('+enc.telefono+')':''}.`;
  return t+'\nCada cambio te llega por aquí.'}
@@ -6644,7 +6712,7 @@ metricas=memo22(metricas,ids=>ids?ids.join(','):'*');
 alertas=memo22(alertas,fm=>fm||'*');
 semaforo=memo22(semaforo,(nx,c)=>(nx?nx.id+':'+(nx.comites||[]).join(','):'-')+'|'+c);
 // tzLabel creaba un Intl.DateTimeFormat por llamada (≈60 ms al arrancar con CPU lenta): una vez por zona horaria y hora
-{const C={};tzLabel=function(ms){const z=TZ_PAIS[String(ms?.pais||'').trim().toLowerCase()];let off='';if(z){const k=z+'|'+new Date().getHours();if(!(k in C)){try{C[k]=new Intl.DateTimeFormat('es',{timeZone:z,timeZoneName:'shortOffset'}).formatToParts(new Date()).find(p=>p.type==='timeZoneName')?.value||''}catch(_){C[k]=''}}off=C[k]}return 'Hora de '+(ms?.ciudad||ms?.pais||'la ciudad')+(off?' ('+off.replace('GMT','GMT ')+')':'')}}
+{const C={};tzLabel=function(ms){const z=geoZona(ms);let off='';if(z){const k=z+'|'+new Date().getHours();if(!(k in C)){try{C[k]=new Intl.DateTimeFormat('es',{timeZone:z,timeZoneName:'shortOffset'}).formatToParts(new Date()).find(p=>p.type==='timeZoneName')?.value||''}catch(_){C[k]=''}}off=C[k]}return 'Hora de '+(ms?.ciudad||ms?.pais||'la ciudad')+(off?' ('+off.replace('GMT','GMT ')+')':'')}}
 
 // usdR buscaba el evento de cada registro recorriendo todos los eventos: índice por id (se rehace si cambia la lista)
 {let EM=null,EA=null,EN=-1;const evMap=()=>{if(EA!==S.eventos||EN!==S.eventos.length){EA=S.eventos;EN=EA.length;EM=new Map(EA.map(e=>[e.id,e]))}return EM};
@@ -6761,15 +6829,15 @@ Object.assign(A,{
  s22Tip:el=>toast(el.dataset.t),
  s22Ev:el=>{eventoId=el.dataset.id;ls.set('la-evento',eventoId);S.evTab=el.dataset.tab||'resumen';S.f=el.dataset.f||'todas';S.q='';if(view()!=='evento')location.hash='evento';render();scrollTo(0,0)},
  s22Repetir:async el=>{const b=S.eventos.find(e=>e.id===el.dataset.id);if(!b)return;const m=S.mesas.find(x=>x.id===b.mesaId);if(!needM(m))return;
-  const K=['tipo','organizador','formato','horaApertura','horaInicio','hora','lugar','direccion','piso','capacidad','lugarId','meta','modo','precio','moneda','cupos','cupo','orador','oradorId','oradorSuplente','oradorSuplenteId','visita','comites','capitanEv','entradas','tz'];
+  const K=['tipo','organizador','formato','horaApertura','horaInicio','hora','lugar','direccion','piso','capacidad','lugarId','lugarCiudad','ciudad','pais','meta','modo','precio','moneda','cupos','cupo','orador','oradorId','oradorSuplente','oradorSuplenteId','visita','comites','capitanEv','entradas','tz'];
   const o={};for(const k of K)if(b[k]!==undefined)o[k]=JSON.parse(JSON.stringify(b[k]));
   const f=fechaRepetir22(b);Object.assign(o,{mesaId:b.mesaId,estado:'BORRADOR',fichaPaso:WZ.length-1,creado:today(),tareasCreadas:false,delegados:{},oradorConfirmado:false,fecha:f,nombreAuto:true,repiteDe:b.id,actualizado:new Date().toISOString()});
   o.nombre=autoNombre(o);if(b.presupuesto)o.presupuesto={items:Object.assign({},b.presupuesto.items||{}),listo:true,total:presTotal(b),nota:''};
   const id=(isDemo(m.id)?'demo-':'')+uid();try{await put('eventos',id,o)}catch(err){toast('No se pudo crear. Intenta de nuevo.');return}
   const e=S.eventos.find(x=>x.id===id)||Object.assign({id},o);toast('Copiado de la semana pasada. Revisa y envía.');abrirFicha(e,WZ.length-1)},
  s22Last:el=>{const W=S.wz;if(!W)return;wzLeer();const b=ultimoIgual22(W.e);if(!b)return;const p=+el.dataset.p;
-  const K={3:['horaApertura','horaInicio'],4:['lugar','direccion','piso','capacidad','lugarId'],5:['meta','modo','precio','moneda','cupos'],6:['orador','oradorId','oradorSuplente','oradorSuplenteId','visita'],8:[]}[p]||[];
-  for(const k of K)if(b[k]!==undefined)W.e[k]=JSON.parse(JSON.stringify(b[k]));
+  const K={3:['horaApertura','horaInicio'],4:['lugar','direccion','piso','capacidad','lugarId','lugarCiudad','ciudad','pais'],5:['meta','modo','precio','moneda','cupos'],6:['orador','oradorId','oradorSuplente','oradorSuplenteId','visita'],8:[]}[p]||[];
+  if(p===4){delete W.e.ciudad;delete W.e.pais}for(const k of K)if(b[k]!==undefined)W.e[k]=JSON.parse(JSON.stringify(b[k]));
   if(p===8&&b.presupuesto)W.e.presupuesto=Object.assign({},W.e.presupuesto||{},{items:Object.assign({},b.presupuesto.items||{})});
   wzPintar();toast('Copiado de '+fdate(b.fecha))}
 });
@@ -7095,7 +7163,7 @@ function renderEvDel23(){const ms=mesa();const p=yo18();if(!ms||!p)return render
  const co=c?coords23(ms.id,c).find(x=>x.id!==p.id)||coords23(ms.id,c)[0]:null;const cap=capEv(e);const d=diff(e.fecha,hoy);
  const sem=(e.delegados&&e.delegados[c]||[]).includes(p.id);const mis=filasDel23().filter(f=>f.s.includes(corto22(e.nombre))).length;
  const hora=jn(e.horaApertura?'Apertura '+h12(e.horaApertura):'',e.horaInicio?'Inicio '+h12(e.horaInicio):e.hora||'');
- const dir=jn(e.lugar,e.direccion,e.piso);const map=dir?'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(jn(dir,ms.ciudad)):'';
+ const dir=jn(e.lugar,e.direccion,e.piso);const map=dir?'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent([dir,evSitio(e,ms).ciudad,evSitio(e,ms).pais].filter(Boolean).join(', ')):'';
  const contacto=(x,i)=>{if(!x)return '';const w=wa(x.telefono);return `<div class="s22r"><span class="p23av">${avatar(x)}</span><span class="s22rt"><b>${esc(x.nombre)}</b><span>${esc(x.id===co?.id?'Capitán de '+c:'Capitán del evento')}</span></span>${w?`<a class="s22b sm${i?'':' pri'}" href="${esc(w)}" target="_blank" rel="noopener">WhatsApp</a>`:''}</div>`};
  const otros=S.eventos.filter(x=>x.mesaId===ms.id&&aprobadoEv(x)&&x.fecha>=hoy&&x.id!==e.id&&(!c||comitesEv(x).includes(c))).sort((a,b)=>a.fecha<b.fecha?-1:1).slice(0,2);
  return `<div class="s22w p23e"><header class="s22h"><div class="s22ht"><span>${esc(c?'Tu próximo evento · '+c:'Tu próximo evento')}</span><h1>${esc(corto22(e.nombre))}</h1></div></header>
@@ -7305,7 +7373,7 @@ function todasDel24(ms,c){const e=evDel24(ms,c);const hoy=today();const T=tareas
  ${n||rev.length||inv?'':`<div class="s22empty ok"><b>No tienes tareas pendientes</b><span>Cuando haya una de ${esc(c)}, aparece aquí con su botón.</span></div>`}</div>`}
 function eventoDel24(ms,c){const e=evDel24(ms,c);if(!e)return homeDel24(ms,c);
  const hora=jn(e.horaApertura?'Apertura '+h12(e.horaApertura):'',e.horaInicio?'Inicio '+h12(e.horaInicio):e.hora||'');
- const dir=jn(e.lugar,e.direccion,e.piso);const map=dir?'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(jn(dir,ms.ciudad)):'';
+ const dir=jn(e.lugar,e.direccion,e.piso);const map=dir?'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent([dir,evSitio(e,ms).ciudad,evSitio(e,ms).pais].filter(Boolean).join(', ')):'';
  const co=coords23(ms.id,c)[0];const cap=capEv(e);const x=co||cap;const w=x&&wa(x.telefono);const tel=x&&String(x.telefono||'').replace(/[^\d+]/g,'');
  return `<div class="s22w d24">${headDel24(ms,c,e)}
  <section class="p23ess"><div class="p23row"><span class="p23l">Fecha</span><b>${esc(fdate(e.fecha))}</b><span class="p23s">${esc(enDias22(diff(e.fecha,today())))}</span></div>
@@ -7538,7 +7606,7 @@ A.lgCerrar=el=>{const e=lgEv(el.dataset.id);if(!e)return;if(e.fecha>today()){toa
   CJ26.reg=reg;CJ26.mon=c.mon;},'La caja la cierra Finanzas de la mesa.')};
 
 // ---------------------------------------------------------------- 4 y 5 · FLYER: aprobar ahí, pedir aprobación, compartir la imagen
-function msgFly26(e){const ms=S.mesas.find(m=>m.id===e.mesaId);return e.nombre+' · '+fdate(e.fecha)+(e.hora?' · '+e.hora:'')+(e.lugar?' · '+e.lugar:'')+(ms?.ciudad?', '+ms.ciudad:'')+(publicable(e)?'\nEntradas: '+pagURL(e):'')}
+function msgFly26(e){const ms=S.mesas.find(m=>m.id===e.mesaId);return e.nombre+' · '+fdate(e.fecha)+(e.hora?' · '+e.hora:'')+(e.lugar?' · '+e.lugar:'')+(evSitio(e,ms).ciudad?', '+evSitio(e,ms).ciudad:'')+(publicable(e)?'\nEntradas: '+pagURL(e):'')}
 function bajar26(nombre,blob){if(typeof claude==='object'&&claude&&typeof claude.use==='function'){guardar(nombre,blob);return}
  const u=URL.createObjectURL(blob);const a=document.createElement('a');a.href=u;a.download=nombre;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}
 // comparte el PNG del flyer con el menú del teléfono (WhatsApp, Instagram…); si no se puede, lo descarga y abre WhatsApp con el texto
@@ -7662,15 +7730,15 @@ function rapFecha26(ms,tipo){const b=rapUlt26(ms,tipo);if(b&&SEMANAL22.includes(
 function rapNuevo26(ms){const tipo=rapTipos26(ms)[0]||'academia';R26.ms=ms.id;R26.id=(isDemo(ms.id)?'demo-':'')+uid();R26.p=0;
  const b=rapUlt26(ms,tipo);R26.e={tipo,fecha:rapFecha26(ms,tipo),horaInicio:b?.horaInicio||'18:00',horaApertura:b?.horaApertura||'',lugarK:lugK26(ms,b),lugar:'',capacidad:'',orador:''}}
 // el lugar de la última vez: la fila del directorio si está ahí; si no, «el de la última vez»
-function lugK26(ms,b){if(!b||!b.lugar)return '';const v=b.lugarId&&S.lugares.find(x=>x.id===b.lugarId&&x.tipo!=='Virtual'&&lgNorm(x.ciudad)===lgNorm(ms.ciudad));return v?'l:'+v.id:'ult'}
+function lugK26(ms,b){if(!b||!b.lugar)return '';const v=b.lugarId&&S.lugares.find(x=>x.id===b.lugarId&&x.tipo!=='Virtual'&&lgNorm(x.ciudad)===lgNorm(ms.ciudad));return v?'l:'+v.id:geoN(evSitio(b,ms).ciudad)===geoN(ms.ciudad)?'ult':''}
 function rapPintar26(){const f=$('#dlgForm');const ms=S.mesas.find(m=>m.id===R26.ms);if(!ms)return;const e=R26.e;const p=R26.p;const b=rapUlt26(ms,e.tipo);
  const T=['¿Qué evento y cuándo?','¿Dónde es?','¿Quién habla?'];let body='';
  if(p===0){body=`<div class="rap26t" role="radiogroup" aria-label="Tipo de evento">${rapTipos26(ms).slice(0,6).map(t=>`<label class="rap26c"><input type="radio" name="r26tipo" value="${t}" ${t===e.tipo?'checked':''}><span>${esc(CATALOGO[t].n)}</span></label>`).join('')}</div>
   <div class="g2w">${wf('r26f','Fecha',e.fecha,'date',`min="${today()}"`).replace(/w_r26f/g,'r26f')}${wf('r26h','Hora de inicio',e.horaInicio,'time').replace(/w_r26h/g,'r26h')}</div>
   <div id="r26plazo">${avisoPlazo({tipo:e.tipo,fecha:e.fecha})}</div>`}
- if(p===1){const L=S.lugares.filter(v=>v.tipo!=='Virtual'&&lgNorm(v.ciudad)===lgNorm(ms.ciudad)).sort((a,c)=>(c.id===b?.lugarId)-(a.id===b?.lugarId)||String(a.nombre).localeCompare(c.nombre));
+ if(p===1){const si=evSitio(e,ms),otra=!!(e.ciudad||e.pais);const L=S.lugares.filter(v=>v.tipo!=='Virtual'&&lgNorm(v.ciudad)===lgNorm(si.ciudad)).sort((a,c)=>(c.id===b?.lugarId)-(a.id===b?.lugarId)||String(a.nombre).localeCompare(c.nombre));
   const row=(k,t,s)=>`<label class="rap26l"><input type="radio" name="r26lug" value="${esc(k)}" ${e.lugarK===k?'checked':''}><span><b>${esc(t)}</b>${s?`<span>${esc(s)}</span>`:''}</span></label>`;
-  body=`<div class="rap26ls">${b&&b.lugar&&!L.some(v=>v.id===b.lugarId)?row('ult',b.lugar,jn('El de la última vez',b.capacidad?num(+b.capacidad)+' personas':'')):''}${L.slice(0,6).map(v=>row('l:'+v.id,v.nombre,jn(v.id===b?.lugarId?'El de la última vez':'',v.direccion,v.capacidad?num(+v.capacidad)+' personas':''))).join('')}${row('otro','Otro lugar','Escribe el nombre y la capacidad')}</div>
+  body=`<details class="rap26h" ${otra||!si.ciudad?'open':''}><summary>${otra?'En '+esc([si.ciudad,si.pais].filter(Boolean).join(', ')):'¿Es en otra ciudad o país?'}</summary>${geoCampos('r26pa','r26ci',si.pais,si.ciudad)}<div class="t2 xs" style="padding-bottom:12px">🕒 ${esc(h12(e.horaInicio))} · ${esc(tzLabel(si))}</div></details><div class="rap26ls">${b&&b.lugar&&geoN(evSitio(b,ms).ciudad)===geoN(si.ciudad)&&!L.some(v=>v.id===b.lugarId)?row('ult',b.lugar,jn('El de la última vez',b.capacidad?num(+b.capacidad)+' personas':'')):''}${L.slice(0,6).map(v=>row('l:'+v.id,v.nombre,jn(v.id===b?.lugarId?'El de la última vez':'',v.direccion,v.capacidad?num(+v.capacidad)+' personas':''))).join('')}${row('otro','Otro lugar','Escribe el nombre y la capacidad')}</div>
   <div id="r26otro" ${e.lugarK==='otro'?'':'hidden'}><div class="g2w">${wf('r26l','Lugar',e.lugar,'text','placeholder="Ej: Hotel Dann, salón Rubí"').replace(/w_r26l/g,'r26l')}${wf('r26c','Capacidad (personas)',e.capacidad,'number').replace(/w_r26c/g,'r26c')}</div></div>`}
  if(p===2){const ev={tipo:e.tipo,mesaId:ms.id};const dl=`<datalist id="r26dl">${bancoOrd(ev).map(({o})=>`<option value="${esc(oraNombre(o))}"></option>`).join('')}</datalist>`;
   const her=rapEv26(ms);const cap=S.personas.find(x=>x.id===her.capitanEv);
@@ -7683,11 +7751,11 @@ function rapPintar26(){const f=$('#dlgForm');const ms=S.mesas.find(m=>m.id===R26
  f.onsubmit=async ev=>{ev.preventDefault();rapLeer26();const er=rapValida26();if(er){$('#wErr').textContent=er;return}if(R26.p<2){R26.p+=VIRT[R26.e.tipo]&&!R26.p?2:1;rapPintar26();return}await rapEnviar26()}}
 function rapLeer26(){const f=$('#dlgForm');const e=R26.e;const v=id=>{const x=$('#'+id);return x?x.value.trim():undefined};
  if(R26.p===0){const t=f.querySelector('input[name=r26tipo]:checked')?.value;if(t)e.tipo=t;if(v('r26f')!==undefined)e.fecha=v('r26f');if(v('r26h')!==undefined)e.horaInicio=v('r26h')}
- if(R26.p===1){const k=f.querySelector('input[name=r26lug]:checked')?.value;if(k)e.lugarK=k;if(v('r26l')!==undefined)e.lugar=v('r26l');if(v('r26c')!==undefined)e.capacidad=v('r26c')}
+ if(R26.p===1){if($('#r26pa')){const x=Object.assign({mesaId:R26.ms},e);ponSitio(x,v('r26ci'),v('r26pa'));e.ciudad=x.ciudad;e.pais=x.pais}const k=f.querySelector('input[name=r26lug]:checked')?.value;if(k)e.lugarK=k;if(v('r26l')!==undefined)e.lugar=v('r26l');if(v('r26c')!==undefined)e.capacidad=v('r26c')}
  if(R26.p===2){if(v('r26t')!==undefined)e.tema=v('r26t');if(v('r26o')!==undefined)e.orador=v('r26o')}}
 function rapValida26(){const e=R26.e;
  if(R26.p===0){if(!e.tipo)return 'Elige el tipo de evento.';if(!e.fecha)return 'Pon la fecha.';if(e.fecha<today())return 'Esa fecha ya pasó.';if(!e.horaInicio)return 'Pon la hora de inicio.'}
- if(R26.p===1){if(!e.lugarK)return 'Elige el lugar.';if(e.lugarK==='otro'){if(!e.lugar)return 'Escribe el nombre del lugar.';if(!(+e.capacidad>0))return 'Pon la capacidad del lugar.'}}
+ if(R26.p===1){if(e.pais&&!e.ciudad)return 'Pon la ciudad del evento.';if(!e.lugarK)return 'Elige el lugar.';if(e.lugarK==='otro'){if(!e.lugar)return 'Escribe el nombre del lugar.';if(!(+e.capacidad>0))return 'Pon la capacidad del lugar.'}}
  if(R26.p===2&&!e.orador)return 'Elige o escribe el orador.';return ''}
 // el evento completo: lo de los 3 pasos + lo heredado del último evento de ese tipo (o valores por defecto)
 function rapEv26(ms){const r=R26.e;const b=rapUlt26(ms,r.tipo);const b2=b||rapUlt26(ms,null);const mon=mon26(ms);
@@ -7697,17 +7765,18 @@ function rapEv26(ms){const r=R26.e;const b=rapUlt26(ms,r.tipo);const b2=b||rapUl
  if(!e.comites)e.comites=comitesDef(r.tipo,e.mesaId);if((b?.moneda||b2?.moneda)&&(b||b2).moneda!==mon&&e.precio)e.precio=r26(lgConv(e.precio,(b||b2).moneda,mon));
  e.fecha=r.fecha;e.horaInicio=r.horaInicio;e.hora=h12(r.horaInicio);
  const ap=b?.horaApertura&&b?.horaInicio?(()=>{const m=x=>{const [H,M]=x.split(':').map(Number);return H*60+M};const d=m(b.horaInicio)-m(b.horaApertura);const t=Math.max(0,m(r.horaInicio)-d);return pad(Math.floor(t/60))+':'+pad(t%60)})():(()=>{const [H,M]=r.horaInicio.split(':').map(Number);const t=Math.max(0,H*60+M-30);return pad(Math.floor(t/60))+':'+pad(t%60)})();e.horaApertura=ap;
- if(r.lugarK==='ult'&&b){for(const k of ['lugar','direccion','piso','capacidad','lugarId','lugarCiudad'])if(b[k]!==undefined)e[k]=b[k];
+ if(r.ciudad||r.pais)ponSitio(e,r.ciudad,r.pais);
+ if(r.lugarK==='ult'&&b){for(const k of ['lugar','direccion','piso','capacidad','lugarId','lugarCiudad','ciudad','pais'])if(b[k]!==undefined)e[k]=b[k];
   if(!(+e.capacidad>0)){const v=S.lugares.find(x=>x.id===b.lugarId)||S.lugares.find(x=>lgNorm(x.nombre)===lgNorm(b.lugar));e.capacidad=+v?.capacidad||+b.cupo||+b.cupos||+b.meta||0}}
  else if(r.lugarK&&r.lugarK.startsWith('l:')){const v=S.lugares.find(x=>x.id===r.lugarK.slice(2));if(v){e.lugarId=v.id;e.lugar=v.nombre;e.lugarCiudad=v.ciudad||'';e.direccion=v.direccion||'';e.piso=v.piso||'';e.capacidad=+v.capacidad||0}}
  else if(r.lugarK==='otro'){e.lugar=r.lugar;e.capacidad=+r.capacidad||0;e.lugarId=''}
  if(VIRT[r.tipo]){Object.assign(e,{formato:'Virtual',lugar:VIRT[r.tipo],lugarId:'',direccion:'',piso:'',capacidad:0});if(!b){e.modo='gratis';e.precio=0}}
  if(CON_TEMA.includes(r.tipo)&&r.tema)e.tema=r.tema;
  if(!e.meta&&e.capacidad)e.meta=Math.round(e.capacidad*.8);
- e.orador=r.orador;const o=oraPorNombre(r.orador);e.oradorId=o?.id||'';e.oradorSuplente='';e.oradorSuplenteId='';if(o&&o.ciudad)e.visita=lgNorm(o.ciudad)!==lgNorm(ms.ciudad);
+ e.orador=r.orador;const o=oraPorNombre(r.orador);e.oradorId=o?.id||'';e.oradorSuplente='';e.oradorSuplenteId='';if(o&&o.ciudad)e.visita=lgNorm(o.ciudad)!==lgNorm(evSitio(e,ms).ciudad);
  e.capitanEv=capCreador26(ms);
  if(b?.presupuesto)e.presupuesto={items:Object.assign({},b.presupuesto.items||{}),listo:true,total:presTotal(b),nota:''};
- else{const ref=lgRefs({ciudad:ms.ciudad,tipo:r.tipo,mon});const items={};for(const [k] of PRES_ITEMS)items[k]=ref.n&&ref.rub[k]?.avg?Math.round(ref.rub[k].avg/1000)*1000:0;e.presupuesto=ref.n?{items,listo:true,total:Object.values(items).reduce((a,x)=>a+x,0),nota:'Referencia del promedio de la ciudad'}:{items,listo:false,total:0,nota:''}}
+ else{const ref=lgRefs({ciudad:evSitio(e,ms).ciudad,tipo:r.tipo,mon});const items={};for(const [k] of PRES_ITEMS)items[k]=ref.n&&ref.rub[k]?.avg?Math.round(ref.rub[k].avg/1000)*1000:0;e.presupuesto=ref.n?{items,listo:true,total:Object.values(items).reduce((a,x)=>a+x,0),nota:'Referencia del promedio de la ciudad'}:{items,listo:false,total:0,nota:''}}
  if(e.presupuesto&&b&&b.moneda&&b.moneda!==mon){for(const k of Object.keys(e.presupuesto.items))e.presupuesto.items[k]=r26(lgConv(e.presupuesto.items[k],b.moneda,mon));e.presupuesto.total=PRES_ITEMS.reduce((a,[k])=>a+(+e.presupuesto.items[k]||0),0)}
  e.nombre=autoNombre(e);return e}
 const PASO26={'tipo de evento':0,organizador:1,formato:2,fecha:3,'hora de inicio':3,lugar:4,capacidad:4,'enlace o plataforma':4,'meta de asistentes':5,'modo de boletería':5,precio:5,'número de cupos':5,'orador titular':6,'capitán del evento':7,'comités':7,presupuesto:8};
@@ -7726,6 +7795,7 @@ Object.assign(A,{
 document.addEventListener('change',ev=>{const t=ev.target;if(!t.closest||!t.closest('#dlgForm')||S.wz)return;
  if(t.name==='r26lug'){R26.e.lugarK=t.value;const o=$('#r26otro');if(o)o.hidden=t.value!=='otro';if(t.value==='otro')$('#r26l')?.focus()}
  if(t.name==='r26tipo'){const ms=S.mesas.find(m=>m.id===R26.ms);R26.e.tipo=t.value;if(ms){R26.e.fecha=rapFecha26(ms,t.value);const b=rapUlt26(ms,t.value);if(b?.horaInicio)R26.e.horaInicio=b.horaInicio;R26.e.lugarK=lugK26(ms,b);const fi=$('#r26f'),hi=$('#r26h');if(fi)fi.value=R26.e.fecha;if(hi)hi.value=R26.e.horaInicio}const x=$('#r26plazo');if(x)x.innerHTML=avisoPlazo({tipo:R26.e.tipo,fecha:R26.e.fecha})}
+ if(t.id==='r26ci'||t.id==='r26pa'&&$('#r26ci').value)setTimeout(()=>{if(!$('#r26pa'))return;rapLeer26();R26.e.lugarK='';rapPintar26()},0);
  if(t.id==='r26f'){R26.e.fecha=t.value;const x=$('#r26plazo');if(x)x.innerHTML=avisoPlazo({tipo:R26.e.tipo,fecha:t.value})}});
 // en la ficha completa también: sugerencias como filas grandes (wzSug ya existe y llena el campo)
 document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('#dlgForm .sug26r[data-a=wzSug]');if(!b)return;setTimeout(()=>{$('#dlgForm').querySelectorAll('.sug26r').forEach(x=>x.classList.toggle('on',x===b))},0)});
@@ -7792,7 +7862,7 @@ function post26(app){const t=tipo23();const b=document.body;const v=h023();
  txt26(app);txt26($('#nav'));txt26($('#tabbar'))}
 new MutationObserver(()=>{txt26($('#dlgForm'));if(!DEBUG26)$('#dlgForm')?.querySelectorAll('[data-bol=simoff]').forEach(x=>(x.closest('label')||x).remove())}).observe($('#dlgForm'),{childList:true});
 A.editMesa=()=>{const m=mesa();if(!m||!(isDemo(m.id)||need()))return;const MO=['Según el país ('+lgMonMesa(m)+')'].concat(MONEDAS.map(monTxt26));
- form('Editar mesa',[{k:'nombre',l:'Nombre',v:m.nombre,req:1},{k:'ciudad',l:'Ciudad',v:m.ciudad},{k:'pais',l:'País',v:m.pais},{k:'moneda',l:'Moneda de la mesa',opts:MO,v:m.moneda?monTxt26(m.moneda):MO[0],hp:'Gastos, boletería, caja, presupuesto y flyer usan esta moneda. ROYAL la convierte a US$ para los totales. Los eventos ya creados conservan la suya.'},{k:'tipo',l:'Tipo de mesa',opts:['A','B','C'],v:m.tipo,hp:'A: ciudades donde la compañía hace Súper Sábado y Open. B y C: la mesa produce sus eventos.'},{k:'segmento',l:'¿Quiénes conforman la mesa?',opts:SEGMENTOS,v:m.segmento||SEGMENTOS[0]},{k:'diamante',l:'Diamante responsable',v:m.diamante}],'Guardar',async o=>{o.moneda=o.moneda.startsWith('Según')?'':o.moneda.slice(0,3);await upd('mesas',m.id,o);toast('Mesa actualizada · moneda '+mon26(Object.assign({},m,o)))})};
+ form('Editar mesa',[{k:'nombre',l:'Nombre',v:m.nombre,req:1},{k:'pais',geo:1,v:m.pais,c:m.ciudad,hp:'Si la ciudad no sale en la lista, escríbela. De aquí salen la hora, la moneda y la ciudad del flyer.'},{k:'moneda',l:'Moneda de la mesa',opts:MO,v:m.moneda?monTxt26(m.moneda):MO[0],hp:'Gastos, boletería, caja, presupuesto y flyer usan esta moneda. ROYAL la convierte a US$ para los totales. Los eventos ya creados conservan la suya.'},{k:'tipo',l:'Tipo de mesa',opts:['A','B','C'],v:m.tipo,hp:'A: ciudades donde la compañía hace Súper Sábado y Open. B y C: la mesa produce sus eventos.'},{k:'segmento',l:'¿Quiénes conforman la mesa?',opts:SEGMENTOS,v:m.segmento||SEGMENTOS[0]},{k:'diamante',l:'Diamante responsable',v:m.diamante}],'Guardar',async o=>{o.moneda=o.moneda.startsWith('Según')?'':o.moneda.slice(0,3);await upd('mesas',m.id,o);toast('Mesa actualizada · moneda '+mon26(Object.assign({},m,o)))})};
 {const mas0=masHTML18;masHTML18=function(){let h=mas0();const t=tipo23();const ms=mesa();
   if(t==='capmesa'&&ms)h=h.replace('<div class="shs">Cuenta</div>',`<div class="shs">Mesa</div><div class="shg">${qrow18('type="button" data-a="editMesa"',P23.IC.costos,'Moneda de la mesa · '+mon26(ms),MON26[mon26(ms)]||'','button')}</div><div class="shs">Cuenta</div>`);
   return h}}
@@ -8026,17 +8096,17 @@ FL27.crear={ini(Q){const ms=Q.ms;set27(Q,'crear','tipo',{});const ts=rapTipos26(
   return out27(Q,`*2 de 5 · ¿Qué día?* Escribe la fecha (ej.: *15/01* o *15 de enero*) o toca la sugerida.${MIN_DIAS[d.tipo]?`\nUn ${TIP27[d.tipo]||CATALOGO[d.tipo].n} necesita al menos ${MIN_DIAS[d.tipo]} días de preparación.`:''}`,bts27(['f:'+f,fch27(f)],['f:'+addDays(f,7),fch27(addDays(f,7))],['f:otra','Otra fecha']))},
  pregHora(Q){const d=Q.ses.d;const b=rapUlt26(Q.ms,d.tipo);const h0=b?.horaInicio||'18:00';const h1=h0==='19:00'?'18:00':'19:00';Q.ses.paso='hora';
   return out27(Q,'*3 de 5 · ¿A qué hora empieza?* Escribe la hora con a. m. o p. m. (ej.: *7 pm* o *7:30 p. m.*).',bts27(['h:'+h0,h12(h0)],['h:'+h1,h12(h1)],['h:otra','Otra hora']))},
- pregLugar(Q){const d=Q.ses.d;const ms=Q.ms;if(VIRT[d.tipo])return d.vuelve?this.resumen(Q):this.pregOrador(Q);const b=rapUlt26(ms,d.tipo);Q.ses.paso='lugar';
-  const L=S.lugares.filter(v=>v.tipo!=='Virtual'&&lgNorm(v.ciudad)===lgNorm(ms.ciudad)).sort((a,c)=>(c.id===b?.lugarId)-(a.id===b?.lugarId)||String(a.nombre).localeCompare(c.nombre)).slice(0,8);
+ pregLugar(Q){const d=Q.ses.d;const ms=Q.ms;if(VIRT[d.tipo])return d.vuelve?this.resumen(Q):this.pregOrador(Q);const b=rapUlt26(ms,d.tipo);Q.ses.paso='lugar';const si=evSitio(d,ms);
+  const L=S.lugares.filter(v=>v.tipo!=='Virtual'&&lgNorm(v.ciudad)===lgNorm(si.ciudad)).sort((a,c)=>(c.id===b?.lugarId)-(a.id===b?.lugarId)||String(a.nombre).localeCompare(c.nombre)).slice(0,7);
   const F=L.map(v=>({id:'lug:l:'+v.id,t:v.nombre,d:jn(v.id===b?.lugarId?'El de la última vez':'',v.direccion,v.capacidad?num(+v.capacidad)+' personas':'')}));
-  if(b&&b.lugar&&!L.some(v=>v.id===b.lugarId))F.unshift({id:'lug:ult',t:b.lugar,d:'El de la última vez'});F.push({id:'lug:otro',t:'Otro lugar',d:'Escribes el nombre y la capacidad'});
-  return out27(Q,`*4 de 5 · ¿Dónde es?* Estos son los lugares del directorio de ${ms.ciudad}.`,lista27('Elegir lugar',[{t:'Lugares',filas:F.slice(0,LIM27.filas)}]))},
+  if(b&&b.lugar&&geoN(evSitio(b,ms).ciudad)===geoN(si.ciudad)&&!L.some(v=>v.id===b.lugarId))F.unshift({id:'lug:ult',t:b.lugar,d:'El de la última vez'});F.push({id:'lug:otro',t:'Otro lugar',d:'Escribes el nombre y la capacidad'},{id:'lug:ciudad',t:'Otra ciudad o país',d:'Ahora: '+[si.ciudad,si.pais].filter(Boolean).join(', ')});
+  return out27(Q,`*4 de 5 · ¿Dónde es?* ${L.length||!d.ciudad?`Estos son los lugares del directorio de ${si.ciudad}.`:`Todavía no hay lugares de ${si.ciudad} en el directorio. Toca *Otro lugar*.`}${d.ciudad?`\nLa hora del evento es la de ${si.ciudad}.`:''}`,lista27('Elegir lugar',[{t:'Lugares',filas:F.slice(0,LIM27.filas)}]))},
  pregOrador(Q){const d=Q.ses.d;Q.ses.paso='orador';const L=bancoOrd({tipo:d.tipo,mesaId:Q.ms.id}).slice(0,9);
   return out27(Q,'*5 de 5 · ¿Quién habla?* Elige del banco de líderes (primero los de nivel recomendado para este evento) o escribe el nombre.',lista27('Elegir orador',[{t:'Banco de líderes',filas:L.map(({o})=>({id:'ora:'+o.id,t:sinRango27(oraNombre(o)),d:jn(o.rango,o.ciudad,'Nivel '+nivelDe(o).k)})).concat([{id:'ora:otro',t:'Escribir otro nombre',d:'Si no está en la lista'}])}]))},
  resumen(Q){const d=Q.ses.d;Q.ses.paso='confirmar';const e=this.armar(Q);const fal=fichaFalta(e);d.e=e;
-  return out27(Q,`Así queda:\n• *${e.nombre}*\n• ${fch27(e.fecha)} · ${h12(e.horaInicio)} (apertura ${h12(e.horaApertura)})\n• ${e.lugar||'Lugar por definir'}${e.capacidad?' · '+num(+e.capacidad)+' personas':''}\n${e.tema?'• Tema: '+e.tema+'\n':''}• Orador: ${e.orador}\n• Entrada: ${e.modo==='gratis'?'gratis':e.precio?monE(e.precio,e.moneda)+(e.modo==='2x1'?' (2x1)':''):'por definir'}${+e.meta?' · meta '+e.meta+' personas':''}\n• Presupuesto: ${e.presupuesto?.listo?monE(presTotal(e),e.moneda):'por definir'}\n• ${rapUlt26(Q.ms,e.tipo)?'Comités y capitán del evento se copian del último '+(TIP27[e.tipo]||'evento')+'.':'Comités: los 7 · capitán del evento: tú.'}${fal.length?`\n⚠️ Falta: ${fal.join(', ')}. Se guarda como borrador y lo completas en el portal.`:''}\n\n¿Lo envío a Finanzas para aprobar el presupuesto?`,
+  return out27(Q,`Así queda:\n• *${e.nombre}*\n• ${fch27(e.fecha)} · ${h12(e.horaInicio)} (apertura ${h12(e.horaApertura)})\n• ${e.lugar||'Lugar por definir'}${e.capacidad?' · '+num(+e.capacidad)+' personas':''}${e.ciudad?' · '+e.ciudad+', '+e.pais:''}\n${e.tema?'• Tema: '+e.tema+'\n':''}• Orador: ${e.orador}\n• Entrada: ${e.modo==='gratis'?'gratis':e.precio?monE(e.precio,e.moneda)+(e.modo==='2x1'?' (2x1)':''):'por definir'}${+e.meta?' · meta '+e.meta+' personas':''}\n• Presupuesto: ${e.presupuesto?.listo?monE(presTotal(e),e.moneda):'por definir'}\n• ${rapUlt26(Q.ms,e.tipo)?'Comités y capitán del evento se copian del último '+(TIP27[e.tipo]||'evento')+'.':'Comités: los 7 · capitán del evento: tú.'}${fal.length?`\n⚠️ Falta: ${fal.join(', ')}. Se guarda como borrador y lo completas en el portal.`:''}\n\n¿Lo envío a Finanzas para aprobar el presupuesto?`,
    bts27(['c:enviar',fal.length?'Guardar borrador':'Enviar a Finanzas'],['c:cambiar','Cambiar algo'],['c:cancelar','Cancelar']))},
- armar(Q){const d=Q.ses.d;const ms=Q.ms;R26.ms=ms.id;R26.id=d.id=d.id||(isDemo(ms.id)?'demo-':'')+uid();R26.e={tipo:d.tipo,fecha:d.fecha,horaInicio:d.hora,horaApertura:'',lugarK:d.lugarK,lugar:d.lugar||'',capacidad:d.capacidad||'',orador:d.orador,tema:d.tema};
+ armar(Q){const d=Q.ses.d;const ms=Q.ms;R26.ms=ms.id;R26.id=d.id=d.id||(isDemo(ms.id)?'demo-':'')+uid();R26.e={tipo:d.tipo,fecha:d.fecha,horaInicio:d.hora,horaApertura:'',lugarK:d.lugarK,lugar:d.lugar||'',capacidad:d.capacidad||'',orador:d.orador,tema:d.tema,ciudad:d.ciudad,pais:d.pais};
   const e=rapEv26(ms);e.capitanEv=Q.p.id;if(d.oradorId){e.oradorId=d.oradorId}
   if(d.modo){e.modo=d.modo;if(d.modo==='gratis')e.precio=0}if(d.precio)e.precio=d.precio;if(d.meta)e.meta=d.meta;
   if(d.pres){const items={};for(const [k] of PRES_ITEMS)items[k]=Math.round(+d.pres[k]||0);e.presupuesto={items,listo:true,total:PRES_ITEMS.reduce((a,[k])=>a+items[k],0),nota:d.presNota||'Por WhatsApp'}}
@@ -8052,7 +8122,7 @@ FL27.crear={ini(Q){const ms=Q.ms;set27(Q,'crear','tipo',{});const ts=rapTipos26(
 Referencia de ${Q.ms.ciudad} (promedio por rubro de los eventos cerrados): *${monE(r.t,mon)}*.`:''}`,r?bts27(['pr:ref','Usar referencia']):null)}
   return this.resumen(Q)},
  async enviar(Q){const d=Q.ses.d;const ms=Q.ms;const e=this.armar(Q);const fal=fichaFalta(e);const id=d.id;
-  e.fichaPaso=WZ.length-1;e.entradas=wzEntradas(e);e.cupo=e.modo==='cupos'?(+e.cupos||0):(+e.capacidad||+e.meta||0);e.tz=tzLabel(ms);e.actualizado=new Date().toISOString();e.creadoPor={por:Q.nombre,porId:Q.p.id,via:'WhatsApp',cuando:waNow().toISOString()};
+  e.fichaPaso=WZ.length-1;e.entradas=wzEntradas(e);e.cupo=e.modo==='cupos'?(+e.cupos||0):(+e.capacidad||+e.meta||0);e.tz=tzLabel(evSitio(e,ms));e.actualizado=new Date().toISOString();e.creadoPor={por:Q.nombre,porId:Q.p.id,via:'WhatsApp',cuando:waNow().toISOString()};
   if(!fal.length)e.envioFinanzas={por:Q.nombre,porId:Q.p.id,cuando:new Date().toISOString()};const o=Object.assign({},e);delete o.id;await put('eventos',id,o);mix();
   const ev=S.eventos.find(x=>x.id===id);fin27(Q);Q.ses.evId=id;Q.e=ev;log27(Q,ev,fal.length?'Creó un borrador':'Creó el evento y lo envió a Finanzas',e.nombre);
   const fz=aprobadores(ms.id).find(p=>p.comite==='Finanzas'&&p.id!==Q.p.id);waSync();
@@ -8067,9 +8137,14 @@ Referencia de ${Q.ms.ciudad} (promedio por rubro de los eventos cerrados): *${mo
   if(p==='hora'||p==='ampm'){let h=id.startsWith('h:')&&id!=='h:otra'?id.slice(2):'';if(id==='h:otra')return out27(Q,'Escribe la hora con a. m. o p. m., por ejemplo *7 pm*.');
    if(!h&&tx){const r=hora27(tx);if(!r)return out27(Q,'No entendí la hora. Escríbela así: *7 pm* o *19:00*.');if(r.amb){Q.ses.paso='ampm';const a=pad(r.H===12?0:r.H)+':'+pad(r.M),b=pad(r.H===12?12:r.H+12)+':'+pad(r.M);return out27(Q,`¿${r.H}:${pad(r.M)} de la mañana o de la noche?`,bts27(['h:'+a,h12(a)],['h:'+b,h12(b)]))}h=r.hm}
    if(!h)return out27(Q,'Elige la hora o escríbela con a. m. o p. m.');d.hora=h;return d.vuelve?this.resumen(Q):this.pregLugar(Q)}
-  if(p==='lugar'){let k=id.startsWith('lug:')?id.slice(4):'';if(!k&&tx){const n=f27(tx);const v=S.lugares.find(l=>l.tipo!=='Virtual'&&lgNorm(l.ciudad)===lgNorm(Q.ms.ciudad)&&(f27(l.nombre).includes(n)||n.includes(f27(l.nombre))));if(v)k='l:'+v.id;else{d.lugar=tx.trim().slice(0,80);d.lugarK='otro';Q.ses.paso='capacidad';return out27(Q,`¿Cuántas personas caben en «${d.lugar}»? Escribe solo el número.`)}}
+  if(p==='lugar'){let k=id.startsWith('lug:')?id.slice(4):'';if(!k&&tx){const n=f27(tx);const v=S.lugares.find(l=>l.tipo!=='Virtual'&&lgNorm(l.ciudad)===lgNorm(evSitio(d,Q.ms).ciudad)&&(f27(l.nombre).includes(n)||n.includes(f27(l.nombre))));if(v)k='l:'+v.id;else{d.lugar=tx.trim().slice(0,80);d.lugarK='otro';Q.ses.paso='capacidad';return out27(Q,`¿Cuántas personas caben en «${d.lugar}»? Escribe solo el número.`)}}
+   if(k==='ciudad'){Q.ses.paso='ciudad';return out27(Q,'¿En qué ciudad y país es? Escríbelos separados por coma (ej.: *San José, Costa Rica*).')}
    if(k==='otro'){Q.ses.paso='lugarNom';return out27(Q,'Escribe el nombre del lugar (ej.: *Hotel Dann, salón Rubí*).')}
    if(!k)return out27(Q,'Elige el lugar de la lista.');d.lugarK=k;return d.vuelve?this.resumen(Q):this.pregOrador(Q)}
+  if(p==='ciudad'){const [ci,pa]=tx.split(',').map(x=>x.trim());const n=geoN(ci);const ps=pa?[geoPais(pa)].filter(Boolean):AMERICA.filter(x=>x.ciudades.some(c=>geoN(c.n)===n));
+   if(!ci||pa&&!ps.length)return out27(Q,'No reconocí el país. Escríbelo así: *San José, Costa Rica*.');
+   if(ps.length!==1)return out27(Q,ps.length?`${ci} existe en ${ps.map(x=>x.pais).join(' y ')}. Escríbela con el país, así: *${ci}, ${ps[0].pais}*.`:`¿De qué país es ${ci}? Escríbelo así: *${ci}, Costa Rica*.`);
+   const c=ps[0].ciudades.find(c=>geoN(c.n)===n)?.n||ci.slice(0,60);const x={mesaId:Q.ms.id};ponSitio(x,c,ps[0].pais);d.ciudad=x.ciudad;d.pais=x.pais;d.lugarK='';return this.pregLugar(Q)}
   if(p==='lugarNom'){if(!tx.trim())return out27(Q,'Escribe el nombre del lugar.');d.lugar=tx.trim().slice(0,80);d.lugarK='otro';Q.ses.paso='capacidad';return out27(Q,`¿Cuántas personas caben en «${d.lugar}»? Escribe solo el número.`)}
   if(p==='capacidad'){const v=plata27(tx);if(!(v>0))return out27(Q,'Escribe la capacidad como número, por ejemplo *150*.');d.capacidad=String(v);return d.vuelve?this.resumen(Q):this.pregOrador(Q)}
   if(p==='orador'){if(id==='ora:otro'){Q.ses.paso='oradorNom';return out27(Q,'Escribe el nombre del orador.')}
@@ -8570,7 +8645,7 @@ const LA={sb:null,modo:'',user:null,acceso:null,ajustes:{
  entrada:{correo_clave:true,correo_enlace:false,whatsapp:false,demo_sin_sesion:true,mostrar_demo:false},
  publico:{cartelera:true,pagina_evento:true,encuesta:true,registro_orador:true,asistente_publico:true},permisos:{}}};
 // Campos que salen en la copia pública (el servidor vuelve a filtrar con la misma lista)
-const PUB_EV28=['id','mesaId','nombre','tipo','fecha','hora','horaInicio','horaApertura','lugar','direccion','piso','lugarCiudad','formato','orador','oradorConfirmado','entradas','moneda','precio','modo','cupo','cupos','capacidad','estado','flyerPub'];
+const PUB_EV28=['id','mesaId','nombre','tipo','fecha','hora','horaInicio','horaApertura','lugar','direccion','piso','lugarCiudad','ciudad','pais','formato','orador','oradorConfirmado','entradas','moneda','precio','modo','cupo','cupos','capacidad','estado','flyerPub'];
 const PUB_EV_MIN28=['id','mesaId','nombre','tipo','fecha','estado'];
 const PUB_MESA28=['id','nombre','ciudad','pais','moneda','intransferible','segmento','tipo'];
 const elige28=(o,ks)=>{const r={};for(const k of ks)if(o[k]!==undefined)r[k]=o[k];return r};

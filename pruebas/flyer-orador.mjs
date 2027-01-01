@@ -109,7 +109,17 @@ await mo.M.upd('eventos', 'A', { flyerEd: null, flyerOradores: [], horaInicio: '
   check(!M.flyHace({ tipo: 'super-sabado' }) && !M.flyHace({ tipo: 'open' }), 'Súper Sábado y Open no los armamos');
   const husos = f => { const g = {}; for (const o of M.flyOps({ ...E('A'), tipo: 'jueves-bienestar', ...V, fecha: f }).ops) if (/^huso/.test(o.id)) { const k = g[o.id] = g[o.id] || { b: [] }; if (o.k === 't') k.t = o.s; if (o.k === 'img') k.b.push(o.src.slice(14, 16)); } return Object.fromEntries(Object.values(g).map(k => [k.t, k.b.join(' ')])); };
   const en = husos('2027-01-14'), ju = husos('2027-07-15');
-  check(en['5:00 PM'] === 'us' && en['7:00 PM'] === 'mx sv gt us' && en['8:00 PM'] === 'pa ec pe ca us' && en['9:00 PM'] === 'pr do' && en['10:00 PM'] === 'cl br', 'horarios por país en enero, iguales a los del flyer de Hernán', en);
+  check(en['5:00 PM'] === 'us' && en['7:00 PM'] === 'mx sv gt hn cr us' && en['8:00 PM'] === 'pa ec pe ca us' && en['9:00 PM'] === 'pr do' && en['10:00 PM'] === 'cl br', 'horarios por país en enero: los del flyer de Hernán, con Honduras y Costa Rica', en);
+  check(!JSON.stringify([en, M.flyOps({ ...E('A'), tipo: 'liderazgo-global', ...V }).ops]).match(/bandera-ni|\bni\b/), 'Nicaragua todavía no sale en los virtuales');
+  // fuera de la ciudad de la mesa: manda la ciudad del evento
+  const vir = (tipo, x) => { const g = {}; for (const o of M.flyOps({ ...E('A'), tipo, ...V, fecha: '2027-01-14', ...x }).ops) if (/^huso\d|^hora$/.test(o.id)) { const k = g[o.id] = g[o.id] || { b: [] }; if (o.k === 't') k.t = o.s; if (o.k === 'img') k.b.push(o.src.slice(14, 16)); } return Object.values(g).map(k => k.t + ' ' + k.b.join(' ')); };
+  const ti = vir('jueves-bienestar', { ciudad: 'Tijuana', pais: 'México' }), ba = vir('liderazgo-global', { ciudad: 'Buenos Aires', pais: 'Argentina' });
+  check(ti.includes('8:00 PM mx') && ti.includes('10:00 PM mx sv gt hn cr us') && ti.includes('11:00 PM pa ec pe ca co us'), 'evento de Tijuana: su hora y la de los demás, también la de Ciudad de México', ti);
+  check(ba.includes('8:00 PM cl br ar') && ba.includes('6:00 PM co ec pe pa ca'), 'evento de Buenos Aires: aparece la bandera de Argentina con su hora', ba);
+  const sj = M.flyOps({ ...E('A'), tipo: 'academia', ciudad: 'San José', pais: 'Costa Rica' });
+  check(textos(sj).includes('S A N   J O S É') && M.flyClave(E('A')) !== M.flyClave({ ...E('A'), ciudad: 'San José', pais: 'Costa Rica' }), 'el flyer lleva la ciudad del evento y se vuelve a armar si cambia', textos(sj));
+  check(M.AMERICA.every(p => existsSync(`public/flyer/bandera-${p.c}.png`)), 'cada país del continente tiene su bandera');
+  check(M.AMERICA.every(p => p.ciudades.length && p.ciudades.every(c => { try { new Intl.DateTimeFormat('es', { timeZone: c.z }); return true; } catch { return false; } })), 'y cada ciudad una zona horaria válida');
   check(ju['6:00 PM'] === 'us' && ju['9:00 PM'] === 'ca pr do cl us' && ju['10:00 PM'] === 'br', 'en julio se corren solos con el horario de verano', ju);
 }
 // Pulido del 31 dic: nombres del mismo tamaño, Coffee sin rango, ciudades de Estados Unidos y hora con su país
