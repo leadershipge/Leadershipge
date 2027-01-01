@@ -15,7 +15,7 @@ type Opciones = {
 };
 
 // Lo que se saca del portal para usarlo desde afuera (todo vive dentro de su bloque { ... })
-const EXPORTA = ['S', 'D', 'COLS', 'mix', 'entrada27', 'ctx27', 'q27', 'waEntrada', 'waAccion', 'waResponder', 'waPatch', 'waSync', 'waDespachar', 'waPrio', 'log27', 'isDemo', 'APP_URL', 'waNow', 'int27', 'FL27', 'seriesGen', 'upd', 'faAprobado', 'waNuevo', 'flyOps', 'flyClave', 'flyListo', 'flyCut', 'flyLineas', 'flyEncaja', 'flySpeakers', 'aprobadoEv', 'oradorOK', 'comitesEv', 'flyerOK', 'flyHace', 'flyMedio', 'flyHuella', 'flySoloCara', 'flyFotoCorta', 'flyFotoIA', 'flyTono', 'flyCara', 'vidTomar', 'vidEntregar', 'vidFallo', 'vidDe', 'vidGuion', 'vidHace', 'VID_TIPOS', 'vidLeerCambio', 'vidCopy'];
+const EXPORTA = ['S', 'D', 'COLS', 'mix', 'entrada27', 'ctx27', 'q27', 'waEntrada', 'waAccion', 'waResponder', 'waPatch', 'waSync', 'waDespachar', 'waPrio', 'log27', 'isDemo', 'APP_URL', 'waNow', 'int27', 'FL27', 'seriesGen', 'upd', 'faAprobado', 'waNuevo', 'flyOps', 'flyClave', 'flyListo', 'flyCut', 'flyLineas', 'flyEncaja', 'flySpeakers', 'aprobadoEv', 'oradorOK', 'comitesEv', 'flyerOK', 'flyHace', 'flyMedio', 'flyHuella', 'flySoloCara', 'flyFotoCorta', 'flyFotoIA', 'flyTono', 'flyCara', 'AMERICA', 'vidTomar', 'vidEntregar', 'vidFallo', 'vidDe', 'vidGuion', 'vidHace', 'VID_TIPOS', 'vidLeerCambio', 'vidCopy'];
 
 export async function crearMotor(o: Opciones) {
   const t0 = Date.now();

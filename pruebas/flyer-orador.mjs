@@ -102,15 +102,38 @@ await mo.M.upd('eventos', 'A', { flyerEd: null, flyerOradores: [], horaInicio: '
   // el de Sala VIP que mandó Hernán lleva el rango escrito, sin pin
   for (const [tipo, x] of [['super-meeting'], ['academia'], ['seminario'], ['basicos'], ['coffee'], ['master-wellness'], ['master-financiera'], ['sala-vip', V], ['liderazgo-global', V], ['jueves-bienestar', V]]) {
     const e = { ...E('A'), tipo, tema: 'Un tema de prueba', ...x }, r = M.flyOps(e), t = textos(r), falta = [r.bg, ...r.ops.filter(o => o.k === 'img').map(o => o.src), ...r.ops.flatMap(o => o.items || o.runs || [o]).filter(o => o.f).map(o => `flyer/${o.f}.ttf`)].filter(f => /^flyer\//.test(f) && !existsSync('public/' + f));
-    fondos.add(r.bg); check(M.flyHace(e) && !falta.length && r.ops.some(o => o.k === 'foto') && r.ops.some(o => /pin-/.test(o.src || '')) === !['super-meeting', 'master-wellness', 'master-financiera', 'sala-vip'].includes(tipo) && !/undefined|NaN/.test(JSON.stringify(r)), 'flyer de ' + tipo + ': diseño completo, con pin solo donde va', falta);
+    fondos.add(r.bg); check(M.flyHace(e) && !falta.length && r.ops.some(o => o.k === 'foto') && r.ops.some(o => /pin-/.test(o.src || '')) === !['super-meeting', 'coffee', 'master-wellness', 'master-financiera', 'sala-vip'].includes(tipo) && !/undefined|NaN/.test(JSON.stringify(r)), 'flyer de ' + tipo + ': diseño completo, con pin solo donde va', falta);
     if (x) check(!t.includes('Edificio') && !t.includes('BOLETERÍA'), tipo + ' es virtual: sin salón ni boletería');
   }
   check(fondos.size === 10, 'los diez fondos son distintos', [...fondos]);
   check(!M.flyHace({ tipo: 'super-sabado' }) && !M.flyHace({ tipo: 'open' }), 'Súper Sábado y Open no los armamos');
   const husos = f => { const g = {}; for (const o of M.flyOps({ ...E('A'), tipo: 'jueves-bienestar', ...V, fecha: f }).ops) if (/^huso/.test(o.id)) { const k = g[o.id] = g[o.id] || { b: [] }; if (o.k === 't') k.t = o.s; if (o.k === 'img') k.b.push(o.src.slice(14, 16)); } return Object.fromEntries(Object.values(g).map(k => [k.t, k.b.join(' ')])); };
   const en = husos('2027-01-14'), ju = husos('2027-07-15');
-  check(en['5:00 PM'] === 'us' && en['7:00 PM'] === 'us mx sv gt' && en['8:00 PM'] === 'pa ec pe us ca' && en['9:00 PM'] === 'pr do' && en['10:00 PM'] === 'cl br', 'horarios por país en enero, iguales a los del flyer de Hernán', en);
-  check(ju['6:00 PM'] === 'us' && ju['9:00 PM'] === 'us ca pr do cl' && ju['10:00 PM'] === 'br', 'en julio se corren solos con el horario de verano', ju);
+  check(en['5:00 PM'] === 'us' && en['7:00 PM'] === 'mx sv gt hn cr us' && en['8:00 PM'] === 'pa ec pe ca us' && en['9:00 PM'] === 'pr do' && en['10:00 PM'] === 'cl br', 'horarios por país en enero: los del flyer de Hernán, con Honduras y Costa Rica', en);
+  check(!JSON.stringify([en, M.flyOps({ ...E('A'), tipo: 'liderazgo-global', ...V }).ops]).match(/bandera-ni|\bni\b/), 'Nicaragua todavía no sale en los virtuales');
+  // fuera de la ciudad de la mesa: manda la ciudad del evento
+  const vir = (tipo, x) => { const g = {}; for (const o of M.flyOps({ ...E('A'), tipo, ...V, fecha: '2027-01-14', ...x }).ops) if (/^huso\d|^hora$/.test(o.id)) { const k = g[o.id] = g[o.id] || { b: [] }; if (o.k === 't') k.t = o.s; if (o.k === 'img') k.b.push(o.src.slice(14, 16)); } return Object.values(g).map(k => k.t + ' ' + k.b.join(' ')); };
+  const ti = vir('jueves-bienestar', { ciudad: 'Tijuana', pais: 'México' }), ba = vir('liderazgo-global', { ciudad: 'Buenos Aires', pais: 'Argentina' });
+  check(ti.includes('8:00 PM mx') && ti.includes('10:00 PM mx sv gt hn cr us') && ti.includes('11:00 PM pa ec pe ca co us'), 'evento de Tijuana: su hora y la de los demás, también la de Ciudad de México', ti);
+  check(ba.includes('8:00 PM cl br ar') && ba.includes('6:00 PM co ec pe pa ca'), 'evento de Buenos Aires: aparece la bandera de Argentina con su hora', ba);
+  const sj = M.flyOps({ ...E('A'), tipo: 'academia', ciudad: 'San José', pais: 'Costa Rica' });
+  check(textos(sj).includes('S A N   J O S É') && M.flyClave(E('A')) !== M.flyClave({ ...E('A'), ciudad: 'San José', pais: 'Costa Rica' }), 'el flyer lleva la ciudad del evento y se vuelve a armar si cambia', textos(sj));
+  check(['HORA DE TIJUANA', 'HORA DE COSTA RICA'].every((h, i) => JSON.stringify(M.flyOps({ ...E('A'), tipo: 'sala-vip', ...V, ...[{ ciudad: 'Tijuana', pais: 'México' }, { ciudad: 'San José', pais: 'Costa Rica' }][i] }).ops).includes(h)), 'Sala VIP dice de qué lugar es la hora');
+  check(M.AMERICA.every(p => existsSync(`public/flyer/bandera-${p.c}.png`)), 'cada país del continente tiene su bandera');
+  check(M.AMERICA.every(p => p.ciudades.length && p.ciudades.every(c => { try { new Intl.DateTimeFormat('es', { timeZone: c.z }); return true; } catch { return false; } })), 'y cada ciudad una zona horaria válida');
+  check(ju['6:00 PM'] === 'us' && ju['9:00 PM'] === 'ca pr do cl us' && ju['10:00 PM'] === 'br', 'en julio se corren solos con el horario de verano', ju);
+}
+// Pulido del 31 dic: nombres del mismo tamaño, Coffee sin rango, ciudades de Estados Unidos y hora con su país
+{ const M = mo.M, dos = [{ id: 'l1', nombre: 'Luis Fernando Prueba', rango: 'Diamante Royal', genero: 'M', foto: foto2 }, { id: 'l2', nombre: 'Eva Paz', rango: 'Diamante', genero: 'F', foto: foto2 }], V = { formato: 'Virtual', lugar: 'Zoom', direccion: '', horaInicio: '20:00', hora: '8:00 PM', modo: 'gratis', fecha: '2027-01-14' };
+  const de = (tipo, spk, x) => M.flyOps({ ...E('A'), tipo, orador: '', oradoresIds: [], oradorId: '', ...x, flyerEd: { ov: {}, mas: [], spk } }).ops;
+  const tam = ops => [...new Set(ops.flatMap(o => (o.items || o.runs || [o]).filter(i => /^(luis fernando prueba|eva paz)/i.test(i.s || '')).map(i => i.sz)))];
+  for (const [tipo, x] of [['academia'], ['coffee'], ['sala-vip', V], ['liderazgo-global', V], ['jueves-bienestar', V]]) { const t = tam(de(tipo, dos, x)); check(t.length === 1 && t[0] > 15, tipo + ': los dos nombres salen del mismo tamaño', t); }
+  for (const n of [1, 2]) { const o = de('coffee', dos.slice(0, n)); check(!o.some(k => /pin-/.test(k.src || '')) && !/diamante|royal/i.test(JSON.stringify(o.map(k => k.items || k.runs || k.s || ''))), `Coffee con ${n}: sin pin ni rango`); }
+  const j = textos({ ops: de('jueves-bienestar', dos, V) }); check(['Los Ángeles', 'Chicago', 'Miami'].every(c => j.includes(c)), 'Jueves: cada bandera de Estados Unidos lleva su ciudad', j);
+  check(textos({ ops: de('sala-vip', dos, V) }).some(s => /8:00 PM.*HORA DE COLOMBIA/.test(s)), 'Sala VIP dice de qué país es la hora');
+  // brazo cortado de tajo por el borde de la foto: se desvanece; el otro lado queda igual
+  const W = 200, H = 300, a = new Uint8ClampedArray(W * H * 4); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (y < 100 ? Math.hypot(x - 90, y - 60) < 38 : x < 110 + (y - 100) * .3) a.set([40, 50, 80, 255], (y * W + x) * 4);
+  M.flyCut(a, W, H); const al = (x, y) => a[(y * W + x) * 4 + 3]; check(al(0, 220) < 60 && al(60, 220) === 255 && al(120, 220) === 255, 'el brazo cortado por el borde de la foto se desvanece y el resto no se toca', [al(0, 220), al(60, 220), al(120, 220)]);
 }
 // Masterclass: es para invitados, así que nada de rangos, pines ni negocio
 { const M = mo.M; await M.upd('oradores', 'o-ana', { nombreFlyer: 'Diamante Ana Pérez' });

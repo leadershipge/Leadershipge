@@ -117,9 +117,13 @@ export async function dibujarFlyer(lib: LibImagen, r: Receta, pieza: (ruta: stri
   const anchos = new Map<string, number>();
   const cien = async (f: string, s: string) => { const k = f + '|' + s; let w = anchos.get(k); if (w == null) { w = (await texto(f, 100, s, 0xffffffff)).width; anchos.set(k, w!); } return w!; };
   const mide = async (f: string, sz: number, s: string) => ((/\s$/.test(s) ? await cien(f, s + '.') - await cien(f, '.') : await cien(f, s)) * sz) / 100;
+  // Para ubicar una línea se mide al tamaño real: en letra pequeña los pixeles redondean y sale más ancha que la proporción
+  const reales = new Map<string, number>();
+  const real = async (f: string, sz: number, s: string) => { const k = f + '|' + sz + '|' + s; let w = reales.get(k); if (w == null) { w = (await texto(f, sz, s, 0xffffffff)).width; reales.set(k, w!); } return w!; };
+  const ocupa = async (f: string, sz: number, s: string) => /\s$/.test(s) ? await real(f, sz, s + '.') - await real(f, sz, '.') : await real(f, sz, s);
   const linea = async (o: any, X: number, Y: number) => {
-    const rs = o.runs || [o]; let sz = o.sz; let an: number[] = await Promise.all(rs.map((t: any) => t.s ? mide(t.f, sz, t.s) : 0)); let w = an.reduce((a: number, b: number) => a + b, 0);
-    if (o.w && w > o.w) { sz = sz * o.w / w; an = await Promise.all(rs.map((t: any) => t.s ? mide(t.f, sz, t.s) : 0)); w = an.reduce((a: number, b: number) => a + b, 0); }
+    const rs = o.runs || [o]; let sz = o.sz; let an: number[] = await Promise.all(rs.map((t: any) => t.s ? ocupa(t.f, sz, t.s) : 0)); let w = an.reduce((a: number, b: number) => a + b, 0);
+    if (o.w && w > o.w) { sz = sz * o.w / w; an = await Promise.all(rs.map((t: any) => t.s ? ocupa(t.f, sz, t.s) : 0)); w = an.reduce((a: number, b: number) => a + b, 0); }
     let px = o.al === 'c' ? X - w / 2 : o.al === 'r' ? X - w : X;
     for (let i = 0; i < rs.length; i++) {
       const t = rs[i]; if (!t.s) continue;

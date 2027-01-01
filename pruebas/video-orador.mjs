@@ -64,6 +64,7 @@ check(graph.some(g => g.to === T.ana && g.template?.name === 'la_orador_video'),
 let r = await toca(T.ana, 'Ver qué decir'); let t = cuerpo(r[0]);
 check(/sábado 23 de enero a las 2:00 p\. m\./.test(t) && /Auditorio Central, Pereira/.test(t) && /socios e invitados/.test(t) && /Ana Pérez/.test(t) && /30 segundos/.test(t) && /No prometas ingresos/.test(t) && t.length < 4096, 'le explica qué decir: fecha con AM/PM, lugar, para quién y ejemplo', t);
 r = await toca(T.beto, 'Ver qué decir'); check(/No es para invitados/.test(cuerpo(r[0])) && !/trae a esa persona/.test(cuerpo(r[0])), 'el de Academia le habla solo a los socios', cuerpo(r[0]));
+check(/Guadalajara/.test(JSON.stringify(mo.M.vidGuion({ ...E('A'), ciudad: 'Guadalajara', pais: 'México' }))) && !/Pereira/.test(JSON.stringify(mo.M.vidGuion({ ...E('A'), ciudad: 'Guadalajara', pais: 'México' }))), 'si el evento es en otra ciudad, el guion dice esa y no la de la mesa', mo.M.vidGuion({ ...E('A'), ciudad: 'Guadalajara', pais: 'México' }));
 const tipos = Object.keys(mo.M.VID_TIPOS), G = tp => mo.M.vidGuion({ ...E('A'), tipo: tp, tema: 'Un tema' });
 check(tipos.length === 11 && new Set(tipos.map(G)).size === 11 && tipos.every(k => !/undefined|NaN/.test(G(k))), 'cada tipo de evento tiene su propio guion', tipos);
 check(tipos.every(k => { const n = G(k).split('_')[1].split(/\s+/).length; return n > 40 && n < 85; }), 'los ejemplos caben en 30 segundos', tipos.map(k => k + ' ' + G(k).split('_')[1].split(/\s+/).length));
