@@ -3,7 +3,7 @@
 import { avisoApagado, aGraph, bajarMedia, e164, enviar, leerWebhook, puedeEnviar, type Entrante, type Plantilla } from './meta.ts';
 import type { Escritura } from './motor.ts';
 import { ciudadesDe, mensajesApoyo, mensajesCiudad, mensajesConfirmado, YA_ENVIE, type Mensaje } from './registro.ts';
-import { guiar, menuVisitante, type DepsGuia, type Salida } from './guia.ts';
+import { guiar, menuVisitante, respuestaComprobante, SOLO_TEXTO, type DepsGuia, type Salida } from './guia.ts';
 import { flyersPendientes, recibirImagen, type DepsFlyer } from './flyer-servicio.ts';
 
 type Fila = { col: string; id: string; mesa_id: string | null; data: any; actualizado?: string };
@@ -30,6 +30,7 @@ type Motor = Awaited<ReturnType<typeof import('./motor.ts').crearMotor>>;
 export type Ctx = { almacen: Almacen; motor: () => Promise<Motor>; meta: { token: string; phoneId: string }; fetch: (u: string, i?: any) => Promise<Response>; app: string; ahora?: () => number;
   ia?: (texto: string, tel: string) => Promise<string | null>;     // asistente con IA (Claude) para el texto libre
   fotoPerfil?: (tel: string, bajar: () => Promise<{ bytes: Uint8Array; mime: string } | null>) => Promise<string | null>; // foto para flyers que la persona manda por WhatsApp
+  comprobante?: (tel: string, bytes: Uint8Array, mime: string) => Promise<any>;   // lee el comprobante de pago que manda quien no tiene cargo
   guia?: DepsGuia;                                           // botones y pasos de lo que más se repite: va antes que la IA
   flyer?: DepsFlyer };                                       // flyers automáticos de los eventos semanales // foto para flyers que la persona manda por WhatsApp
 
@@ -134,6 +135,14 @@ async function atender(e: Entrante, ctx: Ctx): Promise<string> {
   if (!pase.ok && aj?.envio_real !== true) return 'ignorado: ' + pase.motivo;
   const abierto = pase.ok ? aj : { ...(aj || {}), solo_numeros: [] };
   const libre = e.tipo === 'texto' && !e.media && !e.inp?.id ? String(e.inp?.txt || '').trim() : '';
+  // Audios y videos, de cualquier persona: solo texto (un aviso por minuto aunque mande varios seguidos)
+  if (SOLO_TEXTO[e.tipo]) {
+    const k = 'audio:' + e164(e.de), t = (ctx.ahora || Date.now)(), s = await ctx.almacen.sesion(k);
+    if (s?.t && t - Date.parse(s.t) < 60e3) return e.tipo + ': ya avisado';
+    await ctx.almacen.guardarSesion(k, { t: new Date(t).toISOString() });
+    await mandar({ id: 'solotexto-' + e.wamid, telefono: e.de, codigo: 'LIBRE', texto: SOLO_TEXTO[e.tipo] }, ctx, await ctx.motor(), abierto, true);
+    return e.tipo + ': solo texto';
+  }
   if (e.tipo === 'texto' && OLVIDO.test(e.inp?.txt || '')) return await recuperarClave(e, ctx, abierto);
   const mo = await ctx.motor();
   // Varios cargos con el mismo WhatsApp: se recuerda con cuál está trabajando. Un botón de un aviso es del cargo de ese aviso.
@@ -152,6 +161,13 @@ async function atender(e: Entrante, ctx: Ctx): Promise<string> {
   if (e.media?.tipo === 'foto' && e.media.id && ctx.fotoPerfil) {
     const t = await ctx.fotoPerfil(e164(e.de), () => bajarMedia(e.media!.id!, ctx.meta, ctx.fetch));
     if (t) { await mandar({ id: 'foto-' + e.wamid, telefono: e.de, codigo: 'LIBRE', texto: t }, ctx, mo, abierto, true); return 'foto de perfil'; }
+  }
+  // Foto o PDF de alguien sin cargo: casi siempre es el comprobante de sus boletas
+  if (!q && e.media?.id && ctx.comprobante) {
+    const b = await bajarMedia(e.media.id, ctx.meta, ctx.fetch);
+    const r = b ? await ctx.comprobante(e164(e.de), b.bytes, b.mime || e.media.mime).catch(err => { console.error('comprobante', (err as any)?.message || err); return null; }) : null;
+    await enSerie(r ? respuestaComprobante(r) : ['No pude leer la imagen en este momento. Mándamela otra vez en unos minutos 🙏'], 'comp-' + e.wamid, e.de, ctx, mo, abierto, true);
+    return 'comprobante: ' + (!r ? 'no se pudo leer' : r.error ? 'error' : !r.legible ? 'no legible' : r.repetido ? 'ya registrado' : 'leído');
   }
   const idG = String(e.inp?.id || '');
   if (!pase.ok && !q && !((ctx.ia || ctx.guia) && libre) && !(ctx.guia && (idG === 'menu' || idG.startsWith('g:')))) return 'ignorado: ' + pase.motivo;

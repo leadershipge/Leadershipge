@@ -21,6 +21,23 @@ export async function manejar(entrada: { evento?: unknown; foto?: unknown }, ori
   return await d.guardar(evento, origen, h, datos);
 }
 
+// El mismo comprobante, pero mandado por WhatsApp (foto o PDF tal como llega de Meta). Lo usa el bot (_compartido/deno.ts).
+export type DepsWa = Omit<Deps, 'huella' | 'leer'> & { huella: (b: Uint8Array) => Promise<string>; leer: (base64: string, mime: string) => Promise<Datos | null> };
+export async function leerComprobante(evento: string, origen: string, bytes: Uint8Array, mime: string, d: DepsWa) {
+  const m = String(mime || '').split(';')[0].trim().toLowerCase();
+  if (!evento) return { error: 'En este momento no hay boletas abiertas.' };
+  if (!/^(image\/(jpeg|png|webp)|application\/pdf)$/.test(m)) return { error: 'Solo puedo leer fotos o PDF de comprobantes.' };
+  if (bytes.length > 3.5 * 1024 * 1024) return { error: 'Ese archivo pesa mucho. Mándame una captura de pantalla del comprobante.' };
+  const h = await d.huella(bytes);
+  const p = await d.permiso(evento, origen, h);
+  if (p?.lectura) return p.lectura;
+  if (p?.error) return { error: p.error };
+  let t = ''; for (let i = 0; i < bytes.length; i += 8192) t += String.fromCharCode(...bytes.subarray(i, i + 8192));
+  let datos: Datos | null = null;
+  try { datos = await d.leer(btoa(t), m); } catch (e) { console.error('comprobante wa', (e as Error)?.message || e); return null; }
+  return await d.guardar(evento, origen, h, datos);
+}
+
 export const INSTRUCCIONES = `Te llega la foto o captura de un comprobante de pago colombiano (Bre-B, transferencia de Bancolombia, Nequi, Daviplata u otro banco).
 Lee solo lo que se ve en la imagen. No adivines ni completes datos que no aparecen.
 - legible: true si es un comprobante de pago y se leen el valor, la fecha y la hora. false si no es un comprobante, está cortado o no se lee.

@@ -62,6 +62,24 @@ r = await manda(V, 'mi clave es de ana@ejemplo.co'); check(r === 'ia', 'Si la IA
 await manda(V, 'olvidé mi contraseña'); check(/boletas\.leadershipamericas\.com/.test(cuerpo()), 'Olvidó la contraseña y no tiene cuenta: también explica la de boletas', env);
 await manda(V, B('g:i:royal:')); check(!inv.length && ids().length === 3, 'Sin registro no crea links aunque mande el id de un botón', env);
 
+console.log('\n== Comprobantes y audios');
+const fotoDe = (de, type = 'image', mime = 'image/jpeg') => ({ media: { type, [type]: { id: 'M1', mime_type: mime } } });
+const mandaM = async (de, type, mime) => { env = []; const x = fotoDe(de, type, mime).media; const r = await procesarWebhook({ entry: [{ changes: [{ value: { messages: [{ from: de, id: 'e' + ++n, timestamp: String(Math.floor(Date.now() / 1000)), ...x }] } }] }] }, ctx); return r[0]; };
+const red = ctx.fetch; ctx.fetch = async (u, i) => i?.body ? red(u, i) : /M1$/.test(u) ? new Response(JSON.stringify({ url: 'https://x/f', mime_type: 'image/jpeg' })) : new Response(new Uint8Array([1, 2, 3]));
+let L = { legible: true, exitosa: true, llave_ok: true, repetido: false, valor: 60000, fecha: '2026-12-28T19:31' }; const leidos = [];
+ctx.comprobante = async (...a) => { leidos.push(a); if (L instanceof Error) throw L; return L; };
+ia.length = 0; r = await mandaM(V, 'image'); check(r === 'comprobante: leído' && /\$60\.000/.test(cuerpo()) && /28 dic, 7:31 p\. m\./.test(cuerpo()) && /falta registrarlo/.test(cuerpo()) && !/⚠️/.test(cuerpo()) && leidos[0][0] === V && limites(), 'Foto de quien no está registrado (y fuera del piloto): lee valor y fecha, y dice qué sigue', [r, env]);
+L = { ...L, exitosa: false, llave_ok: false }; await mandaM(V, 'document', 'application/pdf'); check(/exitosa/.test(cuerpo()) && /llave de Leadership/.test(cuerpo()) && limites(), 'Avisa si no fue exitosa o no va a la llave', env);
+L = { ...L, repetido: true }; await mandaM(V, 'image'); check(/ya está registrado/.test(cuerpo()) && !/falta registrarlo/.test(cuerpo()) && limites(), 'Ya usado en una compra: lo dice y manda al portal', env);
+L = { legible: false }; await mandaM(V, 'image'); check(/No alcanzo a leer/.test(cuerpo()) && limites(), 'No es un comprobante o está cortado', env);
+L = { error: 'Hiciste muchos intentos. Espera una hora o escribe los datos a mano.' }; await mandaM(V, 'image'); check(/Espera una hora$/.test(cuerpo()) || /Espera una hora/.test(cuerpo()) && !/a mano/.test(cuerpo()), 'Límite de intentos', env);
+L = new Error('sin créditos'); r = await mandaM(V, 'image'); check(/Mándamela otra vez/.test(cuerpo()), 'Si la lectura falla, lo dice', [r, env]);
+const nl = leidos.length; await mandaM(CAP, 'image'); check(leidos.length === nl, 'La foto de un capitán sigue siendo de sus tareas', env);
+for (const t of [V, CAP]) { r = await mandaM(t, 'audio'); check(r === 'audio: solo texto' && /no me envíes audios/.test(cuerpo()) && env.length === 1, 'Audio: solo texto', [r, env]); }
+r = await mandaM(V, 'audio'); check(!env.length, 'Varios audios seguidos: un solo aviso', r);
+r = await mandaM(V, 'sticker'); check(!env.length, 'Un sticker de alguien sin registro no se responde', r);
+check(!ia.length, 'Nada de esto pasa por el asistente con IA');
+
 console.log('\n== Con cargo'); ia.length = 0;
 r = await manda(CAP, 'hola'); check(r === 'guia' && ids()[0] === `g:i:capitan_comite:${mesaCap}` && ids().includes('go:crear') && ids().includes('g:foto') && limites(), 'Capitán de mesa: sus pasos', [r, env]);
 await manda(CAP, B(ids()[0])); check(inv.at(-1)[1] === 'capitan_comite' && env.length === 2 && /al grupo/.test(cuerpo()) && /\/r\/TOK/.test(cuerpo()), 'Un toque: link de sus capitanes de comité', env);

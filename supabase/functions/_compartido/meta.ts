@@ -54,7 +54,8 @@ export function leerWebhook(p: any): { mensajes: Entrante[]; estados: Estado[] }
         const x = m[m.type] || {};
         const tipo = m.type === 'image' ? 'foto' : 'doc';
         mensajes.push({ ...base, tipo, inp: { caption: String(x.caption || '').slice(0, 300) }, media: { id: String(x.id || ''), mime: String(x.mime_type || ''), nombre: String(x.filename || (tipo === 'foto' ? 'foto.jpg' : 'documento')), tipo } });
-      } else mensajes.push({ ...base, tipo: 'otro', inp: { txt: '' } });
+      } else if (m.type === 'audio' || m.type === 'video') mensajes.push({ ...base, tipo: m.type, inp: { txt: '' } });
+      else mensajes.push({ ...base, tipo: 'otro', inp: { txt: '' } });
     }
     for (const s of v.statuses || []) estados.push({ wamid: String(s.id || ''), estado: String(s.status || ''), cuando: new Date(Number(s.timestamp || 0) * 1000 || Date.now()).toISOString(), error: (s.errors || []).map((e: any) => `${e.code} ${e.title || e.message || ''}`.trim()).join('; ') });
   }

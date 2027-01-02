@@ -9,6 +9,7 @@ import { almacenSupabase, motorCompartido, type Ctx } from './servidor.ts';
 import Anthropic from 'npm:@anthropic-ai/sdk@1.25.0';
 import { responderIA, fotoPerfil } from './asistente.ts';
 import { armarFlyer } from './flyer.ts';
+import { leerComprobante, INSTRUCCIONES, ESQUEMA, datosDe } from '../boletas-comprobante/logica.ts';
 import type { DepsFlyer } from './flyer-servicio.ts';
 
 const env = (k: string) => Deno.env.get(k) || '';
@@ -50,6 +51,25 @@ export function contexto(): Ctx {
     });
   }
   const rpcS = async (f: string, a: Record<string, unknown>) => { const r = await sb.rpc(f, a); if (r.error) throw new Error(r.error.message); return r.data; };
+  // Comprobantes de boletas por WhatsApp: la misma lectura, los mismos límites y la misma tabla que la página
+  let comprobante: Ctx['comprobante'];
+  if (env('ANTHROPIC_API_KEY')) {
+    const claude = new Anthropic({ apiKey: env('ANTHROPIC_API_KEY') });
+    const hex = async (x: Uint8Array) => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', x as BufferSource))).map(b => b.toString(16).padStart(2, '0')).join('');
+    comprobante = async (tel, bytes, mime) => {
+      const ev = ((await rpcS('asistente_boletas', {})) as any[] || []).find(e => e.asignacion_abierta);
+      return await leerComprobante(ev?.id || '', await hex(new TextEncoder().encode('wa:' + tel)), bytes, mime, {
+        huella: hex,
+        permiso: (e, o, h) => rpcS('bol_lectura_permiso', { p_evento: e, p_origen: o, p_huella: h }),
+        guardar: (e, o, h, d) => rpcS('bol_lectura_guardar', { p_evento: e, p_origen: o, p_huella: h, p_datos: d }),
+        leer: async (data, media_type) => datosDe(await claude.beta.messages.create({
+          model: 'claude-opus-5-5', max_tokens: 4000, betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default',
+          output_config: { effort: 'low', format: { type: 'json_schema', schema: ESQUEMA } }, system: INSTRUCCIONES,
+          messages: [{ role: 'user', content: [{ type: media_type === 'application/pdf' ? 'document' : 'image', source: { type: 'base64', media_type, data } }, { type: 'text', text: 'Lee este comprobante.' }] }],
+        } as any)),
+      });
+    };
+  }
   const guia: Ctx['guia'] = {
     perfil: t => rpcS('asistente_perfil', { p_tel: t }),
     boletas: () => rpcS('asistente_boletas', {}),
@@ -82,7 +102,7 @@ export function contexto(): Ctx {
     },
     bajar: async url => { const r = await fetch(url); return r.ok ? new Uint8Array(await r.arrayBuffer()) : null; },
   };
-  ctx = { almacen, motor, meta: { token: env('WA_TOKEN'), phoneId: env('WA_PHONE_ID') }, fetch, app, ia, guia, fotoPerfil: fp, flyer };
+  ctx = { almacen, motor, meta: { token: env('WA_TOKEN'), phoneId: env('WA_PHONE_ID') }, fetch, app, ia, guia, comprobante, fotoPerfil: fp, flyer };
   return ctx;
 }
 // Revisión de un despliegue: arma un flyer de prueba en memoria (sin subir nada) y devuelve su tamaño

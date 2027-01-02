@@ -1,7 +1,7 @@
 // Lectura del comprobante con IA (migración 0018 y Edge Function boletas-comprobante), sin llamar a Claude: la IA se simula.
 // Uso: node pruebas/boletas-ia.mjs · Todos los nombres y pagos son inventados.
 import {crearBase,U} from './boletas-base.mjs';
-import {manejar,datosDe,ESQUEMA} from '../supabase/functions/boletas-comprobante/logica.ts';
+import {leerComprobante,manejar,datosDe,ESQUEMA} from '../supabase/functions/boletas-comprobante/logica.ts';
 let ok=0,mal=0;const check=(c,m,d)=>{c?ok++:mal++;console.log((c?'PASS ':'FAIL ')+m+(!c&&d!=null?'  :: '+JSON.stringify(d).slice(0,300):''))};
 const {db,rpc}=await crearBase();
 const E='elite-2027',co=t=>'c'+t+'@ejemplo.co',cl=t=>'clave-'+t.slice(-3);
@@ -52,6 +52,18 @@ const L7=await guardar('g',lee({fecha:'2026-12-23',hora:'09:00',operacion:'OP-7'
 r=await rpc(null,'bol_reclamar',{p_evento:E,p_nombre:'Nadie Pago Aun',p_monto:120000,p_fecha:'2026-12-23 09:00',p_correo:co('3005550108'),p_clave:cl('3005550108'),p_comprobante:FOTO('g'),p_lectura:L7.id});const T7=r.token;
 r=await rpc(null,'bol_compra',{p_token:T7});check(r.estado==='verificando'&&r.cupos.length===2,'Pago que aún no está en el archivo: pedido con sus cupos',r);
 r=(await db.query(`select usada is not null u from bol_lecturas where id=$1`,[L7.id])).rows[0];check(r.u,'Y su comprobante ya no sirve para otra compra',r);
+
+console.log('\n### Por WhatsApp');
+{const sha=async b=>'wa'+Buffer.from(b).toString('hex');let n=0,D=lee({hora:'22:18',operacion:'OP-WA'});
+const d={huella:sha,permiso:(e,o,h)=>srv('bol_lectura_permiso',{p_evento:e,p_origen:o,p_huella:h}),guardar:(e,o,h,x)=>srv('bol_lectura_guardar',{p_evento:e,p_origen:o,p_huella:h,p_datos:x}),leer:async()=>{n++;return D}};
+const W=(b,m='image/jpeg')=>leerComprobante(E,'wa1',new Uint8Array(b),m,d);
+r=await srv('asistente_boletas',{});check(r.find(e=>e.asignacion_abierta)?.id===E,'El servidor sabe cuál evento está abierto',r);
+r=await W([1,2]);check(r.legible&&r.valor===60000&&!r.repetido&&n===1,'El bot lee la foto',r);
+r=await W([1,2]);check(r.legible&&n===1,'La misma foto no se vuelve a pagar',n);
+const P=await guardar('wa',D);check(P.legible&&!P.repetido,'Leerla por WhatsApp no impide subirla después en la página',P);
+r=await recl('Grupo Numero8 Vivo','3005550109',{p_comprobante:FOTO('wa'),p_lectura:P.id,p_fecha:'2026-12-20 22:18'});check(r.token&&await conf(r.token),'Y la página la aprueba normal',r);
+r=await W([1,2]);check(r.repetido,'Después, el bot dice que ya está registrada',r);
+r=await W([1],'image/heic');check(/Solo puedo leer/.test(r.error),'Otro tipo de archivo: lo dice',r);}
 
 console.log('\n### Límites');
 for(let i=0;i<20;i++)await guardar('lim'+i,null,'ip-abuso');

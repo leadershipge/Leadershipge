@@ -74,6 +74,24 @@ async function visitante(tema: string, d: DepsGuia): Promise<Salida[]> {
   return [{ texto: '🦁 *Registro en las mesas*\n\nEl registro es por invitación: tu líder te manda un link.\n\n1️⃣ Pídele el link a tu capitán.\n2️⃣ Ábrelo y llena tus datos.\n3️⃣ Al final, toca el botón para confirmar por este WhatsApp.\n\n¿Ya te registraste y no confirmaste? Escríbeme *CONFIRMAR* y tu código.', botones: [AYUDA, MENU] }];
 }
 
+// ---------- Comprobantes y audios ----------
+export const SOLO_TEXTO: Record<string, string> = {
+  audio: '🎙️ No puedo escuchar audios. Por favor no me envíes audios: *escríbeme solo texto* y con gusto te ayudo 🙏',
+  video: '🎥 No puedo ver videos. Por favor *escríbeme solo texto* y con gusto te ayudo 🙏',
+};
+const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+const cuando = (f: unknown) => { const m = String(f || '').match(/^\d{4}-(\d\d)-(\d\d)T(\d\d):(\d\d)/); if (!m) return ''; const h = +m[3]; return `${+m[2]} ${MESES[+m[1] - 1]}, ${h % 12 || 12}:${m[4]} ${h < 12 ? 'a. m.' : 'p. m.'}`; };
+// r = lectura de la foto (bol_lectura_ver) o { error }. Leerlo aquí no registra el pago: eso se hace en la página, con el usuario.
+export function respuestaComprobante(r: any): Salida[] {
+  const bts = [{ id: 'g:pagada', t: 'Sacar mis QR' }, AYUDA, MENU];
+  if (r?.error) return [{ texto: '⚠️ ' + String(r.error).replace(/ o escribe los datos a mano| Escribe los datos a mano\./g, '').slice(0, 300), botones: [AYUDA, MENU] }];
+  if (!r?.legible) return [{ texto: '🔎 No alcanzo a leer un comprobante de pago en esa imagen.\n\nSi es un comprobante, mándame otra foto donde se vean completos *el valor, la fecha y la hora*.\n\nSi es otra cosa, escríbeme en texto qué necesitas.', botones: bts }];
+  const dato = `🧾 *Leí tu comprobante*\n\n💵 Valor: *${cop(r.valor)}*${cuando(r.fecha) ? `\n🗓️ Fecha: ${cuando(r.fecha)}` : ''}`;
+  if (r.repetido) return [{ texto: `${dato}\n\n✅ Este comprobante *ya está registrado* en una compra. No pagues otra vez.\n\nPara ver tus QR entra a ${WEB_BOLETAS} y toca *Entrar a mi portal*.\n\n¿No lo registraste tú? Toca *Hablar con alguien*.`, botones: [{ id: 'g:entrar', t: 'No puedo entrar' }, AYUDA, MENU] }];
+  const ojo = (r.exitosa ? '' : '\n\n⚠️ No dice que la transferencia fue *exitosa*. Revisa en tu banco que sí haya salido.') + (r.llave_ok ? '' : '\n\n⚠️ No veo la llave de Leadership en el comprobante. Revisa que el pago sí haya sido para nosotros.');
+  return [{ texto: `${dato}${ojo}\n\n*Todavía falta registrarlo* para tener tus QR:\n1️⃣ Entra a ${WEB_BOLETAS}\n2️⃣ Si ya hiciste tu pedido, toca *Entrar a mi portal*. Si no, toca *Ya pagué y no tengo usuario*.\n3️⃣ Sube esta misma foto.\n\nNo pagues otra vez.`, botones: bts }];
+}
+
 // ---------- Con cargo ----------
 // Los pasos que más repite cada cargo, en orden. go:… los atiende el motor de la plataforma.
 function pasosDe(r: any, i: number, e: Entra): Seccion['filas'] {
