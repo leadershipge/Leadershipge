@@ -4188,16 +4188,15 @@ const FLY_PROPIO={
   else sp.forEach((s,i)=>{const lar=n>2&&sp.some(o=>flyAncho(o.nombre,22)*.92>180),q=n===2?[[670,1052],[922,1052]][i]:lar?[[670,1013],[922,1013],[n===3?796:670,1094],[922,1094]][i]:[[670,1030],[922,1030],[n===3?796:670,1110],[922,1110]][i],pin=flyPin(s.rango),Q=pin?(n===2?76:56):0,an=240-Q-10,sz=n===2?flyPar(sp.map(o=>flyMitad(o.nombre)),29,252-86):22,tw=n===2?Math.min(an,Math.max(flyAncho(flyMitad(s.nombre),sz)*.92,flyAncho(s.rango||'Empresario',sz*.62))):Math.min(an,Math.max(s.nombre.length*sz*.52,s.rango.length*sz*.4)),x=q[0]-(Q+10+tw)/2;Img('nom:'+s.id,pin,x,q[1]-(n===2?18:22),Q,Q);
     Col('nom:'+s.id,x+Q+10,q[1]+(n===2?14:2),an,'l',[{s:s.nombre,f:L,sz,c:B,n:2,gap:4},{s:s.rango||(s.fem?'Empresaria':'Empresario'),f:'montserrat-700',sz:Math.max(16,sz*.62),c:O2}]);Object.assign(ops[ops.length-1],{gx:q[0],tope:1154})});
   T('via','VÍA',837,1200,'montserrat-700',22,V,{al:'c'})}};
-// Franja de datos: cada dato va en su propio recuadro (apertura, inicio, boletería y lugar), con su ícono y su título arriba,
-// todos del mismo alto y con el mismo espacio entre ellos. El lugar toma el ancho que sobra.
+// Franja de datos, igual en todos: ícono grande, título y dato, con una línea entre uno y otro (apertura, inicio, boletería y lugar).
+// El lugar toma el ancho que sobra. Las Masterclass llevan además la fecha de primera.
 const flyBloques=({lug,d,ini,ap,bol,precio})=>[ap&&{id:'apertura',ic:'hora',l:'APERTURA',v:ap,w:172},{id:'inicio',ic:'inicio',l:'INICIO',v:ini,w:172},{id:'boleta',ic:'boleta',l:bol.l,v:precio,w:194},{id:'lugar',ic:'lugar',l:'LUGAR',v:lug.toUpperCase(),sub:d.dir}].filter(Boolean);
-function flyFranja({ops,T,Col,Img},B,o){const X=40,W=1000,G=14,B1='#FFFFFF';const libre=W-G*(B.length-1)-B.reduce((a,b)=>a+(b.w||0),0);let x=X;
- for(const b of B){const w=b.w||libre,cx=x+w/2,{y,h}=o;ops.push({id:b.id,k:'caja',x,y,w,h,r:18,c:o.borde},{id:b.id,k:'caja',x:x+2,y:y+2,w:w-4,h:h-4,r:16,c:o.fondo});
-  if(b.dia!==undefined){Col(b.id,cx,y+h*.6,w-20,'c',[{s:b.dia,f:'antonio-700',sz:82,c:o.ac,gap:4},{s:b.l,f:'montserrat-700',sz:19,c:B1}])}
-  else{const lw=Math.min(flyAncho(b.l,17)*1.07,w-52),x0=cx-(lw+32)/2,p=String(b.sub||'').split(' · '),cabe=t=>flyAnc(t,17,'montserrat-500')<=w-24,dos=p.length>1&&!cabe(b.sub)&&cabe(p.slice(0,-1).join(' · '));// «Piso 7» baja completo, no se parte
-   Img(b.id,FLY_DIR+'icono-'+b.ic+'-'+o.ic+'.png',x0,y+15,26,26);T(b.id,b.l,x0+32,y+34,'montserrat-700',17,o.ac,{w:w-52});
-   Col(b.id,cx,y+h*.62,w-24,'c',b.sub!==undefined?[{s:b.v,f:'montserrat-700',sz:23,c:B1,n:h>150?3:2,gap:6},...(dos?[{s:p.slice(0,-1).join(' · '),f:'montserrat-500',sz:19,c:B1,gap:2},{s:p[p.length-1],f:'montserrat-500',sz:19,c:B1}]:[{s:b.sub,f:'montserrat-500',sz:19,c:B1,n:2}])]:[{s:b.v,f:'montserrat-700',sz:31,c:B1}]);ops[ops.length-1].centro=[y+(h>150?53:48),y+h-12]}
-  x+=w+G}}
+function flyFranja({ops,Col,Img},B,o){const X=40,W=1000,B1='#FFFFFF',{y,h,ac}=o,aire=B.length>4?0:34,libre=W-B.reduce((a,b)=>a+(b.w?b.w+aire:0),0),raya='rgba('+[1,3,5].map(i=>parseInt(ac.slice(i,i+2),16)).join(',')+',.6)';let x=X;
+ B.forEach((b,i)=>{const w=b.w?b.w+aire:libre,cx=x+w/2;if(i)ops.push({id:'lineas',k:'caja',x:x-1.5,y:y+4,w:3,h:h-10,r:1.5,c:raya});
+  if(b.dia!==undefined)Col(b.id,cx,y+80,w-20,'c',[{s:b.dia,f:'antonio-700',sz:86,c:ac,gap:8},{s:b.l,f:'montserrat-700',sz:20,c:B1}]);
+  else{Img(b.id,FLY_DIR+'icono-'+b.ic+'-'+o.ic+'.png',cx-31,y,62,62);const lu=b.sub!==undefined,p=String(b.sub||'').split(' · '),cabe=t=>flyAnc(t,16,'montserrat-700')<=w-36,sub=p.length>1&&!cabe(b.sub)&&cabe(p.slice(0,-1).join(' · '))?[p.slice(0,-1).join(' · '),p[p.length-1]]:[b.sub];// «Piso 7» baja completo, no se parte
+   Col(b.id,cx,y+(lu?86:88),w-(lu?36:28),'c',lu?[{s:b.v,f:'montserrat-700',sz:22,c:B1,n:2,gap:6},...sub.map(t=>({s:t,f:'montserrat-700',sz:18,c:ac,n:sub.length>1?1:2,gap:2}))]:[{s:b.l,f:'montserrat-700',sz:21,c:B1,gap:7},{s:b.v,f:'montserrat-700',sz:28,c:ac}]);Object.assign(ops[ops.length-1],{dato:!lu,tope:y+h+14})}
+  x+=w})}
 function flyMaster({e,d,sp,n,ops,T,Col,Img,lug,ini,ap,bol,precio,lbl}){const A=FLY_ST[d.est].acc,B='#FFFFFF',cla=d.est==='master-wellness',V=cla?'#2B4226':B,K=cla?'#FBF4E4':'#0B0F0E',ver=FLY_VER[e.tipo],rgb=cla?'rgba(95,127,76,1)':'rgba('+[1,3,5].map(i=>parseInt(A.slice(i,i+2),16)).join(',')+',1)',uno=n===1,CX=uno?316:540;
  Img('marca',FLY_DIR+'logo-'+(cla?'verde':'blanco')+'.png',CX-49,34,98,80);T('ciudad',d.ciudad,CX,152,'montserrat-700',27,V,{esp:1,al:'c',w:480});
  if(uno){T('tit0',d.tit[0],CX,388,'antonio-700',214,V,{al:'c',w:540});T('tit1',d.tit[1],CX,616,'antonio-700',214,V,{al:'c',w:540})}else T('tit0',d.tit.join(' '),540,352,'antonio-700',190,V,{al:'c',w:960});
@@ -4208,15 +4207,16 @@ function flyMaster({e,d,sp,n,ops,T,Col,Img,lug,ini,ap,bol,precio,lbl}){const A=F
  const tema=e.tema||TEMA_BASE[e.tipo];if(tema)Col('tema',CX,y+(uno?54:40),uno?330:900,'c',[{s:tema,f:'montserrat-500',sz:uno?28:27,c:V,n:uno?4:1}]);
  sp.forEach((s,i)=>{const nm='nom:'+s.id;if(uno){const dos=s.nombre.length*48*.62>860;Col(nm,540,dos?1012:1034,860,'c',[{s:lbl(s),f:'montserrat-700',sz:21,c:A,gap:16},{s:s.nombre,f:'montserrat-700',sz:48,c:B,n:2}])}
   else{const [cx,,w]=L[i],sz=[0,0,36,27,22][n];Col(nm,cx,n===2?1040:1034,w-22,'c',[{s:lbl(s),f:'montserrat-700',sz:n===2?18:16,c:A,gap:n===2?12:9},{s:s.nombre,f:'montserrat-700',sz,c:B,n:n===2?1:2}])}});
- flyFranja({ops,T,Col,Img},[{id:'fecha',dia:d.dia,l:[d.sem.slice(0,3),d.mes].filter(Boolean).join(' · '),w:134},...flyBloques({lug,d,ini,ap,bol,precio})],{y:1140,h:172,ic:d.est,ac:A,fondo:cla?'rgba(58,80,52,1)':'rgba(26,31,29,1)',borde:cla?'rgba(146,143,108,1)':d.est==='master'?'rgba(110,111,118,1)':'rgba(103,126,46,1)'})}
+ flyFranja({ops,Col,Img},[{id:'fecha',dia:d.dia,l:[d.sem.slice(0,3),d.mes].filter(Boolean).join(' · '),w:146},...flyBloques({lug,d,ini,ap,bol,precio})],{y:1158,h:136,ic:d.est,ac:A})}
 for(const k of ['master','master-wellness','master-financiera'])FLY_PROPIO[k]=flyMaster;
 function flyOps(e){return flyAplicar(e,flyAjusta(flyOps0(e)))}
 // Acomoda las columnas a la directriz: si un texto no cabe en sus renglones baja todo el texto parejo (no solo el renglón largo),
 // los nombres de los oradores quedan del mismo tamaño entre sí y ninguno se pega al borde derecho.
 function flyAjusta(r){const N=FLY_NORMA,C=r.ops.filter(o=>o.k==='col'),cabe=(o,t,sz)=>flyLineas(t,o.w,q=>flyAnc(q,sz,t.f)).every(q=>flyAnc(q,sz,t.f)<=o.w),fin=(o,t)=>{let z=t.sz;while(z>N.letra&&!cabe(o,t,z))z-=.5;return z};
  for(const o of C)for(const t of o.items)t.sz=fin(o,t);
- const hs=C.filter(o=>o.centro&&/^(apertura|inicio|boleta)$/.test(o.id)).map(o=>o.items[0]),mh=Math.min(...hs.map(t=>t.sz));hs.forEach(t=>t.sz=mh);
- for(const o of C)if(o.centro){let q=flyCajas(o);const alto=()=>Math.max(...q.map(b=>b[3]))-Math.min(...q.map(b=>b[1]));while(alto()>o.centro[1]-o.centro[0]&&o.items.some(t=>t.sz>N.letra)){o.items.forEach(t=>{t.sz=Math.max(N.letra,t.sz-.5);if(t.gap>2)t.gap-=.5});q=flyCajas(o)}o.y+=(o.centro[0]+o.centro[1])/2-(Math.min(...q.map(b=>b[1]))+Math.max(...q.map(b=>b[3])))/2;o.tope=o.centro[1]+6}
+ // los títulos y los datos de la franja van del mismo tamaño; un lugar largo se achica hasta caber en su alto
+ const hs=C.filter(o=>o.dato);for(const j of [0,1]){const L=hs.map(o=>o.items[j]).filter(Boolean),m=Math.min(...L.map(t=>t.sz));L.forEach(t=>t.sz=m)}
+ for(const o of C)if(o.id==='lugar'&&o.tope)while(Math.max(...flyCajas(o).map(b=>b[3]))>o.tope&&o.items.some(t=>t.sz>N.letra))o.items.forEach(t=>t.sz=Math.max(N.letra,t.sz-.5));
  const ns=C.filter(o=>/^nom:/.test(o.id));if(ns.length>1)for(const j of new Set(ns.flatMap(o=>o.items.map(t=>t.j)))){const T=ns.flatMap(o=>o.items.filter(t=>t.j===j)),m=Math.min(...T.map(t=>t.sz));T.forEach(t=>t.sz=m)}
  // pin y nombre van centrados en su columna; los de una misma columna arrancan en la misma línea
  const gr={};for(const o of ns)if(o.gx){const im=r.ops.find(x=>x.k==='img'&&x.id===o.id),G=im?o.x-im.x:0,w=G+Math.max(...flyCajas(o).map(b=>b[2]))-o.x;(gr[o.gx]=gr[o.gx]||[]).push({o,im,G,w})}
@@ -4293,7 +4293,7 @@ function flyOps0(e){const d=flyData(e),fam=d.fam,sp=d.spk,n=Math.max(1,sp.length
    if(n<3){const P=pin?P2:0,G=pin?14:0,sub=s.rango||lbl(s),sz=sz2,tw=Math.max(flyAncho(s.nombre,sz),flyAncho(sub,n===1?28:24)),x=cx-(P+G+tw)/2;Img(nm,pin,x,n===1?1040:1050,P,P);
     Col(nm,x+P+G,n===1?1096:1094,tw+6,'l',[{s:s.nombre,f:'montserrat-700',sz,c:B,gap:n===1?12:10},{s:sub,f:'montserrat-700',sz:n===1?28:24,c:ac}])}
    else{const P=n===3?96:84;Img(nm,pin,cx-P/2,978,P,P);Col(nm,cx,pin?1102:1070,W-14,'c',[{s:s.nombre,f:'montserrat-700',sz:n===3?27:23,c:B,n:2,gap:5},{s:s.rango,f:'montserrat-700',sz:n===3?20:18,c:ac}])}})}
- flyFranja({ops,T,Col,Img},flyBloques({lug,d,ini,ap,bol,precio}),{y:1184,h:142,ic:sem?'seminario':bas?'basicos':'academia',ac,fondo:sem?'rgba(15,29,62,1)':bas?'rgba(48,20,66,1)':'rgba(13,54,66,1)',borde:sem?'rgba(64,112,156,1)':bas?'rgba(120,84,146,1)':'rgba(24,126,120,1)'});
+ flyFranja({ops,Col,Img},flyBloques({lug,d,ini,ap,bol,precio}),{y:1186,h:136,ic:sem?'seminario':bas?'basicos':'academia',ac});
  return{bg:arte+'.jpg',ops}}
 // Dónde y de qué tamaño va una foto recortada (p, w, h: sus pixeles). Busca el ancho de la cara por el tono de la piel para que todas
 // queden parejas; si no la encuentra, usa el alto. Lo usan el navegador y el servidor.
