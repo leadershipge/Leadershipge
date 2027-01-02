@@ -94,6 +94,24 @@ check((await q(`select data->>'zona' z from docs where col='mesas' and id='la-vi
 check((await rpc(null,'invitacion_ver',{p_token:wc.token})).rol==='capitan_mesa','el link de la ciudad nueva es de capitán de mesa');
 check((await srv('registro_ciudad',{p_tel:'573999999999',p_ciudad:'Cali'})).motivo==='no_zona','quien no es capitán de zona no agrega ciudades por WhatsApp');
 check((await rpc(U.capCali,'invitacion_crear',{p_rol:'capitan_mesa',p_ciudad:'Jamundí'})).fallo,'un capitán de mesa no agrega ciudades');
+// Todos los países: la zona tiene país y sus mesas lo heredan
+{
+  const zp=await rpc(ADM,'invitacion_crear',{p_rol:'capitan_zona',p_ciudad:'norte',p_pais:'Perú'});
+  check(zp.pais==='Perú'&&zp.mesa_id==='zona-norte','zona nueva en Perú',zp);
+  const zm2=await rpc(ADM,'invitacion_crear',{p_rol:'capitan_zona',p_ciudad:'norte',p_pais:'México'});
+  check(zm2.mesa_id==='zona-norte-mexico'&&/México/.test(zm2.mesa),'otra zona Norte en México es otra zona',zm2);
+  check((await rpc(null,'invitacion_ver',{p_token:zp.token})).pais==='Perú','el link muestra el país de la zona');
+  const t=await rpc(ADM,'invitacion_crear',{p_rol:'capitan_mesa',p_ciudad:'Trujillo',p_zona:'zona-norte',p_pais:'Chile'});
+  check(t.mesa_id==='trujillo'&&t.pais==='Perú','la mesa nueva queda en el país de su zona',t);
+  const a=await rpc(ADM,'invitacion_crear',{p_rol:'capitan_mesa',p_ciudad:'Armenia',p_zona:'zona-norte-mexico'});
+  check(a.mesa_id==='armenia-mexico'&&/\(México\)/.test(a.mesa),'una ciudad con el mismo nombre en otro país es otra mesa',a);
+  check((await q(`select data->>'zona' z from docs where id='armenia'`))[0].z==='zona-eje-cafetero','y la de Colombia no cambia');
+  check((await rpc(ADM,'invitacion_crear',{p_rol:'capitan_mesa',p_ciudad:'Trujillo',p_zona:'zona-norte-mexico'})).mesa_id==='trujillo-mexico','Trujillo de México no se cruza con el de Perú');
+  check((await rpc(ADM,'invitacion_crear',{p_rol:'capitan_zona',p_ciudad:'x',p_pais:'Narnia'})).fallo,'un país que no existe no se acepta');
+  check((await rpc(ADM,'invitacion_crear',{p_rol:'capitan_mesa',p_ciudad:'Pasto',p_zona:'armenia'})).fallo,'una mesa local no sirve como zona');
+  const ac=await srv('asistente_accion',{p_user:ADM,p_accion:'mesa_crear',p_args:{ciudad:'Quito',pais:'ecuador'}});
+  check(ac.ok&&(await q(`select data->>'pais' p from docs where id='quito'`))[0]?.p==='Ecuador','el asistente crea una mesa en otro país',ac);
+}
 // Asistente con IA: perfil por número y links a nombre de quien escribe
 const perf=await srv('asistente_perfil',{p_tel:'573000000003'});
 const rz2=(perf?.roles||[]).find(r=>r.rol==='capitan_zona');
@@ -255,9 +273,11 @@ check((await rpc(nu(6),'registro_confirmar',{p_codigo:rc.codigo,p_tel:'1'})).fal
   check(ciudadesDe('Pereira, pereira; Manizales\nArmenia').join()==='Pereira,Manizales,Armenia','las ciudades se separan y no se repiten');
   const ms=mensajesConfirmado({nombre:'Juan Pérez',rol:'capitan_zona',rol_nombre:'Capitán de zona',mesa:'Platinos y Diamantes · Eje Cafetero',links:[{para:'capitan_apoyo',token:'A1'},{para:'capitan_mesa',ciudad:'Pereira',token:'B2'}]},'https://app.leadershipamericas.com/');
   const t=ms[0];
-  check(ms.length===3&&/Juan/.test(t)&&!t.includes('/r/'),'la bienvenida va sin links: cada link va en su propio mensaje',ms);
+  check(ms.length===4&&/Juan/.test(t)&&!t.includes('/r/'),'la bienvenida va sin links: cada link va en su propio mensaje',ms);
   check(/PARA EL GRUPO/.test(ms[1])&&ms[1].includes('/r/A1')&&!ms[1].includes('/r/B2'),'el mensaje del grupo trae solo el link de apoyo',ms[1]);
-  check(/SOLO PARA EL CAPITÁN DE LA MESA DE PEREIRA/.test(ms[2])&&ms[2].includes('/r/B2')&&!ms[2].includes('/r/A1'),'el del capitán de Pereira va aparte y dice que es personal',ms[2]);
+  check(/SOLO PARA EL CAPITÁN DE LA MESA DE PEREIRA/.test(ms[3])&&/No lo compartas en grupos/.test(ms[3])&&ms[3].includes('/r/B2')&&!ms[3].includes('/r/A1'),'el del capitán de Pereira va aparte y dice que es personal',ms[3]);
+  check(/No los compartas en grupos/.test(ms[2])&&/a cada uno por interno/.test(ms[2])&&!ms[2].includes('/r/'),'antes de los links personales va el aviso: a cada uno por interno',ms[2]);
+  check(ciudadesDe(['Medellin. Bello. Rionegro','St. Louis','Lima, Cusco']).join()==='Medellin,Bello,Rionegro,St. Louis,Lima,Cusco','varias ciudades en una casilla también se separan',ciudadesDe(['Medellin. Bello. Rionegro','St. Louis','Lima, Cusco']));
   const sol={nombre:'Ana Ruiz',rol:'capitan_mesa',mesa:'Mesa local · Pereira',ciudad:'Pereira',telefono:'573001112233',aprobadores:[{nombre:'Juan Pérez'}]};
   check(/Juan tiene que decir que sí/.test(textoPendiente(sol))&&/Ana Ruiz/.test(textoSolicitud(sol))&&/mesa de Pereira/.test(textoSolicitud(sol))&&/sigue sirviendo/.test(textoDecidido({...sol,ok:true,si:false})),'los textos de la solicitud dicen quién, para qué y qué sigue');
   check(t.includes('CIUDAD Manizales'),'el mensaje del capitán de zona explica cómo agregar ciudades',t);

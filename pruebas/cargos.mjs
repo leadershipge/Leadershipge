@@ -46,11 +46,25 @@ await g.route('**/*',r=>{const u=new URL(r.request().url());if(u.hostname==='app
 await g.goto('https://app.prueba.co/r/abc123');await g.waitForSelector('#gno');
 check(/¿Eres el capitán de la mesa de Pereira\?/.test(await g.innerText('h1')),'el link personal pregunta primero si es la persona');
 if(process.env.FOTOS)await g.screenshot({path:process.env.FOTOS+'/gate.png'});
+check(/solo para el capitán de la mesa de Pereira/.test(await g.innerText('.quien'))&&/No te registres aquí/.test(await g.innerText('.quien')),'dice para quién es el registro y que los demás no se registren');
 await g.click('#gno');check(/no es para ti/.test(await g.innerText('h1'))&&!(await g.$('#F')),'quien dice que no, no llega al formulario');
 await g.goto('https://app.prueba.co/r/abc123');await g.click('#gsi');check(!!(await g.waitForSelector('#F')),'quien dice que sí, ve el formulario');
 g.inv={ok:true,rol:'delegado',rol_nombre:'Delegado',mesa:'Mesa local · Pereira',comite:'Protocolo',comites:['Protocolo','Finanzas']};
 await g.goto('https://app.prueba.co/r/abc124');await g.waitForSelector('#F');
 check(!(await g.$('#fcom'))&&/comité de Protocolo/.test(await g.innerText('#V')),'en el link de un comité, el comité va fijo y no se puede cambiar');
+check(/solo para los delegados del comité de Protocolo de la mesa Local · Pereira|solo para los delegados del comité de Protocolo/i.test(await g.innerText('.quien')),'en los links de grupo también dice para quién es');
+if(process.env.FOTOS)await g.screenshot({path:process.env.FOTOS+'/delegado.png',fullPage:true});
+// El capitán de Platinos y Diamantes crea las mesas de su zona, en su país
+g.inv={ok:true,rol:'capitan_zona',rol_nombre:'Capitán de Mesa de Platinos y Diamantes',mesa:'Platinos y Diamantes · Norte',zona:'Platinos y Diamantes · Norte',zona_nombre:'Norte',pais:'Perú',personal:true,invita:'Juan Pérez',comites:[],pide_ciudades:true,ciudades:['Piura']};
+await g.goto('https://app.prueba.co/r/abc125');await g.click('#gsi');await g.waitForSelector('#F');
+await g.fill('.ciu','Trujillo');await g.click('#fmas');await g.fill('.ciu >> nth=1','Chiclayo');
+for(const [k,x] of [['fnom','Ana'],['fape','Ruiz'],['ftel','987 654 321'],['fcor','ana@ejemplo.co'],['fcla','clave-larga'],['fedi','Diamante con muchos años en el negocio']])await g.fill('#'+k,x);
+await g.setInputFiles('#ffoto',{name:'a.png',mimeType:'image/png',buffer:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==','base64')});
+await g.waitForFunction(()=>/Lista/.test(document.getElementById('ftxt').textContent));
+if(process.env.FOTOS)await g.screenshot({path:process.env.FOTOS+'/zona.png',fullPage:true});
+const env=g.waitForRequest(r=>r.url().endsWith('/functions/v1/registro')&&r.method()==='POST');await g.click('#fbt');const cu=(await env).postDataJSON();
+check(cu.ciudades.join()==='Trujillo,Chiclayo'&&cu.telefono==='51987654321','crea una mesa por casilla y el WhatsApp lleva el indicativo del país',[cu.ciudades,cu.telefono]);
+check(await g.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'el formulario no se sale de la pantalla del celular');
 await g.goto('https://app.prueba.co/invitar');await g.waitForSelector('[data-apr]');
 if(process.env.FOTOS)await g.screenshot({path:process.env.FOTOS+'/invitar.png',fullPage:true});
 await g.click('[data-apr]:not([data-si])');await g.waitForSelector('#ipen [role=status]');
@@ -59,6 +73,6 @@ const op=await g.$$eval('#irol option',o=>o.map(x=>x.textContent));await g.selec
 const mesas=await g.$$eval('#imes option',o=>o.map(x=>x.value));
 check(op.includes('Diamante de Zona')&&mesas.includes('pereira')&&!mesas.includes('armenia'),'solo ofrece las mesas que no tienen capitán',[op,mesas]);
 await g.click('#I button.pr');await g.waitForSelector('#ires .box');
-check(/en privado/.test(await g.innerText('#ires')),'al crear el link personal dice que va en privado');
+check(/No lo compartas en grupos/.test(await g.innerText('#ires')),'al crear el link personal dice que no va en grupos');
 await c.close();
 console.log(`\nRESUMEN cargos: ${ok} PASS · ${mal} FAIL`);process.exit(mal?1:0);

@@ -37,7 +37,7 @@ export function contexto(): Ctx {
     ia = (texto, tel) => responderIA(texto, tel, {
       claude: req => claude.beta.messages.create(req),
       perfil: t => rpc('asistente_perfil', { p_tel: t }),
-      invitar: (u, rol, mesa, comite, ciudad) => rpc('asistente_invitar', { p_user: u, p_rol: rol, p_mesa: mesa, p_comite: comite, p_ciudad: ciudad }),
+      invitar: (u, rol, mesa, comite, ciudad, pais) => rpc('asistente_invitar', { p_user: u, p_rol: rol, p_mesa: mesa, p_comite: comite, p_ciudad: ciudad, p_pais: pais || null }),
       ciudad: (t, c) => rpc('registro_ciudad', { p_tel: t, p_ciudad: c }),
       accion: (u, nombre, args) => rpc('asistente_accion', { p_user: u, p_accion: nombre, p_args: args }),
       esperarFoto: t => almacen.guardarSesion('foto:' + t.replace(/\D/g, ''), { t: new Date().toISOString() }),

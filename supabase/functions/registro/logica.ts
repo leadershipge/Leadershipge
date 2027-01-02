@@ -51,12 +51,13 @@ export function validar(e: Entrada, inv: any): string | null {
     if (f.bytes.length > FOTO_MAX) return 'La foto pesa mucho: máximo 5 MB.';
     if (edificacionDe(e.edificacion).length < 20) return 'Escribe tu edificación (cómo quieres que te presenten).';
   }
-  if (inv?.pide_ciudades && !(inv.ciudades || []).length && !ciudadesDe(e.ciudades).length) return 'Escribe al menos una ciudad de tu zona.';
+  if (inv?.pide_ciudades && !(inv.ciudades || []).length && !ciudadesDe(e.ciudades).length) return 'Crea al menos una mesa: escribe su ciudad.';
   return null;
 }
 
 export function ciudadesDe(c: unknown): string[] {
-  const l = Array.isArray(c) ? c : String(c ?? '').split(/[,\n;./]+/);
+  // Una ciudad por campo; si alguien escribe varias juntas, también se separan («St. Louis» no)
+  const l = (Array.isArray(c) ? c : [c]).flatMap(x => String(x ?? '').split(/[,\n;/]+|(?<=\p{L}{4})\.(?:\s+|$)/u));
   const vistas = new Set<string>(); const r: string[] = [];
   for (const x of l) { const t = limpia(x, 40); const k = t.toLowerCase(); if (t && !vistas.has(k)) { vistas.add(k); r.push(t); } }
   return r.slice(0, 20);

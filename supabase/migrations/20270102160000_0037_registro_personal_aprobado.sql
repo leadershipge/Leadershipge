@@ -5,6 +5,7 @@
 --  * Cargos de una sola persona (lider_zona, capitan_zona, capitan_mesa): abrir el link o llenar el formulario crea una solicitud.
 --    El cargo se activa cuando quien invitó (o la administración) dice que sí. Con un no, el link sigue sirviendo.
 --  * El link trae todo fijo: zona, mesa y (para los delegados) comité.
+--  * Todos los países: la zona tiene país y sus mesas lo heredan. Dos ciudades con el mismo nombre en países distintos son dos mesas.
 
 -- ---------- 1) Roles ----------
 alter table public.mesas_miembros drop constraint if exists mesas_miembros_rol_check;
@@ -58,19 +59,64 @@ alter table public.registros add column if not exists decidido_por uuid;
 alter table public.registros add column if not exists avisado timestamptz;      -- cuándo se le contó la decisión por WhatsApp
 alter table public.registros add column if not exists ciudades text[];
 
--- La zona por su nombre (la crea si no existe)
-create or replace function privado.reg_zona(p_nombre text) returns text
-language plpgsql security definer set search_path = public as $$
-declare v_n text := initcap(btrim(coalesce(p_nombre,''))); v_id text := 'zona-' || privado.reg_slug(p_nombre);
+-- Países donde hay o habrá mesas (la misma lista de public/registro.html). Sin país es Colombia.
+create or replace function privado.reg_pais(p text) returns text language plpgsql immutable set search_path = '' as $$
+declare v text;
 begin
-  if v_id = 'zona-' then raise exception 'Escribe el nombre de la zona'; end if;
+  if btrim(coalesce(p,'')) = '' then return 'Colombia'; end if;
+  select x into v from unnest(array['Colombia','México','Perú','Ecuador','Panamá','República Dominicana','Estados Unidos','Venezuela','Chile','Argentina',
+    'Bolivia','Guatemala','Costa Rica','Puerto Rico','España','Malasia','El Salvador','Honduras','Nicaragua','Paraguay','Uruguay','Brasil','Canadá']) x
+   where privado.reg_slug(x) = privado.reg_slug(p);
+  if v is null then raise exception 'Ese país no está en la lista'; end if;
+  return v;
+end $$;
+revoke all on function privado.reg_pais(text) from public, anon, authenticated;
+
+-- El id de una zona o mesa: el nombre, y con el país al final si ese nombre ya lo usa otro país
+create or replace function privado.reg_id_pais(p_id text, p_pais text) returns text
+language sql stable security definer set search_path = public as $$
+  select case when exists (select 1 from docs where col = 'mesas' and id = p_id
+                            and privado.reg_slug(coalesce(nullif(data->>'pais',''),'Colombia')) <> privado.reg_slug(p_pais))
+              then p_id || '-' || privado.reg_slug(p_pais) else p_id end;
+$$;
+revoke all on function privado.reg_id_pais(text, text) from public, anon, authenticated;
+
+-- Crea la mesa local de una ciudad si no existe. El país es el de su zona.
+drop function if exists privado.reg_mesa_local(text, text);
+create or replace function privado.reg_mesa_local(p_ciudad text, p_zona text default null, p_pais text default null) returns text
+language plpgsql security definer set search_path = public as $$
+declare v_base text := privado.reg_slug(p_ciudad); v_id text; v_c text := initcap(btrim(p_ciudad)); v_p text;
+begin
+  if v_base = '' then raise exception 'Escribe el nombre de la ciudad'; end if;
+  if v_base in ('central','zona') or v_base like 'zona-%' then raise exception 'Ese nombre de ciudad no se puede usar'; end if;
+  if p_zona is not null and coalesce(privado.reg_mesa(p_zona)->>'clase','') <> 'zona' then raise exception 'Escoge la zona'; end if;
+  v_p := privado.reg_pais(case when p_zona is not null then privado.reg_mesa(p_zona)->>'pais' else p_pais end);
+  v_id := privado.reg_id_pais(v_base, v_p);
+  insert into docs (col, id, mesa_id, data, actualizado_por)
+  values ('mesas', v_id, v_id, jsonb_build_object('clase','local','ciudad',v_c,'nombre','Mesa local · '||v_c||case when v_id <> v_base then ' ('||v_p||')' else '' end,'pais',v_p,
+          'creada', to_char(now() at time zone 'America/Bogota','YYYY-MM-DD')) || case when p_zona is null then '{}'::jsonb else jsonb_build_object('zona', p_zona) end, null)
+  on conflict (col, id) do update set data = case when p_zona is not null and coalesce(docs.data->>'zona','') = ''
+                                                  then docs.data || jsonb_build_object('zona', p_zona) else docs.data end,
+                                      actualizado = now();
+  return v_id;
+end $$;
+revoke all on function privado.reg_mesa_local(text, text, text) from public, anon, authenticated;
+
+-- La zona por su nombre y su país (la crea si no existe)
+create or replace function privado.reg_zona(p_nombre text, p_pais text default null) returns text
+language plpgsql security definer set search_path = public as $$
+declare v_n text := initcap(btrim(coalesce(p_nombre,''))); v_base text := 'zona-' || privado.reg_slug(p_nombre); v_p text := privado.reg_pais(p_pais); v_id text;
+begin
+  if v_base = 'zona-' then raise exception 'Escribe el nombre de la zona'; end if;
+  v_id := privado.reg_id_pais(v_base, v_p);
+  if v_id <> v_base then v_n := v_n || ' (' || v_p || ')'; end if;
   insert into docs (col, id, mesa_id, data, actualizado_por)
   values ('mesas', v_id, v_id, jsonb_build_object('clase','zona','nombre','Platinos y Diamantes · '||v_n,'zona_nombre',v_n,
-          'pais','Colombia','creada', to_char(now() at time zone 'America/Bogota','YYYY-MM-DD')), null)
+          'pais',v_p,'creada', to_char(now() at time zone 'America/Bogota','YYYY-MM-DD')), null)
   on conflict (col, id) do nothing;
   return v_id;
 end $$;
-revoke all on function privado.reg_zona(text) from public, anon, authenticated;
+revoke all on function privado.reg_zona(text, text) from public, anon, authenticated;
 
 create or replace function privado.reg_ocupada(p_rol text, p_mesa text, p_user uuid default null) returns boolean
 language sql stable security definer set search_path = public as $$
@@ -113,7 +159,10 @@ $$;
 revoke all on function privado.reg_aprobadores(uuid) from public, anon, authenticated;
 
 -- ---------- 3) Crear links ----------
-create or replace function public.invitacion_crear(p_rol text, p_mesa text default null, p_comite text default null, p_ciudad text default null)
+-- p_pais: el país de una zona nueva, o de una mesa nueva sin zona. p_zona: la zona de una mesa nueva (solo la administración escoge).
+drop function if exists public.invitacion_crear(text, text, text, text);
+create or replace function public.invitacion_crear(p_rol text, p_mesa text default null, p_comite text default null, p_ciudad text default null,
+                                                   p_pais text default null, p_zona text default null)
 returns jsonb language plpgsql security definer set search_path = public as $$
 declare u uuid := auth.uid(); adm boolean := privado.es_admin(); v_mesa text := nullif(btrim(coalesce(p_mesa,'')),''); v_zona text; v_max int; t text;
 begin
@@ -128,7 +177,7 @@ begin
                         and exists (select 1 from mesas_miembros where user_id = u and mesa_id = v_mesa and rol = 'lider_zona')) then
       raise exception '%', case p_rol when 'lider_zona' then 'Solo la administración o el Diamante de Zona actual invitan al nuevo Diamante de Zona'
                                       else 'Solo la administración invita al capitán de la mesa de Platinos y Diamantes' end; end if;
-    if v_mesa is null then v_mesa := privado.reg_zona(p_ciudad);
+    if v_mesa is null then v_mesa := privado.reg_zona(p_ciudad, p_pais);
     elsif coalesce(privado.reg_mesa(v_mesa)->>'clase','') <> 'zona' then raise exception 'Escoge la zona'; end if;
   elsif p_rol = 'capitan_apoyo' then
     if v_mesa is null or coalesce(privado.reg_mesa(v_mesa)->>'clase','') <> 'zona' then raise exception 'Escoge la zona'; end if;
@@ -145,8 +194,9 @@ begin
         raise exception 'Solo la administración o el capitán de la mesa de Platinos y Diamantes invitan al capitán de una mesa local'; end if;
     end if;
     if v_mesa is null then
-      v_mesa := privado.reg_mesa_local(p_ciudad, case when adm then null else v_zona end);
-      if not adm and coalesce(privado.reg_mesa(v_mesa)->>'zona','') <> v_zona then raise exception 'Esa ciudad ya está en otra zona'; end if;
+      if adm then v_zona := nullif(btrim(coalesce(p_zona,'')),''); end if;
+      v_mesa := privado.reg_mesa_local(p_ciudad, v_zona, p_pais);
+      if v_zona is not null and coalesce(privado.reg_mesa(v_mesa)->>'zona','') <> v_zona then raise exception 'Esa ciudad ya está en otra zona'; end if;
     elsif privado.reg_mesa(v_mesa) is null or privado.reg_mesa(v_mesa)->>'clase' = 'zona' then raise exception 'Escoge la mesa local'; end if;
   elsif p_rol = 'capitan_comite' then
     if v_mesa is null or coalesce(privado.reg_mesa(v_mesa)->>'clase','local') = 'zona' or privado.reg_mesa(v_mesa) is null then raise exception 'Escoge la mesa local'; end if;
@@ -164,8 +214,30 @@ begin
   t := privado.reg_invitar(p_rol, v_mesa, case when p_rol = 'delegado' then p_comite end, v_max, u);
   return jsonb_build_object('token', t, 'rol', p_rol, 'rol_nombre', privado.reg_nombre_rol(p_rol), 'mesa_id', v_mesa,
                             'mesa', privado.reg_mesa(v_mesa)->>'nombre', 'ciudad', privado.reg_mesa(v_mesa)->>'ciudad',
+                            'pais', privado.reg_mesa(v_mesa)->>'pais',
                             'comite', case when p_rol = 'delegado' then p_comite end, 'un_uso', coalesce(v_max = 1, false));
 end $$;
+revoke all on function public.invitacion_crear(text, text, text, text, text, text) from public, anon;
+grant execute on function public.invitacion_crear(text, text, text, text, text, text) to authenticated;
+
+-- El asistente crea links y mesas de cualquier país
+drop function if exists public.asistente_invitar(uuid, text, text, text, text);
+create or replace function public.asistente_invitar(p_user uuid, p_rol text, p_mesa text default null, p_comite text default null, p_ciudad text default null, p_pais text default null)
+returns jsonb language plpgsql security definer set search_path = public as $$
+begin
+  perform set_config('request.jwt.claim.sub', p_user::text, true);
+  perform set_config('request.jwt.claims', jsonb_build_object('sub', p_user, 'role', 'authenticated')::text, true);
+  return public.invitacion_crear(p_rol, p_mesa, p_comite, p_ciudad, p_pais);
+end $$;
+revoke all on function public.asistente_invitar(uuid, text, text, text, text, text) from public, anon, authenticated;
+grant execute on function public.asistente_invitar(uuid, text, text, text, text, text) to service_role;
+do $do$
+declare f text := pg_get_functiondef('privado.asistente_accion_0027(uuid,text,jsonb)'::regprocedure);
+        v text := $t$privado.reg_mesa_local(a->>'ciudad', nullif(a->>'zona_id',''))$t$;
+begin
+  if position(v in f) = 0 then raise exception 'asistente_accion cambió: revisa mesa_crear'; end if;
+  execute replace(f, v, $t$privado.reg_mesa_local(a->>'ciudad', nullif(a->>'zona_id',''), a->>'pais')$t$);
+end $do$;
 
 -- ---------- 4) Lo que ve quien abre el link ----------
 create or replace function public.invitacion_ver(p_token text) returns jsonb
@@ -184,7 +256,7 @@ begin
   end if;
   return jsonb_build_object('ok', true, 'rol', i.rol, 'rol_nombre', privado.reg_nombre_rol(i.rol),
     'mesa', m->>'nombre', 'ciudad', m->>'ciudad', 'zona', coalesce(z->>'nombre', case when m->>'clase' = 'zona' then m->>'nombre' end),
-    'zona_nombre', coalesce(m->>'zona_nombre', z->>'zona_nombre'),
+    'zona_nombre', coalesce(m->>'zona_nombre', z->>'zona_nombre'), 'pais', coalesce(nullif(m->>'pais',''), 'Colombia'),
     'comite', i.comite, 'pide_comite', i.rol in ('capitan_comite','capitan_apoyo'),
     'personal', privado.reg_personal(i.rol), 'invita', privado.reg_nombre_de(i.creada_por),
     'pide_ciudades', i.rol = 'capitan_zona', 'ciudades', cs,
@@ -406,7 +478,7 @@ language sql stable security definer set search_path = public as $$
     'admin', privado.es_admin(),
     'comites', to_jsonb(privado.reg_comites()),
     'comites_digital', to_jsonb(privado.reg_comites('leadership-digital')),
-    'mesas', coalesce((select jsonb_agg(jsonb_build_object('id', id, 'nombre', data->>'nombre', 'clase', coalesce(data->>'clase','local'), 'ciudad', data->>'ciudad', 'zona', data->>'zona',
+    'mesas', coalesce((select jsonb_agg(jsonb_build_object('id', id, 'nombre', data->>'nombre', 'clase', coalesce(data->>'clase','local'), 'ciudad', data->>'ciudad', 'zona', data->>'zona', 'pais', data->>'pais',
                                'zona_nombre', data->>'zona_nombre', 'con_capitan', privado.reg_ocupada(case when data->>'clase' = 'zona' then 'capitan_zona' else 'capitan_mesa' end, id)) order by data->>'nombre')
                        from docs where col = 'mesas' and coalesce((data->>'prueba')::boolean, false) = false
                          and (privado.es_admin() or privado.en_mesa(id) or privado.ve_zona(id))), '[]'::jsonb),

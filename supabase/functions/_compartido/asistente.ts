@@ -15,7 +15,7 @@ const VUELTAS = 4;             // pasos con herramientas por mensaje
 export type DepsIA = {
   claude: (req: any) => Promise<any>;                                   // messages.create de la SDK de Anthropic
   perfil: (tel: string) => Promise<any | null>;                         // asistente_perfil
-  invitar: (user: string, rol: string, mesa: string | null, comite: string | null, ciudad: string | null) => Promise<any>; // asistente_invitar
+  invitar: (user: string, rol: string, mesa: string | null, comite: string | null, ciudad: string | null, pais?: string | null) => Promise<any>; // asistente_invitar
   ciudad: (tel: string, ciudad: string) => Promise<any>;                // registro_ciudad
   accion?: (user: string, accion: string, args: any) => Promise<any>;  // asistente_accion: crea o cambia cosas en la plataforma
   esperarFoto?: (tel: string) => Promise<void>;                        // la próxima foto que mande queda como su foto de perfil
@@ -52,6 +52,7 @@ const HERRAMIENTAS = [
         para: { type: 'string', enum: ['royal', 'lider_zona', 'capitan_zona', 'capitan_apoyo', 'capitan_mesa', 'capitan_comite', 'delegado'], description: 'Cargo de quien se va a registrar. royal: Diamante Royal y lider_zona: Diamante de Zona, un Diamante Royal delegado por la Mesa Nacional (lo crea la administración, o el Diamante de Zona actual para entregar el cargo) y capitan_zona: capitán de la mesa de Platinos y Diamantes (lo crea la administración); estos dos llevan el mesa_id de la zona o, si la zona es nueva, su nombre en ciudad. capitan_apoyo: capitanes de apoyo de la zona (lo crea el capitán de Platinos y Diamantes). capitan_mesa: capitán de una mesa local (lo crea el capitán de Platinos y Diamantes). capitan_comite: capitanes de comité de una mesa local (lo crea el capitán de mesa). delegado: integrantes de un comité (lo crea el capitán de comité o el capitán de mesa).' },
         mesa_id: { type: 'string', description: 'mesa_id del perfil donde va la persona invitada (la mesa local o la zona). Para una ciudad nueva no se envía y se usa ciudad.' },
         ciudad: { type: 'string', description: 'Solo para capitan_mesa de una ciudad que todavía no está en la zona, o el nombre de una zona nueva para lider_zona o capitan_zona.' },
+        pais: { type: 'string', description: 'País de una zona nueva (Leadership está en varios países). Si crea una zona nueva y no dijo el país, pregúntaselo. Las ciudades de una zona usan el país de su zona.' },
         comite: { type: 'string', description: 'Solo para delegado: el comité, escrito igual que en la lista de comités de su mesa (perfil.comites).' },
       },
       required: ['para'],
@@ -123,7 +124,7 @@ const HERRAMIENTAS = [
   {
     name: 'crear_mesa',
     description: 'Solo la administración: crea la mesa local de una ciudad (sin capitán todavía; después se crea su link con crear_link_invitacion). Primero sin confirmado; con confirmado: true solo después del sí.',
-    input_schema: { type: 'object', properties: { ciudad: { type: 'string' }, confirmado: { type: 'boolean' } }, required: ['ciudad'] },
+    input_schema: { type: 'object', properties: { ciudad: { type: 'string' }, zona_id: { type: 'string', description: 'mesa_id de la zona a la que pertenece (la mesa queda en el país de su zona).' }, pais: { type: 'string', description: 'Solo si no va en una zona: el país. Si no lo dijo, pregúntaselo.' }, confirmado: { type: 'boolean' } }, required: ['ciudad'] },
   },
   {
     name: 'guardar_edificacion',
@@ -145,7 +146,7 @@ function resumenAccion(nombre: string, i: any): string {
   if (nombre === 'crear_evento') return `Crear el evento ${i.nombre || i.tipo || ''} el ${i.fecha}${i.hora ? ' a las ' + i.hora : ''}${i.lugar ? ' en ' + i.lugar : ''} (mesa ${i.mesa_id}), en borrador.`;
   if (nombre === 'cambiar_evento') return `Cambiar el evento ${i.evento_id}: ${['fecha', 'hora', 'lugar', 'nombre'].filter(k => i[k]).map(k => k + ' → ' + i[k]).join(', ')}.`;
   if (nombre === 'crear_comite') return `Crear el comité ${i.nombre} para ${i.para === 'mesa_digital' ? 'la mesa digital' : 'todas las mesas locales'}.`;
-  if (nombre === 'crear_mesa') return `Crear la mesa local de ${i.ciudad}.`;
+  if (nombre === 'crear_mesa') return `Crear la mesa local de ${i.ciudad}${i.zona_id ? ' en ' + i.zona_id : i.pais ? ' (' + i.pais + ')' : ''}.`;
   if (nombre === 'programar_evento_semanal') return `Programar «${i.nombre}» cada ${i.dia} a las ${i.hora}${i.lugar ? ' en ' + i.lugar : ''} (mesa ${i.mesa_id}). La plataforma crea cada evento con 8 días de anticipación.`;
   if (nombre === 'quitar_evento_semanal') return `Dejar de crear el evento semanal ${i.serie_id} (mesa ${i.mesa_id}).`;
   if (nombre === 'asignar_orador') return `Poner a ${i.nombre} (${i.telefono}) como orador del evento ${i.evento_id}; la plataforma lo invita por WhatsApp.`;
@@ -326,7 +327,7 @@ async function usarHerramienta(b: any, p: any, tel: string, d: DepsIA): Promise<
     }
     if (b.name === 'crear_link_invitacion') {
       const i = b.input || {};
-      const r = await d.invitar(p.user_id, String(i.para || ''), i.mesa_id || null, i.comite || null, i.ciudad || null);
+      const r = await d.invitar(p.user_id, String(i.para || ''), i.mesa_id || null, i.comite || null, i.ciudad || null, i.pais || null);
       if (!r?.token) return { error: 'No se pudo crear el link.' };
       return { link: base + r.token, cargo: r.rol_nombre, mesa: r.mesa || undefined, comite: r.comite || undefined, un_solo_uso: !!r.un_uso, enviar: r.un_uso ? 'en privado, solo a esa persona; el cargo se activa cuando quien invita lo aprueba' : 'al grupo', vence: '30 días' };
     }
