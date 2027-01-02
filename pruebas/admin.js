@@ -232,6 +232,29 @@ await ev(`render()`);await W(200);{const tx=await ev(`document.body.innerText`);
 await ev(`LA.acceso={admin:true,miembros:[{mesa_id:"central",rol:"royal"}]}`);await go("mesas");await W(250);check(/Portal Administrativo ROYAL/.test(await T.txt("#app")),"Un Royal sigue viendo «ROYAL»");await ev(`LA.acceso={admin:true,miembros:[]}`);
 await ev(`LA.modo="sin-sesion"`);await go("");await W(100);
 
+step('Link de «Olvidé mi contraseña» por WhatsApp: abrir la página no gasta el token');
+// Abre la copia de prueba como la abre el link, con supabase-js falso, y corre laDb() completo
+const TK='a1b2c3d4'.repeat(7);const fsj=require('fs');const html=fsj.readFileSync(require('path').join(require('./preparar.js').SAL,'t.html'),'utf8');
+const SBJS=`export const createClient=()=>{const C=window.__calls=[];let cb=()=>{};const q={select:()=>q,order:()=>q,then:r=>r({data:[{clave:'entrada',valor:{correo_clave:true,demo_sin_sesion:false}}],error:null})};
+ return{from:()=>q,auth:{getSession:async()=>({data:{session:null}}),onAuthStateChange:f=>{cb=f},
+  verifyOtp:async a=>{C.push(['verify',a]);if(window.__gastado)return{error:{status:403,message:'Email link is invalid or has expired'}};cb('PASSWORD_RECOVERY',{});return{error:null}},
+  updateUser:async a=>{C.push(['update',a]);sessionStorage.setItem('calls',JSON.stringify(C));return{error:null}}}}}`;
+const abre=async h=>{const q=await T.c.newPage();await q.route('**/*',r=>{const u=r.request().url();if(u.startsWith('http://portal.test/'))return r.fulfill({contentType:'text/html; charset=utf-8',body:html});
+  if(/supabase-js/.test(u))return r.fulfill({contentType:'text/javascript',headers:{'access-control-allow-origin':'*'},body:SBJS});return r.abort()});await q.goto('http://portal.test/'+h);await q.waitForSelector('.sb-capa',{timeout:8000}).catch(()=>{});await q.waitForTimeout(300);return q};
+const tx=(q,s)=>q.evaluate(s=>document.querySelector(s)?.textContent||'',s);
+{const q=await abre('#clave='+TK);
+ check(/Crea tu contraseña nueva/.test(await tx(q,'#sbClave'))&&!(await q.$('#sbEntrar')),'El link abre «Crea tu contraseña nueva», no la entrada',await tx(q,'.sb-capa h2'));
+ check(await q.evaluate(()=>(window.__calls||[]).length===0),'Abrir el link no gasta el token');
+ if(await q.$('#sbN1')){await q.fill('#sbN1','ClaveNueva1');await q.fill('#sbN2','ClaveNueva1');await q.click('#sbClave .sb-b');await q.waitForTimeout(900)}
+ const c=JSON.parse(await q.evaluate(()=>sessionStorage.getItem('calls')||'[]'));
+ check(c.length===2&&c[0][0]==='verify'&&c[0][1].token_hash===TK&&c[0][1].type==='recovery'&&c[1][1].password==='ClaveNueva1','Al guardar, usa el token y pone la contraseña',JSON.stringify(c));
+ check(!(await q.evaluate(()=>location.hash)),'El token no queda en la dirección');await q.close()}
+{const q=await abre('#clave='+TK);await q.evaluate(()=>{window.__gastado=1});
+ if(await q.$('#sbN1')){await q.fill('#sbN1','ClaveNueva1');await q.fill('#sbN2','ClaveNueva1');await q.click('#sbClave .sb-b');await q.waitForTimeout(400)}
+ check(/ya se usó o venció/.test(await tx(q,'#sbEntrar .sb-msg')),'Link gastado: lo dice y deja pedir otro');await q.close()}
+{const q=await abre('#error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid');
+ check(/ya se usó o venció/.test(await tx(q,'#sbEntrar .sb-msg')),'Link viejo de Supabase con error: la entrada explica qué pasó',await tx(q,'#sbEntrar .sb-msg'));await q.close()}
+
 check(errs.length===0,'Sin errores en la consola',errs.join(' | '));
 const R=T.R.filter(r=>!r.note);console.log(`\nRESUMEN admin28: ${R.filter(r=>r.ok).length} PASS · ${R.filter(r=>!r.ok).length} FAIL`);
 await T.b.close();process.exit(R.some(r=>!r.ok)?1:0)})();
