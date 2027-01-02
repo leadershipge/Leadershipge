@@ -49,6 +49,9 @@ check((await manejar('tok-admin', { accion: 'crear', nombre: 'X', email: 'x@x.co
 check((await manejar('tok-admin', { accion: 'crear', nombre: 'X', email: 'x@x.co', miembros: [{ mesa_id: 'cali', rol: 'jefe' }] }, F)).body.error?.includes('Rol'), 'Rol inventado: error');
 const c2 = await manejar('tok-admin', { accion: 'crear', nombre: 'Dani', email: 'dani@x.co', clave: 'MiClave2026!', admin: true }, F);
 check(c2.body.clave_temporal === 'MiClave2026!' && F.tablas.admins.some(a => a.user_id === c2.body.id), 'Admin puede poner la clave y crear otro admin');
+F.tablas.admins.find(a => a.user_id === c2.body.id).telefono = '573000000077';
+await manejar('tok-admin', { accion: 'actualizar', id: c2.body.id, admin: true, miembros: [{ mesa_id: 'cali', rol: 'capitan_mesa' }] }, F);
+check(F.tablas.admins.filter(a => a.user_id === c2.body.id).length === 1 && F.tablas.admins.find(a => a.user_id === c2.body.id).telefono === '573000000077', 'Editar a un administrador conserva su WhatsApp y su permiso');
 
 console.log('### Listar, cambiar roles, restablecer y desactivar');
 const l = await manejar('tok-admin', { accion: 'listar' }, F);

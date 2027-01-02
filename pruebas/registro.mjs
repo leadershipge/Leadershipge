@@ -139,6 +139,23 @@ const rn=await aplicar(royal.token,nu(9));
 await srv('registro_confirmar',{p_codigo:rn.codigo,p_tel:'573209999999'});
 check((await q(`select valor->'solo_numeros' s from ajustes where clave='whatsapp'`))[0].s.includes('573209999999'),'el número confirmado entra a la lista del piloto');
 
+// ---- La administración conserva sus permisos (0036) ----
+{
+  const deAdmin=await rpc(ADM,'invitacion_crear',{p_rol:'capitan_comite',p_mesa:'medellin'});
+  const cta=await aplicar(deAdmin.token,ADM,{p_telefono:'3000000099',p_comite:'Finanzas'});
+  check(cta.codigo&&(await rpc(ADM,'mi_acceso',{})).admin===true,'un administrador se registra en un comité con su cuenta y sigue siendo administrador',cta);
+  await srv('registro_confirmar',{p_codigo:cta.codigo,p_tel:'573000000099'});
+  const pa2=await srv('asistente_perfil',{p_tel:'573000000099'});
+  check(pa2?.user_id===ADM&&pa2.admin===true&&pa2.roles.some(r=>r.comite==='Finanzas'),'por WhatsApp conserva la administración y suma el cargo',pa2);
+  const usos=async()=>(await q(`select sum(usos)::int n from invitaciones`))[0].n;const antes=await usos();
+  const dup=await aplicar(deAdmin.token,nu(10),{p_telefono:'300 000 0099',p_comite:'Oradores'});
+  check(/cuenta de administración/.test(dup.fallo||''),'el número de un administrador no se registra con una segunda cuenta',dup);
+  check(await usos()===antes&&!(await q(`select 1 from mesas_miembros where user_id='${nu(10)}'`)).length,'y ese intento no gasta el link ni deja un cargo');
+  await db.exec(`insert into registros(codigo,user_id,rol,telefono,nombre,confirmado) values ('VIEJO1','${nu(10)}','royal','573000000088','Otra cuenta',now()); update admins set telefono='573000000088' where user_id='${ADM}'`);
+  const pa3=await srv('asistente_perfil',{p_tel:'573000000088'});
+  check(pa3?.user_id===ADM&&pa3.admin===true,'si ya había una segunda cuenta con ese número, el asistente reconoce la de administración',pa3);
+}
+
 // ---- Seguridad: el navegador no aplica registros ni lee invitaciones ----
 check((await rpc(null,'registro_aplicar',{p_token:royal.token,p_user:nu(10),p_nombre:'X',p_telefono:'3000000000'})).fallo,'sin el servidor no se puede aplicar un registro');
 check((await rpc(nu(6),null,{},`select count(*) from invitaciones`)).fallo,'nadie lee la tabla de invitaciones desde el navegador');

@@ -66,8 +66,10 @@ export async function manejar(token: string | null, cuerpo: any, deps: { sb: any
     };
     const ponerAdmin = async (id: string, si: boolean) => {
       if (!si && id === yo) bad('No puedes quitarte a ti mismo el rol de administrador');
-      chk(await sb.from('admins').delete().eq('user_id', id));
-      if (si) chk(await sb.from('admins').insert({ user_id: id }));
+      if (!si) { chk(await sb.from('admins').delete().eq('user_id', id)); return; }
+      // Si ya es administrador no se toca la fila: ahí está el WhatsApp con que lo reconoce el asistente
+      const ya = chk(await sb.from('admins').select('user_id').eq('user_id', id));
+      if (!ya?.length) chk(await sb.from('admins').insert({ user_id: id }));
     };
 
     if (accion === 'listar') {
