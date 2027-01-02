@@ -18,11 +18,14 @@ for (const t of DIEZ) for (const g of Object.keys(G)) { const r = [1, 2, 3, 4].m
 // lo que se daña a mano se nota
 const base = E('academia|corto|3'), D = 'academia3', con = ov => M.flyNormas({ ...base, flyerEd: { ov, mas: [], spk: [] } }).map(x => x.regla);
 const P = (id, p) => ({ [id]: { p: { [D]: { dx: 0, dy: 0, k: 1, ...p } } } });
-check(con(P('lugar', { dx: -115 })).includes('margen'), 'Avisa si un texto queda pegado al borde', con(P('lugar', { dx: -115 })));
+check(con(P('lugar', { dx: 160 })).includes('margen'), 'Avisa si un texto queda pegado al borde', con(P('lugar', { dx: 160 })));
 check(con(P('boleta', { k: .4 })).includes('letra'), 'Avisa si la letra queda muy pequeña');
 check(con(P('foto:corto1', { k: 1.3 })).includes('cara'), 'Avisa si una persona sale más grande que las demás');
 check(con(P('foto:corto1', { dy: -40 })).includes('altura'), 'Avisa si una persona queda más arriba');
 check(con(P('foto:corto1', { dx: 60 })).includes('columna'), 'Avisa si las personas no guardan la misma distancia');
 check(con(P('fecha', { dy: 150 })).includes('cara-tapada'), 'Avisa si algo tapa una cara', con(P('fecha', { dy: 150 })));
-check(con(P('horas', { dx: 280 })).includes('choque'), 'Avisa si un texto se monta sobre otro');
+check(con(P('tit0', { dy: 180 })).includes('choque'), 'Avisa si un texto se monta sobre otro');
+check(con(P('inicio', { dx: -110 })).includes('bloques'), 'Avisa si dos datos quedan pegados', con(P('inicio', { dx: -110 })));
+const caj = M.flyOps(base).ops.filter(o => o.k === 'caja' && ['apertura', 'inicio', 'boleta', 'lugar'].includes(o.id)), ext = ['apertura', 'inicio', 'boleta', 'lugar'].map(id => caj.find(o => o.id === id));
+check(ext.every(Boolean) && ext.slice(1).every((o, i) => Math.abs(o.x - ext[i].x - ext[i].w - 14) < .5 && o.h === ext[i].h && o.y === ext[i].y), 'Cada dato va en su recuadro, del mismo alto y con el mismo espacio', ext);
 console.log(`RESUMEN directriz de diseño: ${ok} PASS · ${mal} FAIL`); process.exit(mal ? 1 : 0);

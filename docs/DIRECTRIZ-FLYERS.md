@@ -16,6 +16,7 @@ En el código están en `FLY_NORMA` (`fuente/src27.html`). `flyAjusta` acomoda e
 | Altura | Las cabezas de una misma fila arrancan en la misma línea (6 px de tolerancia) |
 | Distancia | Columnas iguales (6 px de tolerancia) |
 | Pin y nombre | El grupo va centrado en su columna; los de una misma columna arrancan en la misma línea |
+| Datos del evento | Apertura, inicio, boletería y lugar van cada uno en su bloque, con ícono y título, siempre en ese orden. Academia, Seminario, Básicos y las Masterclass usan recuadros del mismo alto separados 14 px; Super Meeting y Coffee, una línea entre uno y otro. Los textos de dos bloques quedan a 22 px o más |
 | Limpieza | Nada tapa una cara, ningún texto se monta sobre otro ni sobre un pin, y cada nombre cabe en su recuadro |
 
 ## Dónde se revisa
