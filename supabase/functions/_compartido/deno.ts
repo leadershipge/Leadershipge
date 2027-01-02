@@ -50,6 +50,17 @@ export function contexto(): Ctx {
     });
   }
   const rpcS = async (f: string, a: Record<string, unknown>) => { const r = await sb.rpc(f, a); if (r.error) throw new Error(r.error.message); return r.data; };
+  const guia: Ctx['guia'] = {
+    perfil: t => rpcS('asistente_perfil', { p_tel: t }),
+    boletas: () => rpcS('asistente_boletas', {}),
+    invitar: (u, rol, mesa, comite, ciudad, pais) => rpcS('asistente_invitar', { p_user: u, p_rol: rol, p_mesa: mesa, p_comite: comite, p_ciudad: ciudad, p_pais: pais || null }),
+    ciudad: (t, c) => rpcS('registro_ciudad', { p_tel: t, p_ciudad: c }),
+    esperarFoto: t => almacen.guardarSesion('foto:' + t.replace(/\D/g, ''), { t: new Date().toISOString() }),
+    ayuda: (t, nombre, correo, resumen) => rpcS('bol_alerta_ayuda', { p_tel: t, p_nombre: nombre, p_correo: correo, p_resumen: resumen }),
+    leer: k => almacen.sesion(k),
+    guardar: (k, v) => almacen.guardarSesion(k, v),
+    app,
+  };
   const fp: Ctx['fotoPerfil'] = (tel, bajar) => fotoPerfil(tel, bajar, {
     perfil: t => rpcS('asistente_perfil', { p_tel: t }),
     leer: k => almacen.sesion(k),
@@ -71,7 +82,7 @@ export function contexto(): Ctx {
     },
     bajar: async url => { const r = await fetch(url); return r.ok ? new Uint8Array(await r.arrayBuffer()) : null; },
   };
-  ctx = { almacen, motor, meta: { token: env('WA_TOKEN'), phoneId: env('WA_PHONE_ID') }, fetch, app, ia, fotoPerfil: fp, flyer };
+  ctx = { almacen, motor, meta: { token: env('WA_TOKEN'), phoneId: env('WA_PHONE_ID') }, fetch, app, ia, guia, fotoPerfil: fp, flyer };
   return ctx;
 }
 // Revisión de un despliegue: arma un flyer de prueba en memoria (sin subir nada) y devuelve su tamaño

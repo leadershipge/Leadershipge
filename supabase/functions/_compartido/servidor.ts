@@ -3,6 +3,7 @@
 import { avisoApagado, aGraph, bajarMedia, e164, enviar, leerWebhook, puedeEnviar, type Entrante, type Plantilla } from './meta.ts';
 import type { Escritura } from './motor.ts';
 import { ciudadesDe, mensajesApoyo, mensajesCiudad, mensajesConfirmado, YA_ENVIE, type Mensaje } from './registro.ts';
+import { guiar, menuVisitante, type DepsGuia, type Salida } from './guia.ts';
 import { flyersPendientes, recibirImagen, type DepsFlyer } from './flyer-servicio.ts';
 
 type Fila = { col: string; id: string; mesa_id: string | null; data: any; actualizado?: string };
@@ -29,6 +30,7 @@ type Motor = Awaited<ReturnType<typeof import('./motor.ts').crearMotor>>;
 export type Ctx = { almacen: Almacen; motor: () => Promise<Motor>; meta: { token: string; phoneId: string }; fetch: (u: string, i?: any) => Promise<Response>; app: string; ahora?: () => number;
   ia?: (texto: string, tel: string) => Promise<string | null>;     // asistente con IA (Claude) para el texto libre
   fotoPerfil?: (tel: string, bajar: () => Promise<{ bytes: Uint8Array; mime: string } | null>) => Promise<string | null>; // foto para flyers que la persona manda por WhatsApp
+  guia?: DepsGuia;                                           // botones y pasos de lo que más se repite: va antes que la IA
   flyer?: DepsFlyer };                                       // flyers automáticos de los eventos semanales // foto para flyers que la persona manda por WhatsApp
 
 const H24 = 24 * 3600e3 - 5 * 60e3; // margen de 5 minutos antes de que cierre la ventana
@@ -44,7 +46,7 @@ async function recuperarClave(e: Entrante, ctx: Ctx, aj: any): Promise<string> {
   if (s.enviado && ahora - Date.parse(s.enviado) < CLAVE_ESPERA) { await di('Ya te mandé un link hace unos minutos: búscalo en el mensaje anterior. Si no te sirvió, vuelve a pedirlo en 10 minutos.', 'espera'); return 'clave: espera'; }
   const us = ctx.almacen.usuariosPorTelefono ? await ctx.almacen.usuariosPorTelefono(tel) : [];
   if (us.length !== 1) {
-    await di(us.length ? 'Este número aparece en más de una cuenta, así que no puedo saber cuál es la tuya. Pídele ayuda a la administración de Leadership.' : 'No encuentro una cuenta de la plataforma con este número de WhatsApp. Si te registraste con otro número, pídele ayuda a tu capitán.', us.length ? 'varias' : 'nadie');
+    await di(us.length ? 'Este número aparece en más de una cuenta, así que no puedo saber cuál es la tuya. Pídele ayuda a la administración de Leadership.' : 'No encuentro una cuenta de la plataforma con este número de WhatsApp. Si te registraste con otro número, pídele ayuda a tu capitán.\n\n🎟️ Si es la contraseña de tus *boletas*, entra a https://boletas.leadershipamericas.com, toca *Entrar a mi portal* y luego *Olvidé mi contraseña*: te llega un enlace al correo.', us.length ? 'varias' : 'nadie');
     return us.length ? 'clave: varias cuentas' : 'clave: sin cuenta';
   }
   const link = ctx.almacen.linkRecuperacion ? await ctx.almacen.linkRecuperacion(us[0].email, ctx.app) : null;
@@ -69,10 +71,10 @@ async function confirmarRegistro(e: Entrante, ctx: Ctx, aj: any): Promise<string
   await enSerie(textos, 'reg-' + e.wamid, e.de, ctx, mo, abierto, true);
   return r?.ok ? 'registro: confirmado ' + r.rol : 'registro: código no existe';
 }
-async function enSerie(textos: Mensaje[], id: string, tel: string, ctx: Ctx, mo: Motor, aj: any, ventana = false) {
+async function enSerie(textos: (Mensaje | Salida)[], id: string, tel: string, ctx: Ctx, mo: Motor, aj: any, ventana = false) {
   for (let i = 0; i < textos.length; i++) {
     const x = textos[i];
-    await mandar({ id: i ? id + '-' + i : id, telefono: tel, codigo: 'LIBRE', ...(typeof x === 'string' ? { texto: x } : { texto: x.texto, i27: { tipo: 'botones', bts: x.botones } }) }, ctx, mo, aj, ventana);
+    await mandar({ id: i ? id + '-' + i : id, telefono: tel, codigo: 'LIBRE', ...(typeof x === 'string' ? { texto: x } : 'secs' in x ? { texto: x.texto, i27: { tipo: 'lista', boton: x.boton, secs: x.secs } } : { texto: x.texto, i27: { tipo: 'botones', bts: x.botones } }) }, ctx, mo, aj, ventana);
   }
 }
 // El capitán de zona escribe «CIUDAD Manizales»: se crea la mesa local y recibe el link para su capitán.
@@ -151,17 +153,31 @@ async function atender(e: Entrante, ctx: Ctx): Promise<string> {
     const t = await ctx.fotoPerfil(e164(e.de), () => bajarMedia(e.media!.id!, ctx.meta, ctx.fetch));
     if (t) { await mandar({ id: 'foto-' + e.wamid, telefono: e.de, codigo: 'LIBRE', texto: t }, ctx, mo, abierto, true); return 'foto de perfil'; }
   }
-  if (!pase.ok && !q && !(ctx.ia && libre)) return 'ignorado: ' + pase.motivo;
+  const idG = String(e.inp?.id || '');
+  if (!pase.ok && !q && !((ctx.ia || ctx.guia) && libre) && !(ctx.guia && (idG === 'menu' || idG.startsWith('g:')))) return 'ignorado: ' + pase.motivo;
   const ajPiloto = aj;
   aj = abierto;
+  // ¿El asistente con IA acaba de preguntar algo? La respuesta corta («sí», «el martes») es para él, no para el menú
+  const sesIA = (ctx.ia || ctx.guia) && q ? await ctx.almacen.sesion(q.conv) : null;
+  const memIA = ctx.ia && libre && !sesIA?.flow ? await ctx.almacen.sesion('ia:' + String(e.de).replace(/\D/g, '')) : null;
+  const ult = memIA?.historia?.[memIA.historia.length - 1];
+  const preguntoIA = !!(ult && ult.r === 'assistant' && memIA.t && (ctx.ahora || Date.now)() - Date.parse(memIA.t) < 30 * 60e3
+    && /\?/.test(String(ult.c).replace(/\n\n\[Acciones hechas[^\]]*\]\s*$/, '').trim().split('\n').pop() || ''));   // la última línea pregunta (aunque termine en emoji: «¿Lo programo así? ✅»)
+  // Primero los botones y los pasos de lo que más se repite, sin IA. Si la guía no entiende (null), sigue el camino de siempre
+  let aMotor = false;
+  if (ctx.guia && (libre || idG === 'menu' || idG.startsWith('g:'))) {
+    let g: Awaited<ReturnType<typeof guiar>> = null;
+    try { g = await guiar(e164(e.de), { txt: libre, id: idG, rol: q?.rol, mesaId: q?.mesaId, cargos: q ? (mo as any).cargos?.(e.de) : 0, enPaso: preguntoIA || !!sesIA?.flow }, ctx.guia); }
+    catch (err) { console.error('guia', (err as any)?.message || err); if (idG.startsWith('g:')) g = ['No pude hacerlo en este momento. Intenta de nuevo en unos minutos o escribe *menú*.']; }
+    if (g === 'clave') return await recuperarClave(e, ctx, abierto);
+    if (g === 'motor') aMotor = true;
+    else if (g) {
+      if (q && sesIA?.flow) await ctx.almacen.guardarSesion(q.conv, { ...sesIA, flow: null, paso: null, d: null });
+      await enSerie(g, 'guia-' + e.wamid, e.de, ctx, mo, aj, true); return 'guia';
+    }
+  }
   // Texto libre que el motor no entiende (o de una persona registrada que el motor aún no ve): lo responde la IA
   if (ctx.ia && libre) {
-    const sesIA = q ? await ctx.almacen.sesion(q.conv) : null;
-    // Si el asistente acaba de preguntar algo (¿lo confirmo?, ¿qué día?), la respuesta corta («sí», «el martes») es para él, no para el menú
-    const memIA = q && !sesIA?.flow ? await ctx.almacen.sesion('ia:' + String(e.de).replace(/\D/g, '')) : null;
-    const ult = memIA?.historia?.[memIA.historia.length - 1];
-    const preguntoIA = !!(ult && ult.r === 'assistant' && memIA.t && (ctx.ahora || Date.now)() - Date.parse(memIA.t) < 30 * 60e3
-      && /\?/.test(String(ult.c).replace(/\n\n\[Acciones hechas[^\]]*\]\s*$/, '').trim().split('\n').pop() || ''));   // la última línea pregunta (aunque termine en emoji: «¿Lo programo así? ✅»)
     if (!q || preguntoIA || (mo as any).paraIA?.(e.de, libre, sesIA)) {
       let t: string | null = null;
       try { t = await ctx.ia(libre, e164(e.de)); } catch (err) { console.error('asistente-ia', (err as any)?.message || err); }
@@ -173,13 +189,20 @@ async function atender(e: Entrante, ctx: Ctx): Promise<string> {
   }
   if (!q) {
     const k = 'anon:' + e164(e.de); const s = await ctx.almacen.sesion(k) || {}; const ahora = (ctx.ahora || Date.now)();
+    // Ni los botones ni la IA supieron qué responder: se ofrece el menú (máximo 5 veces al día, por si es otro bot)
+    if (ctx.guia) {
+      const dia = new Date(ahora - 5 * 3600e3).toISOString().slice(0, 10), n = s.dia === dia ? s.n || 0 : 0;
+      if (n >= 5) return 'desconocido (tope del menú)';
+      await ctx.almacen.guardarSesion(k, { ...s, dia, n: n + 1 });
+      await enSerie([menuVisitante('No te entendí bien 🙏')], 'anon-' + e.wamid, e.de, ctx, mo, aj, true); return 'desconocido: menú';
+    }
     if (s.avisado && ahora - Date.parse(s.avisado) < 24 * 3600e3) return 'desconocido (ya avisado)';
     await ctx.almacen.guardarSesion(k, { avisado: new Date(ahora).toISOString() });
     await mandar({ id: 'anon-' + e.wamid, telefono: e.de, codigo: 'LIBRE', texto: DESCONOCIDO }, ctx, mo, aj);
     return 'desconocido';
   }
   const ses = await ctx.almacen.sesion(q.conv);
-  const id = String(e.inp?.id || '');
+  const id = aMotor ? 'menu' : idG;
   let r: any;
   if (id.startsWith('ver:')) {
     // Tocó «Ver mensaje» en la plantilla de respaldo: la ventana ya se abrió, llega el texto completo
