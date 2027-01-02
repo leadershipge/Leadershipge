@@ -55,7 +55,18 @@ export async function armarFlyer(lib: LibImagen, f: Fuentes, fondo: Uint8Array, 
 // ---------- Diseño original (Super Meeting, Academia, Seminario) ----------
 // El portal (flyOps en src27.html) dice qué va en cada lugar y aquí se dibuja con imagescript. El navegador dibuja lo mismo con canvas.
 export type Receta = { bg: string; ops: any[] };
-export type Ayudas = { flyCut: (p: Uint8ClampedArray, w: number, h: number) => 'ya' | 'si' | 'no'; flyEncaja: (o: any, p: Uint8ClampedArray, w: number, h: number) => { x: number; y: number; w: number; h: number }; flyLineas: (t: any, w: number, mide: (s: string) => number) => string[]; flyMedio?: (p: Uint8ClampedArray, w: number, h: number) => boolean | null; flyTono?: (p: Uint8ClampedArray, w: number, h: number) => unknown; flyCara?: (p: Uint8ClampedArray, w: number, h: number) => number; alMedir?: (src: string, medio: boolean | null) => void };
+export type Ayudas = { flyCut: (p: Uint8ClampedArray, w: number, h: number) => 'ya' | 'si' | 'no'; flyEncaja: (o: any, p: Uint8ClampedArray, w: number, h: number) => { x: number; y: number; w: number; h: number }; flyLineas: (t: any, w: number, mide: (s: string) => number) => string[]; flyMedio?: (p: Uint8ClampedArray, w: number, h: number) => boolean | null; flyTono?: (p: Uint8ClampedArray, w: number, h: number) => unknown; flyCara?: (p: Uint8ClampedArray, w: number, h: number) => number; listas?: Map<string, { url: string; corte: string }> };
+// La parte pesada de un flyer es leer y recortar cada foto. El servidor lo hace una vez por foto (alistarFoto), la guarda ya lista y
+// al dibujar solo la pega. El nombre de la pieza lista depende de la foto y de si va en círculo.
+export const claveFoto = (o: { src: string; cir?: unknown }) => (o.cir ? 'c:' : '') + o.src;
+export async function alistarFoto(Image: any, bytes: Uint8Array, ay: Ayudas, cir = false): Promise<{ img: any; corte: string; medio: boolean | null }> {
+  let f = await Image.decode(bytes); const k = Math.min(1, 1000 / Math.max(f.width, f.height)); if (k < 1) f = f.resize(Math.round(f.width * k), Math.round(f.height * k));
+  const r = f.clone(), c = ay.flyCut(r.bitmap, r.width, r.height), medio = ay.flyMedio ? ay.flyMedio(r.bitmap, r.width, r.height) : null;
+  if (cir || c === 'no') return { img: f, corte: 'no', medio };
+  const w = r.width, h = r.height, p = r.bitmap; let x0 = w, x1 = 0, y0 = h, y1 = 0;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (p[(y * w + x) * 4 + 3] > 60) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  return x1 < x0 ? { img: f, corte: 'no', medio } : { img: r.crop(x0, y0, x1 - x0 + 1, y1 - y0 + 1), corte: c, medio };
+}
 // ¿La foto llega a medio cuerpo? (para responderle al orador apenas la manda)
 export async function fotoMedioCuerpo(Image: any, bytes: Uint8Array, ay: Ayudas): Promise<boolean | null> {
   let f = await Image.decode(bytes); const k = Math.min(1, 1000 / Math.max(f.width, f.height)); if (k < 1) f = f.resize(Math.round(f.width * k), Math.round(f.height * k));
@@ -105,7 +116,9 @@ export async function dibujarFlyer(lib: LibImagen, r: Receta, pieza: (ruta: stri
   const letras = new Map<string, Uint8Array>();
   for (const o of r.ops) for (const t of o.items || o.runs || [o]) if (t.f && !letras.has(t.f)) letras.set(t.f, await pieza('flyer/' + t.f + '.ttf'));
   const hoja = new TextLayout({ maxWidth: 100000, maxHeight: 100000 });
-  const texto = (f: string, sz: number, s: string, c: number) => Image.renderText(letras.get(f)!, sz, s, c, hoja);
+  // Cada texto se dibuja una sola vez: el que se midió es el mismo que se pega
+  const hechos = new Map<string, any>();
+  const texto = async (f: string, sz: number, s: string, c: number) => { const k = f + '|' + sz + '|' + c + '|' + s; let im = hechos.get(k); if (!im) { im = await Image.renderText(letras.get(f)!, sz, s, c, hoja); hechos.set(k, im); } return im; };
   // Línea base: hasta dónde llega la tinta de una «H» con esa letra y ese tamaño
   const bases = new Map<string, number>();
   const base = async (f: string, sz: number) => {
@@ -119,16 +132,16 @@ export async function dibujarFlyer(lib: LibImagen, r: Receta, pieza: (ruta: stri
   const mide = async (f: string, sz: number, s: string) => ((/\s$/.test(s) ? await cien(f, s + '.') - await cien(f, '.') : await cien(f, s)) * sz) / 100;
   // Para ubicar una línea se mide al tamaño real: en letra pequeña los pixeles redondean y sale más ancha que la proporción
   const reales = new Map<string, number>();
-  const real = async (f: string, sz: number, s: string) => { const k = f + '|' + sz + '|' + s; let w = reales.get(k); if (w == null) { w = (await texto(f, sz, s, 0xffffffff)).width; reales.set(k, w!); } return w!; };
-  const ocupa = async (f: string, sz: number, s: string) => /\s$/.test(s) ? await real(f, sz, s + '.') - await real(f, sz, '.') : await real(f, sz, s);
+  const real = async (f: string, sz: number, s: string, c: number) => { const k = f + '|' + sz + '|' + s; let w = reales.get(k); if (w == null) { w = (await texto(f, sz, s, c)).width; reales.set(k, w!); } return w!; };
+  const ocupa = async (f: string, sz: number, s: string, c: number) => /\s$/.test(s) ? await real(f, sz, s + '.', c) - await real(f, sz, '.', c) : await real(f, sz, s, c);
   const linea = async (o: any, X: number, Y: number) => {
-    const rs = o.runs || [o]; let sz = o.sz; let an: number[] = await Promise.all(rs.map((t: any) => t.s ? ocupa(t.f, sz, t.s) : 0)); let w = an.reduce((a: number, b: number) => a + b, 0);
-    if (o.w && w > o.w) { sz = sz * o.w / w; an = await Promise.all(rs.map((t: any) => t.s ? ocupa(t.f, sz, t.s) : 0)); w = an.reduce((a: number, b: number) => a + b, 0); }
+    const rs = o.runs || [o], tinta = (t: any) => color(o.g ? '#FFFFFF' : t.c); let sz = o.sz; let an: number[] = await Promise.all(rs.map((t: any) => t.s ? ocupa(t.f, sz, t.s, tinta(t)) : 0)); let w = an.reduce((a: number, b: number) => a + b, 0);
+    if (o.w && w > o.w) { sz = sz * o.w / w; an = await Promise.all(rs.map((t: any) => t.s ? ocupa(t.f, sz, t.s, tinta(t)) : 0)); w = an.reduce((a: number, b: number) => a + b, 0); }
     let px = o.al === 'c' ? X - w / 2 : o.al === 'r' ? X - w : X;
     for (let i = 0; i < rs.length; i++) {
       const t = rs[i]; if (!t.s) continue;
-      const im = await texto(t.f, sz, t.s, color(o.g ? '#FFFFFF' : t.c));
-      if (o.g) { const [a, b] = o.g.map((c: string) => Image.colorToRGBA(color(c))), p = im.bitmap; for (let q = 0; q < p.length; q += 4) { const k = (q / 4 % im.width) / im.width; for (let z = 0; z < 3; z++) p[q + z] = a[z] + (b[z] - a[z]) * k; } }
+      let im = await texto(t.f, sz, t.s, tinta(t));
+      if (o.g) { im = im.clone(); const [a, b] = o.g.map((c: string) => Image.colorToRGBA(color(c))), p = im.bitmap; for (let q = 0; q < p.length; q += 4) { const k = (q / 4 % im.width) / im.width; for (let z = 0; z < 3; z++) p[q + z] = a[z] + (b[z] - a[z]) * k; } }
       lienzo.composite(im, Math.round(px), Math.round(Y - await base(t.f, sz))); px += an[i];
     }
   };
@@ -150,13 +163,11 @@ export async function dibujarFlyer(lib: LibImagen, r: Receta, pieza: (ruta: stri
         y += (L.length - 1) * t.sz * 1.12 + (t.gap || 0) + (sig ? sig.sz * 1.02 : 0);
       }
     } else if (o.k === 'foto') {
-      const b = o.src ? await bajar(o.src) : null; let ft = b ? await Image.decode(b) : null;
-      if (ft) { const k = Math.min(1, 1000 / Math.max(ft.width, ft.height)); if (k < 1) ft = ft.resize(Math.round(ft.width * k), Math.round(ft.height * k)); }
-      const rec = ft ? ft.clone() : null; if (ft && ay.alMedir && ay.flyMedio) { const m = ft.clone(); ay.flyCut(m.bitmap, m.width, m.height); ay.alMedir(o.src, ay.flyMedio(m.bitmap, m.width, m.height)); }
-      if (rec && !o.cir && ay.flyCut(rec.bitmap, rec.width, rec.height) !== 'no') {
-        let x0 = rec.width, x1 = 1, y0 = rec.height, y1 = 1;
-        for (let y = 1; y <= rec.height; y++) for (let x = 1; x <= rec.width; x++) if (rec.bitmap[((y - 1) * rec.width + x - 1) * 4 + 3] > 60) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
-        let c = rec.crop(x0 - 1, y0 - 1, x1 - x0 + 1, y1 - y0 + 1); const z = ay.flyEncaja(o, c.bitmap, c.width, c.height); if (ay.flyTono && o.luz !== 0) ay.flyTono(c.bitmap, c.width, c.height); c = c.resize(Math.round(z.w), Math.round(z.h)); if (o.cara) { const alto = Math.round(Math.min(z.h, o.base + (o.dy || 0) - z.y)); if (alto > 0 && alto < c.height) c = c.crop(0, 0, c.width, alto); }
+      const lista = o.src ? ay.listas?.get(claveFoto(o)) : null, b = o.src ? await bajar(lista ? lista.url : o.src) : null;
+      if (lista && !b) throw new Error('No se pudo leer una foto ya recortada');
+      const pz = !b ? null : lista ? { img: await Image.decode(b), corte: lista.corte } : await alistarFoto(Image, b, ay, !!o.cir), ft = pz?.img;
+      if (pz && pz.corte !== 'no') {
+        let c = pz.img; const z = ay.flyEncaja(o, c.bitmap, c.width, c.height); if (ay.flyTono && o.luz !== 0) ay.flyTono(c.bitmap, c.width, c.height); c = c.resize(Math.round(z.w), Math.round(z.h)); if (o.cara) { const alto = Math.round(Math.min(z.h, o.base + (o.dy || 0) - z.y)); if (alto > 0 && alto < c.height) c = c.crop(0, 0, c.width, alto); }
         if (o.fade) { const d = c.height * .72; for (let y = Math.floor(d); y < c.height; y++) { const q = 1 - (y - d) / (c.height - d); for (let x = 0; x < c.width; x++) c.bitmap[(y * c.width + x) * 4 + 3] *= q; } }
         lienzo.composite(c, Math.round(z.x), Math.round(z.y));
       } else {

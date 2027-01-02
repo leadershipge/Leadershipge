@@ -6,19 +6,21 @@ import { existsSync, readFileSync } from 'node:fs';
 import { Image, TextLayout } from 'imagescript';
 import { MARCADO, CODIGO } from '../supabase/functions/_compartido/portal.js';
 import { crearMotor } from '../supabase/functions/_compartido/motor.ts';
-import { completarCuerpo, dibujarFlyer, fotoMedioCuerpo } from '../supabase/functions/_compartido/flyer.ts';
+import { alistarFoto, completarCuerpo, dibujarFlyer, fotoMedioCuerpo } from '../supabase/functions/_compartido/flyer.ts';
 import { flyersAlConfirmar, recibirImagen } from '../supabase/functions/_compartido/flyer-servicio.ts';
 import { aGraph } from '../supabase/functions/_compartido/meta.ts';
+import { procesarCron } from '../supabase/functions/_compartido/servidor.ts';
 
 const R = []; const check = (c, m, d) => { R.push(!!c); console.log((c ? 'PASS ' : 'FAIL ') + m + (!c && d != null ? '  :: ' + (typeof d === 'string' ? d : JSON.stringify(d)).slice(0, 500) : '')); };
 const PUB = new URL('../public/', import.meta.url), SB = 'https://prueba.supabase.co/storage/v1/object/public/';
 const dia = n => new Date(Date.now() - 5 * 3600e3 + n * 864e5).toISOString().slice(0, 10);
-const nube = new Map(); let recetas = [], fallar = false;
+const nube = new Map(); let recetas = [], fallar = false, trabajos = 0;
 // Persona de mentira: cabeza y cuerpo sobre un fondo liso
 const persona = async (fondo, ropa) => { const im = new Image(400, 500).fill(fondo); im.composite(new Image(240, 260).fill(ropa), 80, 240); im.composite(new Image(140, 170).fill(0xc98a5fff), 130, 80); return new Uint8Array(await im.encode()); };
 nube.set(SB + 'oradores/ana.png', await persona(0xf4f4f4ff, 0x1c2f6bff)); nube.set(SB + 'oradores/perfil.png', await persona(0xf4f4f4ff, 0x7a1c3cff));
 const deps = {
-  subir: async (ruta, b) => { const u = SB + 'flyers/' + ruta; nube.set(u, b); return u; }, bajar: async u => nube.get(u) || null, armar: async () => { throw new Error('no se usa'); },
+  alistar: async (b, ay, cir) => { const r = await alistarFoto(Image, b, ay, cir); return { png: new Uint8Array(await r.img.encode(1)), corte: r.corte, medio: r.medio }; },
+  subir: async (ruta, b) => { trabajos++; const u = SB + 'flyers/' + ruta; nube.set(u, b); return u; }, bajar: async u => nube.get(u) || null, armar: async () => { throw new Error('no se usa'); },
   dibujar: async (r, ay) => { if (fallar) throw new Error('sin red'); recetas.push(r); return dibujarFlyer({ Image, TextLayout }, r, async p => new Uint8Array(readFileSync(new URL(p, PUB))), deps.bajar, ay); },
   medir: (b, ay) => fotoMedioCuerpo(Image, b, ay),
   perfil: async t => t === '573000000512' ? { foto: SB + 'oradores/perfil.png', rango: 'Platino' } : null,
@@ -33,7 +35,9 @@ const mo = await crearMotor({ parseHTML, marcado: MARCADO, codigo: CODIGO, persi
   eventos: [ev('A', ['o-ana', 'Ana Pérez']), ev('B', ['o-beto', 'Beto Ruiz'], { tipo: 'academia', fecha: dia(21) }), ev('C', ['o-caro', 'Caro Díaz'], { tipo: 'seminario', fecha: dia(22) }), ev('D', ['o-dani', 'Dani Mora'], { fecha: dia(23), oradorConfirmado: true })],
 } });
 const E = id => mo.S.eventos.find(e => e.id === id), msgs = (c, id) => mo.S.mensajes.filter(m => m.codigo === c && m.eventoId === id);
-const vuelta = async () => { const h = await flyersAlConfirmar(mo, deps); await mo.sync(); return h; };
+const turno = async (d = deps) => { const t = trabajos, h = await flyersAlConfirmar(mo, d); await mo.sync(); return { h, n: trabajos - t }; };
+// El servidor hace un trabajo por minuto (alistar una foto o dibujar): aquí se corren los turnos seguidos hasta que no queda nada
+const vuelta = async d => { const H = []; for (let i = 0; i < 20; i++) { const { h, n } = await turno(d); H.push(...h); if (!n) break; } return H; };
 const confirmar = async (id, t) => { const m = msgs('ORA-01', id)[0]; await mo.boton(t, m.id, 0); await mo.esperar(); };
 const textos = r => r.ops.flatMap(o => (o.items || o.runs || [o]).map(t => t.s)).filter(Boolean);
 
@@ -54,7 +58,10 @@ const c1 = msgs('COM-01', 'A');
 check(c1.length === 1 && c1[0].telefono === COM && c1[0].imagen === E('A').flyerListo.url, 'Comunicaciones recibe el flyer para aprobar', c1);
 const g = aGraph(c1[0], { plantillas: mo.M.WA27.CAT27, app: 'https://app.ejemplo/', ventana: true }).cuerpo;
 check(g.interactive.header?.image?.link === c1[0].imagen && g.interactive.action.buttons.length === 2, 'en WhatsApp llega la imagen con los botones', g);
-check(aGraph(c1[0], { plantillas: mo.M.WA27.CAT27, app: 'https://app.ejemplo/', ventana: false }).plantilla === 'la_flyer_aprobar', 'fuera de las 24 horas sigue saliendo con la plantilla aprobada');
+check(aGraph(c1[0], { plantillas: mo.M.WA27.CAT27, app: 'https://app.ejemplo/', ventana: false }).plantilla === 'la_flyer_aprobar_img', 'fuera de las 24 horas sale con la plantilla que lleva imagen');
+{ const t = aGraph(c1[0], { plantillas: mo.M.WA27.CAT27, app: 'https://app.ejemplo/', ventana: false }).cuerpo.template;
+  check(t.components[0].type === 'header' && t.components[0].parameters[0].image.link === c1[0].imagen && t.components.filter(c => c.type === 'button').length === 2, 'y Comunicaciones ve el flyer antes de aprobar', t);
+  check(aGraph({ ...c1[0], imagen: '' }, { plantillas: mo.M.WA27.CAT27, app: 'https://app.ejemplo/', ventana: false }).plantilla === 'la_flyer_aprobar', 'si no hay imagen usa la de solo texto'); }
 check(E('A').flyerAprob == null && !mo.M.flyerOK(E('A')) , 'no se publica solo: queda esperando la aprobación');
 check((await vuelta()).length === 0 && msgs('COM-01', 'A').length === 1, 'no lo repite si nada cambió');
 // Sin foto ni rango en el banco: los trae del perfil de registro
@@ -157,7 +164,7 @@ await mo.M.upd('eventos', 'A', { flyerEd: null, flyerOradores: [], horaInicio: '
 { const M = mo.M, O = () => mo.S.oradores.find(o => o.id === 'o-caro'), im = new Image(400, 300).fill(0xf4f4f4ff); im.composite(new Image(320, 90).fill(0x1c2f6bff), 40, 210); im.composite(new Image(140, 170).fill(0xc98a5fff), 130, 40);
   const cerca = new Uint8Array(await im.encode()), U = SB + 'oradores/cerca2.png'; nube.set(U, cerca); let veces = 0, modo = 'bien';
   const ia = async png => { veces++; const g = await Image.decode(png); if (modo === 'falla') throw new Error('sin cupo'); g.composite(new Image(620, 560).fill(0x1c2f6bff), 202, 464); if (modo === 'cara') g.composite(new Image(300, 330).fill(0x40ff40ff), 362, 60); return new Uint8Array(await g.encode()); };
-  const d2 = { ...deps, completar: (b, ay) => completarCuerpo(Image, b, ay, ia) }, corre = async () => { const h = await flyersAlConfirmar(mo, d2); await mo.sync(); return h; };
+  const d2 = { ...deps, completar: (b, ay) => completarCuerpo(Image, b, ay, ia) }, corre = () => vuelta(d2);
   const pide = () => msgs('ORA-02', 'C').filter(m => /solo muestra cara y hombros/.test(m.texto)).length, antes = pide();
   await M.upd('oradores', 'o-caro', { foto: U, fotoMedio: null, fotoIA: null }); await corre();
   check(veces === 1 && O().foto === U && nube.has(O().fotoIA?.url) && nube.get(U) === cerca, 'una foto de cara y hombros se completa con IA y la original queda igual', O());
@@ -168,7 +175,7 @@ await mo.M.upd('eventos', 'A', { flyerEd: null, flyerOradores: [], horaInicio: '
   check(/inteligencia artificial/.test(await recibirImagen(T.caro, async () => ({ bytes: cerca, mime: 'image/png' }), mo, d2) || ''), 'si el orador manda otra corta, se le cuenta que se completa con IA');
   modo = 'cara'; veces = 0; const U3 = SB + 'oradores/cerca3.png'; nube.set(U3, cerca); await M.upd('oradores', 'o-caro', { foto: U3, fotoMedio: null }); await corre(); await corre();
   check(veces === 1 && !O().fotoIA.url && O().fotoIA.falla && M.flySoloCara(O()) && recetas.at(-1).ops.find(o => o.k === 'foto').src === U3, 'si la IA cambia la cara no se usa: sale la original y se le pide otra al orador', O());
-  modo = 'falla'; const U4 = SB + 'oradores/cerca4.png'; nube.set(U4, cerca); await M.upd('oradores', 'o-caro', { foto: U4, fotoMedio: null }); check((await corre()).includes('C') && /sin cupo/.test(O().fotoIA.falla), 'si la IA falla, el flyer sale igual', O().fotoIA);
+  modo = 'falla'; const U4 = SB + 'oradores/cerca4.png'; nube.set(U4, cerca); await M.upd('oradores', 'o-caro', { foto: U4, fotoMedio: null }); await corre(); check((await corre()).includes('C') && /sin cupo/.test(O().fotoIA.falla), 'si la IA falla, el flyer sale igual', O().fotoIA);
 }
 // Luz pareja: quita el tinte y acerca la exposición sin llevar la piel a un tono fijo
 { const M = mo.M, foto = (camisa, piel) => { const i = new Image(100, 100).fill(0); i.composite(new Image(80, 50).fill(camisa), 10, 50); i.composite(new Image(40, 45).fill(piel), 30, 5); M.flyTono(i.bitmap, 100, 100); const p = (x, y) => [...i.bitmap.slice((y * 100 + x) * 4, (y * 100 + x) * 4 + 3)]; return { c: p(50, 80), s: p(50, 20) }; };
@@ -176,6 +183,37 @@ await mo.M.upd('eventos', 'A', { flyerEd: null, flyerOradores: [], horaInicio: '
   check(y(osc.c) > 175 && q(osc.c) < 10, 'una foto oscura y azulada queda con la camisa más clara y sin tinte', osc); check(Math.abs(y(cla.c) - 243) < 14, 'una foto bien iluminada casi no cambia', cla);
   check(y(cla.s) - y(osc.s) > 45, 'la piel de cada quien sigue siendo la suya', [osc.s, cla.s]);
   const neg = foto(0x15161aff, 0x6b4630ff); check(Math.abs(y(neg.s) - y([0x6b, 0x46, 0x30])) < 12, 'sin nada blanco de referencia casi no se toca', neg); }
+// Aprobado y después cambia un dato: toca aprobar otra vez, sin frenar la venta; y el botón del mensaje viejo no aprueba el nuevo
+{ const M = mo.M, com = () => msgs('COM-01', 'A'), toca = async m => { await mo.boton(COM, m.id, 0); await mo.esperar(); }, resp = () => mo.S.mensajes.at(-1)?.texto || '';
+  mo.aplicar([{ col: 'tareas', id: 't-fly', mesa_id: M1, data: { mesaId: M1, eventoId: 'A', comite: 'Comunicaciones', titulo: 'Flyer del evento listo', vence: dia(15), estado: 'pendiente' } }]);
+  await vuelta(); await M.upd('eventos', 'A', { lugar: 'Hotel Cuarto' }); await vuelta(); const m1 = com().at(-1); await toca(m1);
+  check(M.flyAprobado27(E('A')) && M.flyerOK(E('A')), 'Comunicaciones aprueba desde WhatsApp', E('A').flyerAprob);
+  for (const [k, c] of [['la hora', { horaInicio: '16:00', hora: '4:00 PM' }], ['el lugar', { lugar: 'Hotel Quinto' }], ['la fecha', { fecha: dia(26) }], ['el precio', { precio: 45000 }]]) {
+    const n = com().length, viejo = com().at(-1); await M.upd('eventos', 'A', c);
+    const sin = !M.flyAprobado27(E('A')) && M.flyerOK(E('A')); await toca(viejo); const terco = !M.flyAprobado27(E('A')); await vuelta(); const nuevo = com().at(-1);
+    check(sin && terco && com().length === n + 1 && nuevo.imagen === E('A').flyerListo.url && /Cambiaron los datos/.test(nuevo.texto), 'si cambia ' + k + ' se pide aprobar otra vez sin frenar la venta, y el botón viejo no lo aprueba', { sin, terco, n: com().length - n, t: nuevo.texto });
+    check(aGraph(nuevo, { plantillas: M.WA27.CAT27, app: 'https://app.ejemplo/', ventana: false }).plantilla === 'la_flyer_cambio_img', 'con su plantilla con imagen');
+    await toca(nuevo); check(M.flyAprobado27(E('A')), 'y al aprobar el nuevo queda aprobado', E('A').flyerAprob); }
+  // editado a mano y aprobado por el menú «flyer»
+  await M.upd('eventos', 'A', { flyerEd: { ov: { tit2: { h: 1 } }, mas: [], spk: [], cuando: hace(20) } }); await vuelta();
+  check(!M.flyAprobado27(E('A')), 'si se edita a mano toca aprobar otra vez');
+  const r1 = await mo.entrada(COM, { txt: 'flyer' }, {}), r2 = await mo.entrada(COM, { id: 'fy:ok' }, r1?.ses); await mo.esperar();
+  check(M.flyAprobado27(E('A')) && E('A').flyerAprob.ed === M.flyEdH(E('A')), 'un flyer editado a mano queda aprobado desde el menú de WhatsApp', { a: E('A').flyerAprob, r2: (r2?.salientes || []).map(m => m.texto) }); }
+// Un solo trabajo pesado por vuelta, los recordatorios primero, y si la función se corta a la mitad no se repite cada minuto
+{ const M = mo.M; for (const i of [1, 2, 3]) nube.set(SB + `oradores/f${i}.png`, await persona(0xf4f4f4ff, 0x112233ff + i * 0x10101000));
+  for (const i of [1, 2, 3]) await M.upd('oradores', i === 1 ? 'o-ana' : i === 2 ? 'o-beto' : 'o-dani', { foto: SB + `oradores/f${i}.png` });
+  await vuelta(); await M.upd('eventos', 'B', { flyerOradores: ['o-ana', 'o-dani'], flyerFotos: null }); const v = [], r0 = recetas.length;
+  for (let i = 0; i < 6; i++) { const { h, n } = await turno(); v.push(n + h.join('')); }
+  check(v.join() === '1,1,1,1B,0,0' && recetas.length === r0 + 1, 'con 3 oradores: una foto por vuelta y al final el dibujo', v);
+  check((await turno()).n === 0 && E('B').flyerFotos.length === 3, 'las fotos ya recortadas quedan guardadas');
+  await M.upd('eventos', 'B', { lugar: 'Otro salón' }); check((await turno()).h.join() === 'B', 'si cambia un dato no vuelve a recortar las fotos');
+  const orden = [], almacen = { ajustes: async () => ({ envio_real: true }), ultimaEntrada: async () => new Date().toISOString(), envioNuevo: async () => true, envioListo: async () => { } };
+  const ctx = { almacen, motor: async () => mo, app: 'https://app.ejemplo/', meta: { token: 't', phoneId: '1' }, fetch: async () => { orden.push('mensaje'); return new Response(JSON.stringify({ messages: [{ id: 'w' }] })); },
+    flyer: { ...deps, dibujar: () => { orden.push('dibuja'); return new Promise(() => { }); } } };
+  await M.upd('eventos', 'B', { lugar: 'Salón que se corta' }); M.waNuevo({ clave: 'x-rec', codigo: 'TAR-01', para: 'p-com', conv: 'p-com', paraNombre: 'Cami', telefono: COM, mesaId: M1, texto: 'Recordatorio', urgente: true });
+  await Promise.race([procesarCron(ctx), new Promise(r => setTimeout(r, 1500))]);
+  check(orden.includes('mensaje') && orden.at(-1) === 'dibuja', 'los mensajes salen antes de dibujar', orden);
+  check(E('B').flyerFallo?.clave === M.flyClave(E('B')) && (await turno()).n === 0, 'si se corta a la mitad, el intento ya quedó guardado y espera una hora', E('B').flyerFallo); }
 // Pines y recorte
 // Dos fotos con encuadres distintos: las caras quedan del mismo ancho y arrancan a la misma altura
 { const M = mo.M, fig = async (W, H, cara) => { const i = new Image(W, H); i.composite(new Image(Math.round(cara * 2.2), H - Math.round(cara * 1.4)).fill(0x223344ff), Math.round(W / 2 - cara * 1.1), Math.round(cara * 1.4)); i.composite(new Image(cara, Math.round(cara * 1.4)).fill(0xc98a5fff), Math.round((W - cara) / 2), 0); return M.flyEncaja({ cx: 270, base: 1075, top: 578, min: 1005, w: 634, h: 497, cara: 190 }, i.bitmap, W, H).w / W * cara; };

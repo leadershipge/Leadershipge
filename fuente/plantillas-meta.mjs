@@ -15,11 +15,12 @@ const APP = process.env.LA_APP_URL || 'https://app.leadershipamericas.com/';
 const mo = await crearMotor({ parseHTML, marcado: MARCADO, codigo: CODIGO, docs: {}, app: APP });
 const CAT = mo.M.WA27.CAT27;
 
-export function aMeta([nombre, , cat, cuerpo, ejemplo, botones]) {
+export function aMeta([nombre, , cat, cuerpo, ejemplo, botones, , cabeza], muestra = '') {
   if (cat === 'AUTHENTICATION') return { name: nombre, language: 'es_CO', category: 'AUTHENTICATION', components: [
     { type: 'BODY', add_security_recommendation: true }, { type: 'FOOTER', code_expiration_minutes: 10 },
     { type: 'BUTTONS', buttons: [{ type: 'OTP', otp_type: 'COPY_CODE', text: 'Copiar código' }] }] };
-  const comps = [{ type: 'BODY', text: cuerpo, ...(ejemplo.length ? { example: { body_text: [ejemplo] } } : {}) }];
+  const comps = cabeza === 'IMAGE' ? [{ type: 'HEADER', format: 'IMAGE', example: { header_handle: [muestra] } }] : [];
+  comps.push({ type: 'BODY', text: cuerpo, ...(ejemplo.length ? { example: { body_text: [ejemplo] } } : {}) });
   const bts = botones.map(b => b.startsWith('URL:') ? { type: 'URL', text: b.slice(4), url: APP + '#cartelera' } : { type: 'QUICK_REPLY', text: b.replace(/^QR:/, '') });
   if (bts.length) comps.push({ type: 'BUTTONS', buttons: bts });
   return { name: nombre, language: 'es_CO', category: cat, components: comps };
@@ -31,7 +32,7 @@ if (arg === '--md') {
   const s = fs.readFileSync(f, 'utf8');
   const a = s.indexOf('## 4.'), b = s.indexOf('## 5.');
   const cel = x => String(x).replace(/\|/g, '\\|').replace(/\n/g, '<br>');
-  const filas = CAT.map(([n, c, cat, cu, ej, bt, cuando]) => `| \`${n}\` | ${c} | ${cat} | ${cel(cu)} | ${cel(ej.map((v, i) => `{{${i + 1}}}=${v}`).join(' · '))} | ${cel(bt.join(' · ') || '—')} | ${cel(cuando)} |`);
+  const filas = CAT.map(([n, c, cat, cu, ej, bt, cuando, p8]) => `| \`${n}\` | ${c} | ${cat} | ${p8 === 'IMAGE' ? '(imagen arriba)<br>' : ''}${cel(cu)} | ${cel(ej.map((v, i) => `{{${i + 1}}}=${v}`).join(' · '))} | ${cel(bt.join(' · ') || '—')} | ${cel(cuando)} |`);
   const sec = `## 4. Catálogo de plantillas para enviar a Meta (${CAT.length})\n\nGenerado con \`node fuente/plantillas-meta.mjs --md\` desde el catálogo del portal (CAT27). Todas en \`es_CO\`. Hay una plantilla por cada texto que arma el portal: el servidor saca los valores de {{n}} comparando el texto con el cuerpo, así que **el cuerpo aprobado debe quedar idéntico**. La prueba \`pruebas/wa-real.mjs\` (paso 14) falla si un texto del portal deja de cuadrar. \`la_mensaje_nuevo\` es el respaldo para avisos libres: al tocar «Ver mensaje» llega el texto completo. Botones: QR = respuesta rápida, URL = enlace, COPY_CODE = copiar código.\n\nPara crearlas todas en Meta de una vez: \`WA_WABA_ID=... WA_TOKEN=... node fuente/plantillas-meta.mjs --enviar\`.\n\n| Nombre | Código | Categoría | Cuerpo | Ejemplo de variables | Botones | Cuándo sale |\n|---|---|---|---|---|---|---|\n${filas.join('\n')}\n\n`;
   fs.writeFileSync(f, s.slice(0, a) + sec + s.slice(b));
   console.log(f + ': tabla con ' + CAT.length + ' plantillas');
@@ -46,10 +47,23 @@ if (arg === '--md') {
     for (const t of j.data || []) if (t.language === 'es_CO') ya.set(t.name, t.status);
     url = j.paging?.next || '';
   }
+  // Las plantillas con imagen piden una de muestra: se sube una vez (un fondo del diseño, sin personas)
+  let muestra = '';
+  const subirMuestra = async () => {
+    const img = fs.readFileSync(new URL('../public/flyer/academia.jpg', import.meta.url));
+    const app = process.env.WA_APP_ID || (await (await fetch(`${GRAPH}/app`, { headers: h })).json()).id;
+    if (!app) throw new Error('falta WA_APP_ID (el id de la app de Meta)');
+    const s = await (await fetch(`${GRAPH}/${app}/uploads?file_name=flyer.jpg&file_length=${img.length}&file_type=image/jpeg`, { method: 'POST', headers: { Authorization: `Bearer ${token}` } })).json();
+    if (!s.id) throw new Error(s.error?.message || 'Meta no recibió la imagen de muestra');
+    const r = await (await fetch(`${GRAPH}/${s.id}`, { method: 'POST', headers: { Authorization: `OAuth ${token}`, file_offset: '0' }, body: img })).json();
+    if (!r.h) throw new Error(r.error?.message || 'Meta no recibió la imagen de muestra');
+    return r.h;
+  };
   let n = 0;
   for (const p of CAT) {
     if (ya.has(p[0])) { console.log(`= ${p[0]} (${ya.get(p[0])})`); continue; }
-    const r = await fetch(`${GRAPH}/${waba}/message_templates`, { method: 'POST', headers: h, body: JSON.stringify(aMeta(p)) });
+    if (p[7] === 'IMAGE' && !muestra) try { muestra = await subirMuestra(); } catch (e) { console.log(`✗ ${p[0]}: ${e.message}`); continue; }
+    const r = await fetch(`${GRAPH}/${waba}/message_templates`, { method: 'POST', headers: h, body: JSON.stringify(aMeta(p, muestra)) });
     const j = await r.json();
     console.log(r.ok ? `+ ${p[0]} → ${j.status || 'enviada'}` : `✗ ${p[0]}: ${j.error?.error_user_msg || j.error?.message}`);
     if (r.ok) n++;

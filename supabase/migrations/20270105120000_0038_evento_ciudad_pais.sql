@@ -1,4 +1,4 @@
--- 0036 · La ciudad y el país del evento salen en la copia pública.
+-- 0038 · La ciudad y el país del evento salen en la copia pública.
 -- Un evento se puede hacer fuera de la ciudad de su mesa; sin esto la Cartelera y la página pública mostrarían la ciudad de la mesa.
 -- Es la misma función de la 0004 con dos campos más en la lista ('ciudad' y 'pais').
 create or replace function privado.publicos_limpiar() returns trigger

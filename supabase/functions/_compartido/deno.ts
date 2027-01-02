@@ -8,7 +8,7 @@ import { crearMotor } from './motor.ts';
 import { almacenSupabase, motorCompartido, type Ctx } from './servidor.ts';
 import Anthropic from 'npm:@anthropic-ai/sdk@1.25.0';
 import { responderIA, fotoPerfil } from './asistente.ts';
-import { armarFlyer, completarCuerpo, dibujarFlyer, fotoMedioCuerpo, PEDIDO_CUERPO } from './flyer.ts';
+import { alistarFoto, armarFlyer, completarCuerpo, dibujarFlyer, fotoMedioCuerpo, PEDIDO_CUERPO } from './flyer.ts';
 import type { DepsFlyer } from './flyer-servicio.ts';
 
 const env = (k: string) => Deno.env.get(k) || '';
@@ -77,6 +77,7 @@ export function contexto(): Ctx {
     },
     bajar: async url => { const r = await fetch(url); return r.ok ? new Uint8Array(await r.arrayBuffer()) : null; },
     // Fondos, pines y letras del diseño original: los publica el portal en /flyer/ (se guardan mientras viva la instancia)
+    alistar: async (bytes, ay, cir) => { const k = await kitFlyer(); const r = await alistarFoto(k.lib.Image, bytes, ay, cir); return { png: await r.img.encode(1), corte: r.corte, medio: r.medio }; },
     medir: async (bytes, ay) => { const k = await kitFlyer(); return fotoMedioCuerpo(k.lib.Image, bytes, ay); },
     // Completar fotos con IA: solo si hay clave de Gemini (secreto GEMINI_API_KEY). Cada foto se intenta una sola vez.
     ...(env('GEMINI_API_KEY') ? { completar: async (bytes: Uint8Array, ay: any) => { const k = await kitFlyer(); return completarCuerpo(k.lib.Image, bytes, ay, generarConGemini); } } : {}),
