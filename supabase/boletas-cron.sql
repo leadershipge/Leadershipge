@@ -6,9 +6,9 @@ create extension if not exists pg_cron;
 create extension if not exists pg_net;
 
 
--- Los pagos: lee el archivo de control cada 10 minutos (el archivo se actualiza cada 30)
+-- Los pagos: lee el archivo de control cada minuto, para confirmar apenas el pago aparece allí (Hernán, 24 dic)
 select cron.unschedule('boletas-pagos') where exists (select 1 from cron.job where jobname = 'boletas-pagos');
-select cron.schedule('boletas-pagos', '*/10 * * * *', $$
+select cron.schedule('boletas-pagos', '* * * * *', $$
   select net.http_post(
     url := 'https://rgcuaaxsmdiuuwjcfwjo.supabase.co/functions/v1/boletas-pagos',
     headers := jsonb_build_object('Content-Type', 'application/json',
