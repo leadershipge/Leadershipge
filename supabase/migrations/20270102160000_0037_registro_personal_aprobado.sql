@@ -1,7 +1,7 @@
 -- 0037 · Registro personalizado y con aprobación.
---  * Estructura: Capitán de Zona (lider_zona) → Capitán de Mesa de Platinos y Diamantes (capitan_zona) → capitanes de apoyo
+--  * Estructura: Diamante de Zona (lider_zona) → Capitán de Mesa de Platinos y Diamantes (capitan_zona) → capitanes de apoyo
 --    → capitán de mesa local → capitanes de comité → delegados. Cada zona tiene una sola mesa de Platinos y Diamantes.
---  * El Capitán de Zona solo mira su zona; lo único que cambia es a quién le entrega el cargo. Al activarse el nuevo, el anterior sale.
+--  * El Diamante de Zona solo mira su zona; lo único que cambia es a quién le entrega el cargo. Al activarse el nuevo, el anterior sale.
 --  * Cargos de una sola persona (lider_zona, capitan_zona, capitan_mesa): abrir el link o llenar el formulario crea una solicitud.
 --    El cargo se activa cuando quien invitó (o la administración) dice que sí. Con un no, el link sigue sirviendo.
 --  * El link trae todo fijo: zona, mesa y (para los delegados) comité.
@@ -15,7 +15,7 @@ alter table public.invitaciones add constraint invitaciones_rol_check
   check (rol in ('royal','lider_zona','capitan_zona','capitan_apoyo','capitan_mesa','capitan_comite','delegado'));
 
 create or replace function privado.reg_nombre_rol(r text) returns text language sql immutable set search_path = '' as $$
-  select case r when 'royal' then 'Diamante Royal' when 'lider_zona' then 'Capitán de Zona'
+  select case r when 'royal' then 'Diamante Royal' when 'lider_zona' then 'Diamante de Zona'
                 when 'capitan_zona' then 'Capitán de Mesa de Platinos y Diamantes'
                 when 'capitan_apoyo' then 'Capitán de apoyo' when 'capitan_mesa' then 'Capitán de mesa'
                 when 'capitan_comite' then 'Capitán de comité' when 'delegado' then 'Delegado' else r end;
@@ -25,7 +25,7 @@ create or replace function privado.reg_personal(r text) returns boolean language
   select r in ('lider_zona','capitan_zona','capitan_mesa');
 $$;
 
--- El Capitán de Zona ve (sin editar) su zona y las mesas locales de su zona
+-- El Diamante de Zona ve (sin editar) su zona y las mesas locales de su zona
 create or replace function privado.ve_zona(m text) returns boolean
 language sql stable security definer set search_path = public as $$
   select m is not null and exists (
@@ -40,7 +40,7 @@ drop policy if exists la_mesa_leer_zona on storage.objects;
 create policy la_mesa_leer_zona on storage.objects for select to authenticated
   using (bucket_id = 'mesa' and privado.ve_zona(split_part(name, '/', 2)));
 
--- en_mesa también da permiso de escribir: el Capitán de Zona no cuenta ahí
+-- en_mesa también da permiso de escribir: el Diamante de Zona no cuenta ahí
 create or replace function privado.en_mesa(m text) returns boolean
 language sql stable security definer set search_path = public as $$
   select m is not null and (
@@ -126,7 +126,7 @@ begin
     -- p_ciudad trae el nombre de una zona nueva (solo la administración)
     if not adm and not (p_rol = 'lider_zona' and v_mesa is not null
                         and exists (select 1 from mesas_miembros where user_id = u and mesa_id = v_mesa and rol = 'lider_zona')) then
-      raise exception '%', case p_rol when 'lider_zona' then 'Solo la administración o el Capitán de Zona actual invitan al nuevo Capitán de Zona'
+      raise exception '%', case p_rol when 'lider_zona' then 'Solo la administración o el Diamante de Zona actual invitan al nuevo Diamante de Zona'
                                       else 'Solo la administración invita al capitán de la mesa de Platinos y Diamantes' end; end if;
     if v_mesa is null then v_mesa := privado.reg_zona(p_ciudad);
     elsif coalesce(privado.reg_mesa(v_mesa)->>'clase','') <> 'zona' then raise exception 'Escoge la zona'; end if;
@@ -205,9 +205,9 @@ begin
     update docs set data = data || jsonb_build_object('ciudades', (select coalesce(jsonb_agg(d.data->>'ciudad' order by d.data->>'ciudad'), '[]'::jsonb) from docs d where d.col = 'mesas' and d.data->>'zona' = r.mesa_id)),
                     actualizado = now() where col = 'mesas' and id = r.mesa_id;
   end if;
-  -- El Capitán de Zona entrega el cargo: el anterior sale cuando entra el nuevo
+  -- El Diamante de Zona entrega el cargo: el anterior sale cuando entra el nuevo
   if r.rol = 'lider_zona' then delete from mesas_miembros where mesa_id = r.mesa_id and rol = 'lider_zona' and user_id <> r.user_id; end if;
-  -- La persona en la mesa (el asistente la reconoce por este celular). Royal y Capitán de Zona solo miran: no van como persona.
+  -- La persona en la mesa (el asistente la reconoce por este celular). Royal y Diamante de Zona solo miran: no van como persona.
   if r.rol not in ('royal','lider_zona') then
     v_rol_p := case r.rol when 'capitan_mesa' then 'Capitán' when 'capitan_zona' then 'Capitán' when 'delegado' then 'Miembro de comité' else 'Coordinador de comité' end;
     select id into v_pid from docs where col = 'personas' and mesa_id = r.mesa_id and data->>'user_id' = r.user_id::text limit 1;
@@ -399,7 +399,7 @@ grant execute on function public.registro_pendientes_wa(text) to service_role;
 revoke all on function public.registro_avisos(text) from public, anon, authenticated;
 grant execute on function public.registro_avisos(text) to service_role;
 
--- Página «Invitar»: el Capitán de Zona también ve su zona para entregar el cargo
+-- Página «Invitar»: el Diamante de Zona también ve su zona para entregar el cargo
 create or replace function public.invitar_opciones() returns jsonb
 language sql stable security definer set search_path = public as $$
   select jsonb_build_object(

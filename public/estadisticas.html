@@ -60,7 +60,7 @@ async function ver(){V.innerHTML='<p class="m">Cargando…</p>';
  const sel=`<div class="dias" role="group" aria-label="Periodo">${[7,30,90].map(n=>`<button data-d="${n}" class="${n===dias?'on':''}" aria-pressed="${n===dias}">${n} días</button>`).join('')}</div>`;
  const rec=Object.entries(e.recordatorios).sort((x,y)=>y[1].enviados-x[1].enviados);
  const acc=Object.entries(a.acciones).sort((x,y)=>y[1].veces-x[1].veces);
- const reg=Object.entries(pl.registros);const NOMROL={royal:'Diamantes Royal',lider_zona:'Capitanes de Zona',capitan_zona:'Capitanes de Platinos y Diamantes',capitan_apoyo:'Capitanes de apoyo',capitan_mesa:'Capitanes de mesa',capitan_comite:'Capitanes de comité',delegado:'Delegados'};
+ const reg=Object.entries(pl.registros);const NOMROL={royal:'Diamantes Royal',lider_zona:'Diamantes de Zona',capitan_zona:'Capitanes de Platinos y Diamantes',capitan_apoyo:'Capitanes de apoyo',capitan_mesa:'Capitanes de mesa',capitan_comite:'Capitanes de comité',delegado:'Delegados'};
  const FL={por_aprobar:'Por aprobar',aprobado:'Aprobados',otro_estilo:'Esperando otro estilo',propio:'Los hace Creativos',rehacer:'Por rehacer'};
  V.innerHTML=`<h1>Estadísticas</h1><p class="m">Solo conteos: no se muestran nombres, números ni correos.</p>${sel}
  <h2 class="sec">WhatsApp: el bot</h2>

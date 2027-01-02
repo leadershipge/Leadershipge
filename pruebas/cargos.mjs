@@ -34,7 +34,7 @@ check(await ev(`S.portal==='central'`),'y puede volver a la administración');
 await ev(`LA.acceso={admin:false,miembros:[{mesa_id:'demo-bog',rol:'capitan_mesa',comite:null}]}`);
 check(await ev('cargos29().length')===1&&!(await ev('masHTML18()')).includes('cargos29'),'con un solo cargo no aparece el botón');
 await ev(`LA.acceso={admin:false,miembros:[{mesa_id:'zona-x',rol:'lider_zona',comite:null}]};S.portal='';aplicarAcceso28(LA.acceso)`);
-check(await ev(`S.portal==='central'&&cargos29()[0].t==='Capitán de Zona'`),'el Capitán de Zona entra a la vista de resultados');
+check(await ev(`S.portal==='central'&&cargos29()[0].t==='Diamante de Zona'`),'el Diamante de Zona entra a la vista de resultados');
 // ---- Página de registro ----
 const nav=p.context().browser();const c=await nav.newContext({viewport:{width:390,height:844}});const g=await c.newPage();const llam=[];
 const INV={ok:true,rol:'capitan_mesa',rol_nombre:'Capitán de mesa',mesa:'Mesa local · Pereira',ciudad:'Pereira',personal:true,invita:'Juan Pérez',comites:[]};
@@ -57,7 +57,7 @@ await g.click('[data-apr]:not([data-si])');await g.waitForSelector('#ipen [role=
 check(llam.some(([f,a])=>f==='registro_decidir'&&a.p_codigo==='ABC234'&&a.p_si===false),'desde «Invitar» se responde la solicitud');
 const op=await g.$$eval('#irol option',o=>o.map(x=>x.textContent));await g.selectOption('#irol',{label:'Capitán de mesa local'});
 const mesas=await g.$$eval('#imes option',o=>o.map(x=>x.value));
-check(op.includes('Capitán de Zona')&&mesas.includes('pereira')&&!mesas.includes('armenia'),'solo ofrece las mesas que no tienen capitán',[op,mesas]);
+check(op.includes('Diamante de Zona')&&mesas.includes('pereira')&&!mesas.includes('armenia'),'solo ofrece las mesas que no tienen capitán',[op,mesas]);
 await g.click('#I button.pr');await g.waitForSelector('#ires .box');
 check(/en privado/.test(await g.innerText('#ires')),'al crear el link personal dice que va en privado');
 await c.close();

@@ -46,7 +46,7 @@ async function registro(){
   if(!inv?.ok){V.innerHTML=`<h1>Este link no sirve</h1><p>${E(inv?.motivo||'Pídele uno nuevo a quien te invitó.')}</p><a class="b" href="/">Ir a la plataforma</a>`;return}
   const donde=inv.rol==='royal'?'Ves los resultados de todas las mesas.':[inv.comite&&'Comité de '+inv.comite,inv.mesa||inv.zona].filter(Boolean).join(' · ');
   // Link personal: primero se pregunta si es la persona (mucha gente abre el link que no es)
-  const cargo=inv.rol==='capitan_mesa'?(inv.ciudad&&inv.ciudad!=='Digital'?'capitán de la mesa de '+inv.ciudad:'capitán de la '+inv.mesa):inv.rol==='capitan_zona'?'capitán de la mesa de Platinos y Diamantes de '+inv.zona_nombre:'Capitán de Zona de '+inv.zona_nombre;
+  const cargo=inv.rol==='capitan_mesa'?(inv.ciudad&&inv.ciudad!=='Digital'?'capitán de la mesa de '+inv.ciudad:'capitán de la '+inv.mesa):inv.rol==='capitan_zona'?'capitán de la mesa de Platinos y Diamantes de '+inv.zona_nombre:'Diamante de Zona de '+inv.zona_nombre;
   if(inv.personal&&!await new Promise(ok=>{V.innerHTML=`<span class="rol">🔒 Link personal</span><h1>¿Eres el ${E(cargo)}?</h1><div class="box"><p>Este link es para <b>una sola persona</b>. ${E(inv.invita)} tiene que aprobar tu registro.</p><button type="button" class="pr xl" id="gsi">Sí, soy yo</button><button type="button" class="xl" id="gno" style="margin-top:10px">No soy yo</button></div>`;
     document.getElementById('gsi').onclick=()=>ok(true);document.getElementById('gno').onclick=()=>ok(false)})){
     V.innerHTML=`<h1>Este link no es para ti</h1><p>No pasa nada: no quedaste registrado. Pide en tu grupo <b>el link de tu comité</b> y regístrate con ese.</p><a class="b" href="/">Ir a la plataforma</a>`;return}
@@ -106,8 +106,8 @@ function listo(j){
 }
 
 // ---------- Invitar (con sesión de la plataforma) ----------
-const ROLES={royal:'Diamante Royal',lider_zona:'Capitán de Zona',capitan_zona:'Capitán de mesa de Platinos y Diamantes',capitan_apoyo:'Capitanes de apoyo',capitan_mesa:'Capitán de mesa local',capitan_comite:'Capitanes de comité de la mesa',delegado:'Delegados de un comité'};
-const QUIEN={royal:'Para el grupo de Diamantes Royal. Sirve para varios.',lider_zona:'🔒 Mándalo en privado: es solo para el nuevo Capitán de Zona. Cuando lo apruebes, el anterior sale del cargo.',capitan_zona:'🔒 Mándalo en privado: es solo para el capitán de esa mesa. Tú apruebas su registro.',capitan_apoyo:'👥 Para el grupo de la mesa de Platinos y Diamantes. Cada uno escoge su comité.',capitan_mesa:'🔒 Mándalo en privado: es solo para el capitán de esa mesa. Nunca al grupo. Tú apruebas su registro.',capitan_comite:'👥 Para el grupo de capitanes de la mesa. Cada uno escoge su comité.',delegado:'👥 Para el grupo de ese comité. El comité va en el link y nadie lo puede cambiar.'};
+const ROLES={royal:'Diamante Royal',lider_zona:'Diamante de Zona',capitan_zona:'Capitán de mesa de Platinos y Diamantes',capitan_apoyo:'Capitanes de apoyo',capitan_mesa:'Capitán de mesa local',capitan_comite:'Capitanes de comité de la mesa',delegado:'Delegados de un comité'};
+const QUIEN={royal:'Para el grupo de Diamantes Royal. Sirve para varios.',lider_zona:'🔒 Mándalo en privado: es solo para el nuevo Diamante de Zona. Cuando lo apruebes, el anterior sale del cargo.',capitan_zona:'🔒 Mándalo en privado: es solo para el capitán de esa mesa. Tú apruebas su registro.',capitan_apoyo:'👥 Para el grupo de la mesa de Platinos y Diamantes. Cada uno escoge su comité.',capitan_mesa:'🔒 Mándalo en privado: es solo para el capitán de esa mesa. Nunca al grupo. Tú apruebas su registro.',capitan_comite:'👥 Para el grupo de capitanes de la mesa. Cada uno escoge su comité.',delegado:'👥 Para el grupo de ese comité. El comité va en el link y nadie lo puede cambiar.'};
 async function invitar(){
   const {createClient}=await import(SB.lib);const sb=createClient(SB.url,SB.key);
   const tok=(await sb.auth.getSession()).data.session?.access_token;

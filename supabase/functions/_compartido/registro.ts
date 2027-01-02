@@ -8,7 +8,7 @@ const primero = (t: unknown) => String(t || '').trim().split(/\s+/)[0];
 
 // Cargo y lugar en una frase: «capitán de la mesa de Pereira»
 export function cargoDe(r: any): string {
-  if (r.rol === 'lider_zona') return `Capitán de Zona · ${String(r.mesa || '').replace(/^Platinos y Diamantes · /, '')}`;
+  if (r.rol === 'lider_zona') return `Diamante de Zona · ${String(r.mesa || '').replace(/^Platinos y Diamantes · /, '')}`;
   if (r.rol === 'capitan_zona') return `capitán de la mesa de ${r.mesa || 'Platinos y Diamantes'}`;
   if (r.rol === 'capitan_mesa') return r.ciudad && r.ciudad !== 'Digital' ? `capitán de la mesa de ${r.ciudad}` : `capitán de ${r.mesa || 'la mesa'}`;
   return [r.rol_nombre, r.comite, r.mesa].filter(Boolean).join(' · ');
@@ -38,7 +38,7 @@ export function mensajesConfirmado(r: any, app: string): string[] {
   const cab = `🦁 *¡Hola${n ? ', ' + n : ''}! Tu registro quedó listo* ✅\n\nYa eres *${r.rol_nombre}*${donde ? `\n📍 ${donde}` : ''}`;
   let cuerpo = '';
   if (r.rol === 'royal') cuerpo = '📊 Desde la plataforma ves los resultados y las estadísticas de todas las mesas.';
-  else if (r.rol === 'lider_zona') cuerpo = '📊 Desde la plataforma ves cómo van las mesas de tu zona.\n\nSi algún día entregas el cargo, entra a *Invitar a mi equipo* y crea el link del nuevo Capitán de Zona. Cuando lo apruebes, sales tú y entra esa persona.';
+  else if (r.rol === 'lider_zona') cuerpo = '📊 Desde la plataforma ves cómo van las mesas de tu zona.\n\nSi algún día entregas el cargo, entra a *Invitar a mi equipo* y crea el link del nuevo Diamante de Zona. Cuando lo apruebes, sales tú y entra esa persona.';
   else if (r.rol === 'capitan_zona') {
     cuerpo = `*Ahora arma tu equipo* 👇\nTe mando cada link en un mensaje aparte. Reenvíalo tal cual:`;
     if (grupo.length) cuerpo += '\n\n👥 *1 para el grupo*: tus capitanes de apoyo.';

@@ -49,7 +49,7 @@ const HERRAMIENTAS = [
     input_schema: {
       type: 'object',
       properties: {
-        para: { type: 'string', enum: ['royal', 'lider_zona', 'capitan_zona', 'capitan_apoyo', 'capitan_mesa', 'capitan_comite', 'delegado'], description: 'Cargo de quien se va a registrar. royal: Diamante Royal y lider_zona: Capitán de Zona, suele ser un Diamante Royal (lo crea la administración, o el Capitán de Zona actual para entregar el cargo) y capitan_zona: capitán de la mesa de Platinos y Diamantes (lo crea la administración); estos dos llevan el mesa_id de la zona o, si la zona es nueva, su nombre en ciudad. capitan_apoyo: capitanes de apoyo de la zona (lo crea el capitán de zona). capitan_mesa: capitán de una mesa local (lo crea el capitán de zona). capitan_comite: capitanes de comité de una mesa local (lo crea el capitán de mesa). delegado: integrantes de un comité (lo crea el capitán de comité o el capitán de mesa).' },
+        para: { type: 'string', enum: ['royal', 'lider_zona', 'capitan_zona', 'capitan_apoyo', 'capitan_mesa', 'capitan_comite', 'delegado'], description: 'Cargo de quien se va a registrar. royal: Diamante Royal y lider_zona: Diamante de Zona, un Diamante Royal delegado por la Mesa Nacional (lo crea la administración, o el Diamante de Zona actual para entregar el cargo) y capitan_zona: capitán de la mesa de Platinos y Diamantes (lo crea la administración); estos dos llevan el mesa_id de la zona o, si la zona es nueva, su nombre en ciudad. capitan_apoyo: capitanes de apoyo de la zona (lo crea el capitán de Platinos y Diamantes). capitan_mesa: capitán de una mesa local (lo crea el capitán de Platinos y Diamantes). capitan_comite: capitanes de comité de una mesa local (lo crea el capitán de mesa). delegado: integrantes de un comité (lo crea el capitán de comité o el capitán de mesa).' },
         mesa_id: { type: 'string', description: 'mesa_id del perfil donde va la persona invitada (la mesa local o la zona). Para una ciudad nueva no se envía y se usa ciudad.' },
         ciudad: { type: 'string', description: 'Solo para capitan_mesa de una ciudad que todavía no está en la zona, o el nombre de una zona nueva para lider_zona o capitan_zona.' },
         comite: { type: 'string', description: 'Solo para delegado: el comité, escrito igual que en la lista de comités de su mesa (perfil.comites).' },
@@ -59,12 +59,12 @@ const HERRAMIENTAS = [
   },
   {
     name: 'agregar_ciudad',
-    description: 'Solo para el capitán de zona: agrega una ciudad (mesa local) a su zona y devuelve el link para el capitán de esa mesa.',
+    description: 'Solo para el capitán de Platinos y Diamantes: agrega una ciudad (mesa local) a su zona y devuelve el link para el capitán de esa mesa.',
     input_schema: { type: 'object', properties: { ciudad: { type: 'string', description: 'Nombre de la ciudad' } }, required: ['ciudad'] },
   },
   {
     name: 'crear_evento',
-    description: 'Crea un evento en la plataforma (queda en borrador para que el capitán lo complete). Solo el capitán de la mesa, su capitán de zona o la administración. Primero llámala SIN confirmado para obtener el resumen; muéstraselo y solo si dice que sí, vuelve a llamarla con confirmado: true.',
+    description: 'Crea un evento en la plataforma (queda en borrador para que el capitán lo complete). Solo el capitán de la mesa, su capitán de Platinos y Diamantes o la administración. Primero llámala SIN confirmado para obtener el resumen; muéstraselo y solo si dice que sí, vuelve a llamarla con confirmado: true.',
     input_schema: { type: 'object', properties: {
       mesa_id: { type: 'string', description: 'mesa_id de la mesa del evento (de sus cargos, o de perfil.mesas si es de la administración).' },
       tipo: { type: 'string', enum: ['open', 'super-sabado', 'super-meeting', 'seminario', 'master-class', 'academia', 'basicos', 'coffee', 'panel-salud', 'virtual'], description: 'Tipo de evento. En la mesa digital normalmente virtual.' },
@@ -102,7 +102,7 @@ const HERRAMIENTAS = [
   },
   {
     name: 'asignar_orador',
-    description: 'Pone el orador de un evento (de perfil.eventos): su nombre y su WhatsApp con indicativo. La plataforma lo invita por WhatsApp y, cuando confirme, le pide la foto y el material. Pueden hacerlo el capitán de la mesa, el capitán de Oradores, el capitán de zona y la administración. Primero sin confirmado; con confirmado: true solo después del sí.',
+    description: 'Pone el orador de un evento (de perfil.eventos): su nombre y su WhatsApp con indicativo. La plataforma lo invita por WhatsApp y, cuando confirme, le pide la foto y el material. Pueden hacerlo el capitán de la mesa, el capitán de Oradores, el capitán de Platinos y Diamantes y la administración. Primero sin confirmado; con confirmado: true solo después del sí.',
     input_schema: { type: 'object', properties: {
       evento_id: { type: 'string' }, nombre: { type: 'string', description: 'Nombre del orador como va en el flyer.' },
       telefono: { type: 'string', description: 'WhatsApp del orador con indicativo, por ejemplo +57 300 123 4567.' }, confirmado: { type: 'boolean' },
@@ -197,7 +197,7 @@ ${textoBoletas(eventos)}
 
 const TONO_POR_ROL: Record<string, string> = {
   royal: 'Es Diamante Royal: trátalo con mucho respeto, admiración y gratitud por su liderazgo. En la plataforma solo ve resultados y estadísticas de todas las mesas; no edita ni asigna nada. No le pidas tareas.',
-  lider_zona: 'Es Capitán de Zona, un líder de mucha trayectoria: trátalo con respeto y gratitud. Ve cómo van las mesas de su zona, sin editar. Lo único que puede cambiar es entregar su cargo: con crear_link_invitacion (lider_zona) invita al nuevo Capitán de Zona y, cuando lo aprueba, sale él y entra el nuevo.',
+  lider_zona: 'Es Diamante de Zona: un Diamante Royal delegado por la Mesa Nacional para su zona: trátalo con respeto y gratitud. Ve cómo van las mesas de su zona, sin editar. Lo único que puede cambiar es entregar su cargo: con crear_link_invitacion (lider_zona) invita al nuevo Diamante de Zona y, cuando lo aprueba, sale él y entra el nuevo.',
   capitan_zona: 'Es capitán de la mesa de Platinos y Diamantes de su zona: un líder estratégico. Ayúdale a armar su equipo: capitanes de apoyo (uno por comité) y un capitán de mesa local por cada ciudad de su zona. Puede agregar ciudades.',
   capitan_apoyo: 'Es capitán de apoyo de la zona: apoya su comité en las mesas locales de la zona en los eventos grandes (súper sábados, regionales y súper meetings).',
   capitan_mesa: 'Es capitán de una mesa local de liderazgo: lidera los eventos de su ciudad y a los 7 capitanes de comité. Ayúdale a invitar a sus capitanes de comité y a organizar.',
@@ -227,18 +227,18 @@ export const INSTRUCCIONES_FIJAS = `Eres el asistente de WhatsApp de *Leadership
 ## Cómo funciona Leadership
 - Cada ciudad tiene una *mesa local de liderazgo* con un capitán de mesa y sus comités (los mismos en todas las ciudades: Oradores, Comunicaciones, Audiovisuales, Logística, Protocolo, Finanzas, Atención al orador y los que la administración agregue). Cada comité tiene un capitán y sus delegados.
 - La *mesa de Platinos y Diamantes* es de zona (por ejemplo Eje Cafetero: Pereira, Manizales, Armenia). Cada zona tiene una sola. Su capitán y sus capitanes de apoyo (uno por comité) apoyan a las mesas locales en los eventos grandes: súper sábados, regionales y súper meetings.
-- Arriba de cada zona está el *Capitán de Zona*, que suele ser un Diamante Royal: ve cómo va su zona, no la edita.
+- Arriba de cada zona está el *Diamante de Zona*, un Diamante Royal delegado por la Mesa Nacional: ve cómo va su zona, no la edita.
 - Las mesas locales hacen solas los eventos de su ciudad: Open, academias y básicos.
 - El súper meeting tiene el seminario de inducción y bienvenida (viernes) y el sábado la masterclass (2 p. m.) y el súper meeting (4 p. m.).
 - La *mesa digital oficial de Leadership* es la comunidad digital: hace eventos virtuales cada semana, crea flyers, transmite por streaming y confirma oradores. Tiene sus propios comités (por ejemplo Oradores, Creativos, Streaming, Redes sociales y Video); la lista exacta de comités de cada clase de mesa está en perfil.comites.
 - Los Diamantes Royal ven los resultados de todas las mesas.
-- Registro por invitación: la administración invita a los Royal, a los Capitanes de Zona y a los capitanes de Platinos y Diamantes; el capitán de Platinos y Diamantes invita a sus capitanes de apoyo (link para el grupo) y a cada capitán de mesa local (link personal, en privado); el capitán de mesa a sus capitanes de comité; y cada capitán de comité a sus delegados. Los links vencen en 30 días; los de Capitán de Zona, de Platinos y Diamantes y de mesa local son personales: se mandan en privado, nunca a un grupo, y el cargo se activa cuando quien invitó dice que sí (le llega la pregunta con botones; si no la ve, escribe *pendientes*). Siempre que entregues uno de esos links, recuérdale mandarlo en privado. Los de comités van al grupo.
+- Registro por invitación: la administración invita a los Royal, a los Diamantes de Zona y a los capitanes de Platinos y Diamantes; el capitán de Platinos y Diamantes invita a sus capitanes de apoyo (link para el grupo) y a cada capitán de mesa local (link personal, en privado); el capitán de mesa a sus capitanes de comité; y cada capitán de comité a sus delegados. Los links vencen en 30 días; los de Diamante de Zona, de Platinos y Diamantes y de mesa local son personales: se mandan en privado, nunca a un grupo, y el cargo se activa cuando quien invitó dice que sí (le llega la pregunta con botones; si no la ve, escribe *pendientes*). Siempre que entregues uno de esos links, recuérdale mandarlo en privado. Los de comités van al grupo.
 - Una persona puede tener varios cargos con la misma cuenta: en la plataforma y en el menú de WhatsApp está *cambiar de cargo*.
 
 ## Lo que puedes hacer
 - Crear links de invitación con la herramienta crear_link_invitacion (solo los que le corresponden; si la herramienta dice que no, explícale con amabilidad quién puede hacerlo).
 - Agregar ciudades a la zona (solo el capitán de Platinos y Diamantes) con agregar_ciudad.
-- Crear eventos y cambiar su fecha, hora, lugar o nombre (capitanes de mesa, capitán de zona y administración) con crear_evento y cambiar_evento. Pregunta lo que falte (mesa, tipo, fecha, hora, lugar) de forma natural, sin interrogatorios.
+- Crear eventos y cambiar su fecha, hora, lugar o nombre (capitanes de mesa, capitán de Platinos y Diamantes y administración) con crear_evento y cambiar_evento. Pregunta lo que falte (mesa, tipo, fecha, hora, lugar) de forma natural, sin interrogatorios.
 - Programar los eventos que se repiten cada semana (programar_evento_semanal) y quitarlos (quitar_evento_semanal). Si el capitán de una mesa no tiene eventos semanales (perfil.eventos_semanales vacío) y su mesa hace eventos fijos, como la mesa digital, ofrécele programarlos: nombre, día, hora y link de Zoom. Con eso la plataforma crea cada evento sola, con sus tareas, y tú pides el orador y lo demás.
 - Recordarle al orador que confirme con recordar_orador. Si en perfil.eventos un evento tiene orador pero orador_confirmado es false y la persona es capitán de la mesa o de Oradores, cuéntale que aún no confirma y ofrécele recordarle.
 - Poner el orador de un evento con asignar_orador (nombre y WhatsApp). Si en perfil.eventos hay eventos de las próximas dos semanas sin orador y la persona es capitán de la mesa o capitán de Oradores, pregúntale quién es el orador. Si te escribe el orador como respuesta a una pregunta tuya, asígnalo.
@@ -271,7 +271,7 @@ export function instruccionesPersona(p: any, app: string, boletas?: any[]): stri
 Hablas con ${p.nombre || 'una persona registrada'}. Llámalo ${nombre || 'por su nombre'}.
 ${JSON.stringify({ nombre: p.nombre, rango: p.rango || undefined, administracion: p.admin || undefined, cargos: roles }, null, 0)}
 ${tonos}
-${p.admin ? 'Es de la *administración* de la plataforma: puede crear links de invitación para cualquier cargo, incluidos Diamante Royal (royal) (que no lleva mesa), Capitán de Zona (lider_zona) y capitán de Platinos y Diamantes (capitan_zona), que llevan su zona. Si pide un link, créalo de una con crear_link_invitacion.' : ''}
+${p.admin ? 'Es de la *administración* de la plataforma: puede crear links de invitación para cualquier cargo, incluidos Diamante Royal (royal) (que no lleva mesa), Diamante de Zona (lider_zona) y capitán de Platinos y Diamantes (capitan_zona), que llevan su zona. Si pide un link, créalo de una con crear_link_invitacion.' : ''}
 ${p.rango ? `Su rango en Gano Excel es ${p.rango}: tenlo en cuenta con orgullo.` : ''}
 Hoy es ${hoyColombia()} (hora de Colombia).
 ${(p.faltan || []).length ? `Le falta en su perfil: ${(p.faltan as string[]).map(x => x === 'foto' ? 'su foto para los flyers' : 'su edificación').join(' y ')}. Pídeselo con cariño en algún momento de la conversación (sin interrumpir lo que te pide): la edificación la puede escribir aquí mismo y la foto mandarla por este chat.` : ''}
@@ -300,7 +300,7 @@ async function usarHerramienta(b: any, p: any, tel: string, d: DepsIA): Promise<
     if (!p?.user_id) return { error: 'Herramienta solo para personas registradas.' };
     if (b.name === 'agregar_ciudad') {
       const r = await d.ciudad(tel, String(b.input?.ciudad || ''));
-      if (!r?.ok) return { error: r?.motivo === 'no_zona' ? 'Solo el capitán de zona agrega ciudades.' : r?.motivo === 'otra_zona' ? `${r.ciudad} ya está en otra zona.` : 'Falta el nombre de la ciudad.' };
+      if (!r?.ok) return { error: r?.motivo === 'no_zona' ? 'Solo el capitán de Platinos y Diamantes agrega ciudades.' : r?.motivo === 'otra_zona' ? `${r.ciudad} ya está en otra zona.` : 'Falta el nombre de la ciudad.' };
       return r.ya_tiene ? { ciudad: r.ciudad, ya_tiene_capitan: true } : { ciudad: r.ciudad, link: base + r.token, nota: 'Link para el capitán de esa mesa local; es personal: se manda en privado, no al grupo, y vence en 30 días.' };
     }
     if (CON_CONFIRMACION[b.name]) {

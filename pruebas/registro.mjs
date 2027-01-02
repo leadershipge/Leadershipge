@@ -169,21 +169,21 @@ const rn=await aplicar(royal.token,nu(9));
 await srv('registro_confirmar',{p_codigo:rn.codigo,p_tel:'573209999999'});
 check((await q(`select valor->'solo_numeros' s from ajustes where clave='whatsapp'`))[0].s.includes('573209999999'),'el número confirmado entra a la lista del piloto');
 
-// ---- Capitán de Zona: mira su zona y solo entrega el cargo (0037) ----
+// ---- Diamante de Zona: mira su zona y solo entrega el cargo (0037) ----
 {
   await db.exec(`insert into auth.users(id,email) values ('${nu(13)}','p13@ejemplo.co'),('${nu(14)}','p14@ejemplo.co')`);
-  check((await rpc(nu(3),'invitacion_crear',{p_rol:'lider_zona',p_mesa:'zona-eje-cafetero'})).fallo,'el capitán de Platinos y Diamantes no nombra al Capitán de Zona');
+  check((await rpc(nu(3),'invitacion_crear',{p_rol:'lider_zona',p_mesa:'zona-eje-cafetero'})).fallo,'el capitán de Platinos y Diamantes no nombra al Diamante de Zona');
   const l1=await rpc(ADM,'invitacion_crear',{p_rol:'lider_zona',p_mesa:'zona-eje-cafetero'});
   const r1=await aplicar(l1.token,nu(13));await srv('registro_confirmar',{p_codigo:r1.codigo,p_tel:'573000000013'});await rpc(ADM,'registro_decidir',{p_codigo:r1.codigo,p_si:true});
   const ve=await rpc(nu(13),null,{},`select count(*)::int n from docs where col='mesas'`);
   const suyas=(await q(`select count(*)::int n from docs where col='mesas' and (id='zona-eje-cafetero' or data->>'zona'='zona-eje-cafetero')`))[0].n;
-  check(ve[0].n===suyas,'el Capitán de Zona ve su zona y nada más',[ve,suyas]);
+  check(ve[0].n===suyas,'el Diamante de Zona ve su zona y nada más',[ve,suyas]);
   const edz=await rpc(nu(13),null,{},`update docs set data=data where col='mesas' returning id`);
   check(edz.length===0,'pero no edita nada',edz);
   check((await rpc(nu(13),'invitacion_crear',{p_rol:'capitan_mesa',p_mesa:'manizales'})).fallo&&(await rpc(nu(13),'invitacion_crear',{p_rol:'capitan_zona',p_mesa:'zona-eje-cafetero'})).fallo,'ni nombra otros capitanes');
   const l2=await rpc(nu(13),'invitacion_crear',{p_rol:'lider_zona',p_mesa:'zona-eje-cafetero'});
   const r2=await aplicar(l2.token,nu(14));const c2=await srv('registro_confirmar',{p_codigo:r2.codigo,p_tel:'573000000014'});
-  check(c2.aprobadores[0]?.telefono==='573000000013','al entregar el cargo, se le pregunta al Capitán de Zona actual',c2);
+  check(c2.aprobadores[0]?.telefono==='573000000013','al entregar el cargo, se le pregunta al Diamante de Zona actual',c2);
   check((await q(`select user_id u from mesas_miembros where rol='lider_zona'`))[0].u===nu(13),'mientras no apruebe, sigue él');
   await srv('registro_decidir_wa',{p_codigo:r2.codigo,p_tel:'573000000013',p_si:true});
   check((await q(`select user_id u from mesas_miembros where rol='lider_zona'`)).map(x=>x.u).join()===nu(14),'al aprobar, entra el nuevo y sale el anterior');

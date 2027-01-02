@@ -8266,7 +8266,7 @@ async function laDb(){
 // los ajustes se guardan directo en public.ajustes (RLS: solo admins escriben).
 const ADM28={tab:'usuarios',usuarios:null,q:'',err:'',ed:null,clave:null,ocupado:false};
 const ACC28=[['oradores_crear','Agregar oradores al banco nacional'],['oradores_editar','Editar oradores del banco nacional'],['oradores_borrar','Borrar oradores del banco nacional'],['calificaciones_ver','Ver la calificación interna de oradores (A/B/C)'],['publicar_eventos','Publicar eventos en la Cartelera y los links']];
-const ROLES28=[['royal','ROYAL'],['lider_zona','Capitán de Zona'],['capitan_zona','Capitán de Platinos y Diamantes'],['capitan_apoyo','Capitán de apoyo'],['capitan_mesa','Capitán de mesa'],['capitan_comite','Capitán de comité'],['delegado','Delegado'],['orador','Orador']];
+const ROLES28=[['royal','ROYAL'],['lider_zona','Diamante de Zona'],['capitan_zona','Capitán de Platinos y Diamantes'],['capitan_apoyo','Capitán de apoyo'],['capitan_mesa','Capitán de mesa'],['capitan_comite','Capitán de comité'],['delegado','Delegado'],['orador','Orador']];
 const COMITES28=['Oradores','Comunicaciones','Audiovisuales','Logística','Protocolo','Finanzas','Atención al orador'];
 const ENT28=[['correo_clave','Correo y clave','La forma principal. Tú creas el usuario con una clave temporal y la persona escoge la suya al entrar.'],
  ['whatsapp','Código por WhatsApp','La persona escribe su celular y le llega un código de 6 dígitos. Necesita el número verificado en Meta, la plantilla aprobada y el hook activo (ver docs/admin28.md).'],
@@ -8394,8 +8394,8 @@ const miembro29=()=>typeof LA==='object'&&LA.modo==='miembro';
 const inv29=()=>{const a=LA.acceso||{};return !!a.admin||(a.miembros||[]).some(m=>['lider_zona','capitan_zona','capitan_mesa','capitan_comite'].includes(m.rol))};
 // Varios cargos en la misma cuenta: se escoge con cuál entrar
 const TIPO29={capitan_mesa:'capmesa',capitan_zona:'capmesa',capitan_comite:'capcom',capitan_apoyo:'capcom',delegado:'deleg'};
-function cargos29(){const a=LA.acceso||{},ms=a.miembros||[],L=[];const cen=a.admin?'Administración':ms.some(m=>m.rol==='royal')?'Diamante Royal':ms.some(m=>m.rol==='lider_zona')?'Capitán de Zona':'';
- if(cen)L.push({t:cen,d:cen==='Capitán de Zona'?'Las mesas de tu zona':'Todas las mesas',aqui:S.portal==='central'});
+function cargos29(){const a=LA.acceso||{},ms=a.miembros||[],L=[];const cen=a.admin?'Administración':ms.some(m=>m.rol==='royal')?'Diamante Royal':ms.some(m=>m.rol==='lider_zona')?'Diamante de Zona':'';
+ if(cen)L.push({t:cen,d:cen==='Diamante de Zona'?'Las mesas de tu zona':'Todas las mesas',aqui:S.portal==='central'});
  for(const m of ms){const t=TIPO29[m.rol];if(!t)continue;const ms0=S.mesas.find(x=>x.id===m.mesa_id);L.push({m,t:(ROLES28.find(r=>r[0]===m.rol)||[])[1]+(m.comite?' · '+m.comite:''),d:ms0?ms0.nombre||ms0.ciudad:'',aqui:S.portal===m.mesa_id&&S.tipo===t&&(!m.comite||S.com23===m.comite)})}
  return L}
 A.cargos29=()=>{if(typeof cerrarMas18==='function')cerrarMas18();const L=cargos29();const d=capa28('sbCargos',`<h2 class="sb-h">Cambiar de cargo</h2><p class="sb-p">¿Con cuál quieres trabajar ahora?</p><div class="sb-f">${L.map((c,i)=>`<button type="button" class="btn sb-b${c.aqui?' pri':''}" data-cargo29="${i}"${c.aqui?' aria-current="true"':''} style="height:auto;padding:10px 14px;flex-direction:column;gap:2px;white-space:normal"><b>${esc(c.t)}</b><span class="xs">${esc(c.d)}${c.aqui?' · estás aquí':''}</span></button>`).join('')}</div>`,true);
@@ -8409,9 +8409,9 @@ function limpia29(raiz){raiz.querySelectorAll(QUITA29).forEach(e=>e.remove());
 // La administración ve todas las mesas, pero no es ROYAL: se nombra como lo que es
 const adminNoRoyal29=()=>{const a=LA.acceso||{};return !!a.admin&&!(a.miembros||[]).some(m=>m.rol==='royal')};
 const ROT29={'Portal Administrativo ROYAL':'Administración','ROYAL':'ADMINISTRACIÓN'};
-// El Capitán de Zona usa la misma vista de solo lectura, con su nombre
+// El Diamante de Zona usa la misma vista de solo lectura, con su nombre
 const soloZona29=()=>{const a=LA.acceso||{},ms=a.miembros||[];return !a.admin&&ms.some(m=>m.rol==='lider_zona')&&!ms.some(m=>m.rol==='royal')};
-const ROT29Z={'Portal Administrativo ROYAL':'Capitán de Zona','ROYAL':'CAPITÁN DE ZONA'};
+const ROT29Z={'Portal Administrativo ROYAL':'Diamante de Zona','ROYAL':'DIAMANTE DE ZONA'};
 function rotula29(raiz){if(!miembro29()||!raiz)return;const ROT=adminNoRoyal29()?ROT29:soloZona29()?ROT29Z:null;if(!ROT)return;const w=document.createTreeWalker(raiz,NodeFilter.SHOW_TEXT);let n;while((n=w.nextNode())){const v=n.nodeValue.trim();if(ROT[v])n.nodeValue=n.nodeValue.replace(v,ROT[v])}}
 const masHTML29_0=masHTML18;
 masHTML18=function(){const h=masHTML29_0();if(!miembro29())return h;const t=document.createElement('template');t.innerHTML=h;limpia29(t.content);rotula29(t.content);
