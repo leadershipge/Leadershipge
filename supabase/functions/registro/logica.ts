@@ -1,6 +1,9 @@
 // Registro por invitación: la lógica sin Supabase, para probarla en Node (pruebas/registro-funcion.mjs).
 // La Edge Function index.ts le pasa las dependencias reales (Auth y RPC con el rol de servicio).
 
+import { ciudadesDe } from '../_compartido/registro.ts';
+export { ciudadesDe };
+
 export type Entrada = {
   token?: string; nombre?: string; apellido?: string; telefono?: string; correo?: string; clave?: string;
   comite?: string; ciudades?: string[] | string;
@@ -53,14 +56,6 @@ export function validar(e: Entrada, inv: any): string | null {
   }
   if (inv?.pide_ciudades && !(inv.ciudades || []).length && !ciudadesDe(e.ciudades).length) return 'Crea al menos una mesa: escribe su ciudad.';
   return null;
-}
-
-export function ciudadesDe(c: unknown): string[] {
-  // Una ciudad por campo; si alguien escribe varias juntas, también se separan («St. Louis» no)
-  const l = (Array.isArray(c) ? c : [c]).flatMap(x => String(x ?? '').split(/[,\n;/]+|(?<=\p{L}{4})\.(?:\s+|$)/u));
-  const vistas = new Set<string>(); const r: string[] = [];
-  for (const x of l) { const t = limpia(x, 40); const k = t.toLowerCase(); if (t && !vistas.has(k)) { vistas.add(k); r.push(t); } }
-  return r.slice(0, 20);
 }
 
 export async function registrar(e: Entrada, d: Deps): Promise<Salida> {

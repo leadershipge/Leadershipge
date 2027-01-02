@@ -57,13 +57,13 @@ if(process.env.FOTOS)await g.screenshot({path:process.env.FOTOS+'/delegado.png',
 // El capitán de Platinos y Diamantes crea las mesas de su zona, en su país
 g.inv={ok:true,rol:'capitan_zona',rol_nombre:'Capitán de Mesa de Platinos y Diamantes',mesa:'Platinos y Diamantes · Norte',zona:'Platinos y Diamantes · Norte',zona_nombre:'Norte',pais:'Perú',personal:true,invita:'Juan Pérez',comites:[],pide_ciudades:true,ciudades:['Piura']};
 await g.goto('https://app.prueba.co/r/abc125');await g.click('#gsi');await g.waitForSelector('#F');
-await g.fill('.ciu','Trujillo');await g.click('#fmas');await g.fill('.ciu >> nth=1','Chiclayo');
+await g.fill('#fciu','Trujillo, Chiclayo');
 for(const [k,x] of [['fnom','Ana'],['fape','Ruiz'],['ftel','987 654 321'],['fcor','ana@ejemplo.co'],['fcla','clave-larga'],['fedi','Diamante con muchos años en el negocio']])await g.fill('#'+k,x);
 await g.setInputFiles('#ffoto',{name:'a.png',mimeType:'image/png',buffer:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==','base64')});
 await g.waitForFunction(()=>/Lista/.test(document.getElementById('ftxt').textContent));
 if(process.env.FOTOS)await g.screenshot({path:process.env.FOTOS+'/zona.png',fullPage:true});
 const env=g.waitForRequest(r=>r.url().endsWith('/functions/v1/registro')&&r.method()==='POST');await g.click('#fbt');const cu=(await env).postDataJSON();
-check(cu.ciudades.join()==='Trujillo,Chiclayo'&&cu.telefono==='51987654321','crea una mesa por casilla y el WhatsApp lleva el indicativo del país',[cu.ciudades,cu.telefono]);
+check(cu.ciudades.join()==='Trujillo,Chiclayo'&&cu.telefono==='51987654321','las ciudades van separadas con comas y el WhatsApp lleva el indicativo del país',[cu.ciudades,cu.telefono]);
 check(await g.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'el formulario no se sale de la pantalla del celular');
 await g.goto('https://app.prueba.co/invitar');await g.waitForSelector('#irol');
 if(process.env.FOTOS)await g.screenshot({path:process.env.FOTOS+'/invitar.png',fullPage:true});

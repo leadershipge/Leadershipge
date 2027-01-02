@@ -2,7 +2,7 @@
 // Uso: node pruebas/registro.mjs · Todos los nombres y números son inventados.
 import {crearBase,U} from './boletas-base.mjs';
 import {registrar,ciudadesDe} from '../supabase/functions/registro/logica.ts';
-import {mensajesConfirmado,mensajesCiudad} from '../supabase/functions/_compartido/registro.ts';
+import {mensajesConfirmado,mensajesCiudad,mensajesApoyo} from '../supabase/functions/_compartido/registro.ts';
 let ok=0,mal=0;const check=(c,m,d)=>{c?ok++:mal++;console.log((c?'PASS ':'FAIL ')+m+(!c&&d!=null?'  :: '+JSON.stringify(d).slice(0,300):''))};
 const {db,rpc}=await crearBase();
 const ADM='00000000-0000-0000-0000-0000000000a1';
@@ -245,11 +245,11 @@ check((await rpc(nu(6),'registro_confirmar',{p_codigo:rc.codigo,p_tel:'1'})).fal
   check(ciudadesDe('Pereira, pereira; Manizales\nArmenia').join()==='Pereira,Manizales,Armenia','las ciudades se separan y no se repiten');
   const ms=mensajesConfirmado({nombre:'Juan Pérez',rol:'capitan_zona',rol_nombre:'Capitán de zona',mesa:'Platinos y Diamantes · Eje Cafetero',links:[{para:'capitan_apoyo',token:'A1'},{para:'capitan_mesa',ciudad:'Pereira',token:'B2'}]},'https://app.leadershipamericas.com/');
   const t=ms[0];
-  check(ms.length===4&&/Juan/.test(t)&&!t.includes('/r/'),'la bienvenida va sin links: cada link va en su propio mensaje',ms);
-  check(/PARA EL GRUPO/.test(ms[1])&&ms[1].includes('/r/A1')&&!ms[1].includes('/r/B2'),'el mensaje del grupo trae solo el link de apoyo',ms[1]);
-  check(/SOLO PARA EL CAPITÁN DE LA MESA DE PEREIRA/.test(ms[3])&&/No lo compartas en grupos/.test(ms[3])&&ms[3].includes('/r/B2')&&!ms[3].includes('/r/A1'),'el del capitán de Pereira va aparte y dice que es personal',ms[3]);
-  check(/No los compartas en grupos/.test(ms[2])&&/a cada uno por interno/.test(ms[2])&&!ms[2].includes('/r/'),'antes de los links personales va el aviso: a cada uno por interno',ms[2]);
-  check(ciudadesDe(['Medellin. Bello. Rionegro','St. Louis','Lima, Cusco']).join()==='Medellin,Bello,Rionegro,St. Louis,Lima,Cusco','varias ciudades en una casilla también se separan',ciudadesDe(['Medellin. Bello. Rionegro','St. Louis','Lima, Cusco']));
+  check(ms.length===3&&/Juan/.test(t)&&!t.includes('/r/'),'la bienvenida va sin links: cada link va en su propio mensaje',ms);
+  check(/SOLO PARA EL CAPITÁN DE LA MESA DE PEREIRA/.test(ms[1])&&/No lo compartas en grupos/.test(ms[1])&&ms[1].includes('/r/B2'),'primero va el del capitán de Pereira, que dice que es personal',ms[1]);
+  check(/por interno/.test(ms[2].texto)&&/Ya los envié/.test(ms[2].botones[0].t)&&!JSON.stringify(ms.slice(0,2)).includes('A1'),'el link del grupo no sale hasta tocar «Ya los envié»',ms[2]);
+  const ap=mensajesApoyo(ms[2].botones[0].id,'https://app.leadershipamericas.com/');
+  check(/sí va al grupo/.test(ap[0])&&/PARA EL GRUPO DE PLATINOS Y DIAMANTES · EJE CAFETERO/.test(ap[1])&&ap[1].includes('/r/A1'),'al tocarlo llega el link de capitanes de apoyo para el grupo',ap);
   check(t.includes('CIUDAD Manizales'),'el mensaje del capitán de zona explica cómo agregar ciudades',t);
   const tcs=mensajesCiudad({ok:true,ciudad:'La Virginia',token:'C3'},'https://app.leadershipamericas.com/');
   const tc=tcs[1];check(tcs.length===2&&/LA VIRGINIA/.test(tc)&&tc.includes('https://app.leadershipamericas.com/r/C3'),'la respuesta a CIUDAD trae el link del capitán de la mesa nueva',tc);

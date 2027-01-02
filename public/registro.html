@@ -23,7 +23,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--g);border-color:
 .paso{display:grid;grid-template-columns:34px 1fr;gap:12px;margin:14px 0}.paso b.n{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:#e3b04b22;color:var(--gt);border:1px solid var(--g)}
 .link{display:flex;gap:8px;margin-top:10px}.link input{font-size:13px}
 .quien{border-left:4px solid var(--g);background:#e3b04b14;border-radius:0 14px 14px 0;padding:14px 16px;margin:0 0 16px}.quien p{margin:0 0 8px}.quien p:last-child{margin:0}
-.tel{display:grid;grid-template-columns:minmax(0,11fr) minmax(0,12fr);gap:8px}.mesas{border:1px solid var(--c);border-radius:14px;padding:4px 14px 14px;margin:20px 0 0}.mesas legend{font-weight:700;padding:0 6px}#fciu{display:grid;gap:8px;margin:10px 0}
+.tel{display:grid;grid-template-columns:minmax(0,11fr) minmax(0,12fr);gap:8px}.mesas{border:1px solid var(--c);border-radius:14px;padding:4px 14px 14px;margin:20px 0 0}.mesas legend{font-weight:700;padding:0 6px}#fciu{margin:10px 0}
 .lista{display:grid;gap:12px;margin-top:12px}.it{border:1px solid var(--l);border-radius:14px;padding:14px}
 .nota{font-size:13px;color:var(--m);margin-top:6px}
 .fotoR{display:flex;align-items:center;gap:14px;padding:12px;border:1px dashed var(--l);border-radius:14px;cursor:pointer}
@@ -73,8 +73,7 @@ async function registro(){
   scrollTo(0,0);
   const comites=inv.pide_comite?`<label for="fcom">Tu comité${REQ}</label><select id="fcom" required><option value="">Escoge…</option>${inv.comites.map(c=>`<option>${E(c)}</option>`).join('')}</select>`:'';
   const yaCiu=inv.ciudades||[];
-  const campoCiu=n=>`<input class="ciu" maxlength="40" aria-label="Ciudad de la mesa ${n}" placeholder="Ciudad de la mesa ${n}">`;
-  const zona=inv.pide_ciudades?`<fieldset class="mesas"><legend>Crea las mesas de tu zona${yaCiu.length?'':REQ}</legend><p class="nota">${E(inv.zona_nombre)} · ${E(inv.pais||'Colombia')}. Una mesa por cada ciudad, cada una en su casilla.</p>${yaCiu.length?`<p class="nota">Ya están creadas: <b>${E(yaCiu.join(', '))}</b>. Agrega solo las que falten.</p>`:''}<div id="fciu">${campoCiu(yaCiu.length+1)}</div><button type="button" id="fmas">+ Agregar otra mesa</button><p class="nota">Después te mandamos por WhatsApp el link de cada capitán de mesa. No los compartas en grupos: envíaselo a cada uno por interno.</p></fieldset>`:'';
+  const zona=inv.pide_ciudades?`<fieldset class="mesas"><legend>Crea las mesas de tu zona${yaCiu.length?'':REQ}</legend><p class="nota">${E(inv.zona_nombre)} · ${E(inv.pais||'Colombia')}. Escribe las ciudades donde hay capitán de mesa, separadas con comas. Se crea una mesa por cada ciudad.</p>${yaCiu.length?`<p class="nota">Ya están creadas: <b>${E(yaCiu.join(', '))}</b>. Agrega solo las que falten.</p>`:''}<textarea id="fciu" aria-label="Ciudades de tu zona, separadas con comas" placeholder="Ej.: Pereira, Armenia, Manizales"></textarea><p class="nota">Después te mandamos por WhatsApp un link por cada ciudad. No los compartas en grupos: envíaselo a cada capitán por interno.</p></fieldset>`:'';
   const royal=['royal','lider_zona','capitan_zona','capitan_apoyo','capitan_mesa','capitan_comite'].includes(inv.rol)?`<label>Sube tu mejor foto para flyers${REQ}</label><label class="fotoR" for="ffoto"><img id="fprev" alt="" hidden><span id="ftxt">Toca para escoger una foto tuya</span><input id="ffoto" type="file" accept="image/jpeg,image/png,image/webp"></label><p class="nota">De buena calidad, de frente y con buena luz. La usamos para los flyers de los eventos.</p>
     <label for="fedi">Tu edificación${REQ}</label><textarea id="fedi" required maxlength="2000" rows="6" placeholder="Ej.: Diamante desde 2021, más de 8 años en Gano Excel y capitán de logística en Pereira…"></textarea><p class="nota">Así te presentamos en los eventos: tu rango, tus logros, tus años en Gano Excel y lo que quieras que la gente sepa de ti.</p>`:'';
   V.innerHTML=`<span class="rol">${E(inv.rol_nombre)}</span><h1>Te invitaron a Leadership Las Américas</h1><p class="m">${E(donde)}</p>${cajaQuien(inv)}
@@ -92,10 +91,9 @@ async function registro(){
   if(ff)ff.onchange=async()=>{const f=ff.files[0];foto='';if(!f)return;document.getElementById('ftxt').textContent='Preparando la foto…';
     try{foto=await fotoLista(f);const p=document.getElementById('fprev');p.src=foto;p.hidden=false;document.getElementById('ftxt').textContent='Lista. Toca para cambiarla.'}
     catch(e){document.getElementById('ftxt').textContent=e.message||'No pudimos leer esa foto. Prueba con otra.'}};
-  const mas=document.getElementById('fmas');if(mas)mas.onclick=()=>{const c=document.getElementById('fciu'),n=c.children.length;if(n>=20)return;c.insertAdjacentHTML('beforeend',campoCiu(yaCiu.length+n+1));c.lastElementChild.focus()};
   F.onsubmit=async ev=>{ev.preventDefault();err.textContent='';
     const v=id=>document.getElementById(id)?.value.trim()||'';
-    const d={token,nombre:v('fnom'),apellido:v('fape'),telefono:telefonoDe(v('ftel'),v('find')),correo:v('fcor'),clave:document.getElementById('fcla').value,comite:v('fcom')||undefined,ciudades:inv.pide_ciudades?[...F.querySelectorAll('.ciu')].map(x=>x.value.trim()).filter(Boolean):undefined,foto:foto||undefined,edificacion:v('fedi')||undefined};
+    const d={token,nombre:v('fnom'),apellido:v('fape'),telefono:telefonoDe(v('ftel'),v('find')),correo:v('fcor'),clave:document.getElementById('fcla').value,comite:v('fcom')||undefined,ciudades:inv.pide_ciudades?v('fciu').split(/[,\n]/).map(x=>x.trim()).filter(Boolean):undefined,foto:foto||undefined,edificacion:v('fedi')||undefined};
     if(!d.nombre||!d.apellido||!d.telefono||!d.correo||!d.clave){err.textContent='Llena todos los campos marcados con *.';return}
     if(d.clave.length<8){err.textContent='La contraseña debe tener al menos 8 caracteres.';return}
     if(inv.pide_comite&&!d.comite){err.textContent='Escoge tu comité.';return}

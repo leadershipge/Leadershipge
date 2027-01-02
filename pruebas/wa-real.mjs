@@ -243,6 +243,21 @@ step('15. «Olvidé mi contraseña» por WhatsApp: link de un solo uso');
   check(lk === 'https://app.leadershipamericas.com/#clave=' + T, 'El link abre el portal con el token después del #: la vista previa de WhatsApp no lo gasta', lk);
 }
 
+step('15b. «CIUDAD Pereira, Armenia» crea una mesa y un link por cada ciudad');
+{
+  const AC = almacenMemoria(); AC.ajustes = { envio_real: true, solo_numeros: ['573215966681'] }; const J = '573001230002', vistas = [];
+  AC.api.ciudadZona = async (tel, c) => { vistas.push(c); return tel === J ? { ok: true, ciudad: c, token: 'T' + vistas.length } : { ok: false, motivo: 'no_zona' }; };
+  const n0 = enviados.length; const rr = await procesarWebhook(wh([txt(J, 'CIUDAD Pereira, Armenia')]), { ...ctx, almacen: AC.api });
+  const m = enviados.slice(n0).map(cuerpoDe);
+  check(rr[0] === 'registro: ciudad Pereira, Armenia' && m.length === 4 && /PEREIRA[\s\S]*\/r\/T1/.test(m[1]) && /ARMENIA[\s\S]*\/r\/T2/.test(m[3]), 'Un link por ciudad, cada uno en su mensaje', [rr, m]);
+  AC.api.confirmarRegistro = async () => ({ ok: true, nombre: 'Juan', rol: 'capitan_zona', rol_nombre: 'Capitán', mesa: 'Platinos y Diamantes · Eje Cafetero', links: [{ para: 'capitan_apoyo', token: 'APO1' }, { para: 'capitan_mesa', ciudad: 'Pereira', token: 'PER1' }] });
+  await procesarWebhook(wh([txt(J, 'CONFIRMAR ABC234')]), { ...ctx, almacen: AC.api });
+  const bt = enviados.at(-1).interactive?.action?.buttons?.[0]?.reply;
+  check(bt?.title === '✅ Ya los envié' && bt.id.length <= 256, 'Al final de los links personales va el botón «Ya los envié»', enviados.at(-1));
+  const r2 = await procesarWebhook(wh([{ ...txt(J, ''), type: 'interactive', text: undefined, interactive: { type: 'button_reply', button_reply: bt } }]), { ...ctx, almacen: AC.api });
+  check(r2[0] === 'registro: link de apoyo' && /\/r\/APO1/.test(cuerpoDe(enviados.at(-1))), 'Al tocarlo recibe el link para el grupo de capitanes de apoyo', [r2, enviados.at(-1)]);
+}
+
 step('16. Registro por invitación: «CONFIRMAR <código>» confirma el número y entrega el link de la cadena');
 {
   const AC = almacenMemoria(); const pedidos = [];

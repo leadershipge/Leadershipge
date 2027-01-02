@@ -2,7 +2,7 @@
 // Todo lo que toca la base pasa por un «almacén» (en Supabase: almacenSupabase; en las pruebas: uno en memoria).
 import { avisoApagado, aGraph, bajarMedia, e164, enviar, leerWebhook, puedeEnviar, type Entrante, type Plantilla } from './meta.ts';
 import type { Escritura } from './motor.ts';
-import { mensajesCiudad, mensajesConfirmado } from './registro.ts';
+import { ciudadesDe, mensajesApoyo, mensajesCiudad, mensajesConfirmado, YA_ENVIE, type Mensaje } from './registro.ts';
 import { flyersPendientes, recibirImagen, type DepsFlyer } from './flyer-servicio.ts';
 
 type Fila = { col: string; id: string; mesa_id: string | null; data: any; actualizado?: string };
@@ -58,7 +58,7 @@ async function recuperarClave(e: Entrante, ctx: Ctx, aj: any): Promise<string> {
 // Registro por invitación: la persona le escribe «CONFIRMAR <código>» desde su WhatsApp (eso prueba que el número es suyo).
 // Responde aunque el número no esté todavía en la lista del piloto: registro_confirmar lo agrega.
 const CONFIRMA = /\bconfirmar\s+([A-Za-z0-9]{6})\b/i;
-const CIUDAD = /^\s*ciudad\s+(.{2,40}?)\s*$/i;
+const CIUDAD = /^\s*ciudad(?:es)?\s+(.{2,300}?)\s*$/i;
 async function confirmarRegistro(e: Entrante, ctx: Ctx, aj: any): Promise<string> {
   const cod = (e.inp?.txt || '').match(CONFIRMA)![1].toUpperCase();
   const r = await ctx.almacen.confirmarRegistro!(cod, e164(e.de));
@@ -69,17 +69,20 @@ async function confirmarRegistro(e: Entrante, ctx: Ctx, aj: any): Promise<string
   await enSerie(textos, 'reg-' + e.wamid, e.de, ctx, mo, abierto, true);
   return r?.ok ? 'registro: confirmado ' + r.rol : 'registro: código no existe';
 }
-async function enSerie(textos: string[], id: string, tel: string, ctx: Ctx, mo: Motor, aj: any, ventana = false) {
-  for (let i = 0; i < textos.length; i++) await mandar({ id: i ? id + '-' + i : id, telefono: tel, codigo: 'LIBRE', texto: textos[i] }, ctx, mo, aj, ventana);
+async function enSerie(textos: Mensaje[], id: string, tel: string, ctx: Ctx, mo: Motor, aj: any, ventana = false) {
+  for (let i = 0; i < textos.length; i++) {
+    const x = textos[i];
+    await mandar({ id: i ? id + '-' + i : id, telefono: tel, codigo: 'LIBRE', ...(typeof x === 'string' ? { texto: x } : { texto: x.texto, i27: { tipo: 'botones', bts: x.botones } }) }, ctx, mo, aj, ventana);
+  }
 }
 // El capitán de zona escribe «CIUDAD Manizales»: se crea la mesa local y recibe el link para su capitán.
 async function sumarCiudad(e: Entrante, ctx: Ctx, aj: any): Promise<string | null> {
-  const ciudad = (e.inp?.txt || '').match(CIUDAD)![1];
-  const r = await ctx.almacen.ciudadZona!(e164(e.de), ciudad);
-  if (!r?.ok && r?.motivo === 'no_zona') return null;   // no es capitán de zona: sigue el flujo normal
+  const ciudades = ciudadesDe((e.inp?.txt || '').match(CIUDAD)![1]), rs: any[] = [];
+  for (const c of ciudades) { const r = await ctx.almacen.ciudadZona!(e164(e.de), c); rs.push(r); if (!r?.ok && r?.motivo === 'no_zona') break; }
+  if (!rs.length || rs[0]?.motivo === 'no_zona') return null;   // no es capitán de zona: sigue el flujo normal
   const mo = await ctx.motor();
-  await enSerie(mensajesCiudad(r, ctx.app), 'ciu-' + e.wamid, e.de, ctx, mo, { ...(aj || {}), solo_numeros: [] }, true);
-  return 'registro: ciudad ' + (r?.ciudad || ciudad);
+  await enSerie(rs.flatMap(r => mensajesCiudad(r, ctx.app)), 'ciu-' + e.wamid, e.de, ctx, mo, { ...(aj || {}), solo_numeros: [] }, true);
+  return 'registro: ciudad ' + rs.map((r, n) => r?.ciudad || ciudades[n]).join(', ');
 }
 
 const EXT: Record<string, string> = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'application/pdf': 'pdf', 'video/mp4': 'mp4', 'application/vnd.openxmlformats-officedocument.presentationml.presentation': 'pptx', 'application/vnd.ms-powerpoint': 'ppt', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document': 'docx', 'application/msword': 'doc' };
@@ -118,6 +121,10 @@ async function atender(e: Entrante, ctx: Ctx): Promise<string> {
   // Interruptor general y lista de números del piloto: quien no está, no usa el asistente (ni se procesa nada suyo)
   if (e.tipo === 'texto' && ctx.almacen.confirmarRegistro && CONFIRMA.test(e.inp?.txt || '')) return await confirmarRegistro(e, ctx, aj);
   if (e.tipo === 'texto' && ctx.almacen.ciudadZona && CIUDAD.test(e.inp?.txt || '')) { const n = await sumarCiudad(e, ctx, aj); if (n) return n; }
+  if (YA_ENVIE.test(String(e.inp?.id || ''))) {
+    await enSerie(mensajesApoyo(String(e.inp!.id), ctx.app), 'apoyo-' + e.wamid, e.de, ctx, await ctx.motor(), { ...(aj || {}), solo_numeros: [] }, true);
+    return 'registro: link de apoyo';
+  }
   const pase = puedeEnviar(aj, e.de);
   // Fuera de la lista del piloto, con el envío real encendido, el asistente atiende a las personas registradas y
   // responde con IA el texto libre de cualquiera (ayuda de la boletería). Las respuestas a quien escribe salen;
