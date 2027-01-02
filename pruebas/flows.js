@@ -36,7 +36,7 @@ check(await ev(`mon26(S.mesas.find(m=>m.id==='${MED}'))`)==='COP','Medellín →
 check(await ev(`mon26(S.mesas.find(m=>m.id==='demo-lim'))`)==='PEN'&&await ev(`mon26(S.mesas.find(m=>m.id==='demo-cdmx'))`)==='MXN','Lima → PEN, Ciudad de México → MXN');
 check(await ev(`mon26({pais:'Estados Unidos'})`)==='USD','Estados Unidos → USD');
 const sinMon=await ev(`S.eventos.filter(e=>!e.moneda||e.moneda!==mon26(S.mesas.find(m=>m.id===e.mesaId))).length`);check(sinMon===0,'Todos los eventos en la moneda de su mesa',sinMon);
-const e12=await J(`S.eventos.find(e=>e.id==='${EV}')`);check(e12.moneda==='COP'&&e12.entradas[0].precio===40000,'«Charla de bienestar» en COP 40.000 (antes «US$ 10»)',JSON.stringify(e12.entradas));
+const e12=await J(`S.eventos.find(e=>e.id==='${EV}')`);check(e12.moneda==='COP'&&e12.entradas[0].precio===40000,'«Experiencia Wellness» en COP 40.000 (antes «US$ 10»)',JSON.stringify(e12.entradas));
 // delegado de Finanzas: Registrar gasto
 await gate();await tap('[data-a=g23T][data-id=deleg]');await p.fill('#gq','medellin');await W(200);await tap(`[data-a=g23Mesa][data-id=${MED}]`);await tap('[data-a=g23Com][data-id=Finanzas]',500);
 if(await T.has('[data-a=d24Soy]'))await tap(`[data-a=d24Soy][data-id=${fin.id}]`);
@@ -136,10 +136,10 @@ await ev(`(()=>{const e=S.eventos.find(e=>e.id==='${EV}');const ft=flyTask(e);if
 await ev(`window.__sh=null;navigator.canShare=o=>!!(o&&o.files&&o.files.length);navigator.share=async o=>{window.__sh={n:o.files.length,type:o.files[0].type,name:o.files[0].name,size:o.files[0].size,text:o.text}}`);
 await shot('05_flyer_compartir');
 await tap(`[data-a=f26Share][data-id=${EV}]`,1500);for(let i=0;i<20&&!(await J('window.__sh'));i++)await W(400);const sh=await J('window.__sh');
-check(sh&&sh.n===1&&sh.type==='image/png'&&sh.size>20000&&/Charla de bienestar/.test(sh.text),'Web Share recibe el PNG del flyer + el texto',JSON.stringify(sh));
+check(sh&&sh.n===1&&sh.type==='image/png'&&sh.size>20000&&/Experiencia Wellness/.test(sh.text),'Web Share recibe el PNG del flyer + el texto',JSON.stringify(sh));
 await ev(`delete navigator.canShare;navigator.canShare=undefined`);let dlN=null,pop=null;p.once('download',d=>{dlN=d.suggestedFilename()});await ev(`window.__wo=null;window.open=(u)=>{window.__wo=u;return {}}`);
 await tap(`[data-a=f26Share][data-id=${EV}]`,3000);pop=await ev('window.__wo');check((dlN&&/\.png$/.test(dlN))||/descarg/i.test(await txt('#f26x').catch(()=>'')),'Sin Web Share: descarga el PNG',dlN);
-check(/^https:\/\/wa\.me\/\?text=.*Charla/.test(decodeURIComponent(pop||'')),'…y abre WhatsApp con el texto',pop);await shot('05_flyer_respaldo');
+check(/^https:\/\/wa\.me\/\?text=.*Experiencia/.test(decodeURIComponent(pop||'')),'…y abre WhatsApp con el texto',pop);await shot('05_flyer_respaldo');
 
 // =============================================================== 7 · deshabilitado con motivo (ya visto en 1) + venta manual en la pestaña
 step('7. Acción no disponible: deshabilitada, con el motivo y quién la desbloquea');

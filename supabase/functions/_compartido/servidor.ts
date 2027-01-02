@@ -3,7 +3,7 @@
 import { avisoApagado, aGraph, bajarMedia, e164, enviar, leerWebhook, puedeEnviar, type Entrante, type Plantilla } from './meta.ts';
 import type { Escritura } from './motor.ts';
 import { textoConfirmado, textoCiudad } from './registro.ts';
-import { flyersPendientes, recibirImagen, type DepsFlyer } from './flyer-servicio.ts';
+import { flyersAlConfirmar, flyersPendientes, recibirImagen, type DepsFlyer } from './flyer-servicio.ts';
 
 type Fila = { col: string; id: string; mesa_id: string | null; data: any; actualizado?: string };
 export type Almacen = {
@@ -225,14 +225,16 @@ export function procesarCron(ctx: Ctx) {
     const aj = await ctx.almacen.ajustes();
     if (!aj || aj.envio_real !== true) return { omitido: 'envio_real apagado' };
     const mo = await ctx.motor();
-    // Flyers de los eventos semanales que ya tienen orador con foto (el motor los manda a aprobar en esta misma vuelta)
-    if (ctx.flyer) { try { await flyersPendientes(mo as any, ctx.flyer, (ctx.ahora || Date.now)()); } catch (err) { console.error('flyers', err); } }
     const r = await mo.sync();
     // Respaldo: plantillas que el servidor marcó como enviadas pero no alcanzó a enviar (caída entre pasos)
     const ahora = (ctx.ahora || Date.now)();
     const ids = new Set(r.salientes.map((m: any) => m.id));
     const pend = mo.S.mensajes.filter((m: any) => m.dir === 'out' && m.estado === 'enviado' && m.codigo && m.codigo !== 'LIBRE' && !ids.has(m.id) && m.enviado && ahora - Date.parse(m.enviado) < 2 * 3600e3);
-    return despachar([...r.salientes, ...pend], ctx, mo, aj);
+    const n = await despachar([...r.salientes, ...pend], ctx, mo, aj);
+    // Los flyers van de últimos: dibujar gasta procesador y, si Supabase corta la función, los recordatorios ya salieron. Un solo trabajo
+    // por vuelta (alistar una foto o dibujar un flyer); el motor lo manda a aprobar en la vuelta siguiente.
+    if (ctx.flyer) try { if (!(await flyersPendientes(mo as any, ctx.flyer, ahora)).length) await flyersAlConfirmar(mo as any, ctx.flyer, ahora); } catch (err) { console.error('flyers', err); }
+    return n;
   });
 }
 

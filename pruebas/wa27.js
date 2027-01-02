@@ -38,7 +38,7 @@ await H.escribir('7');u=await ult();check(/mañana o de la noche/.test(u.t)&&u.i
 await H.boton('7:00 p. m.');check(/4 de 5/.test(await txtUlt()),'Paso 4: lugar');
 const lug=await H.filas();check(lug.some(x=>/Tequendama/.test(x))&&lug.length<=10,'Lugares del directorio de Bogotá',lug.join(' | '));
 await H.fila('Hotel Tequendama');check(/5 de 5/.test(await txtUlt()),'Paso 5: orador');
-await H.fila('Santiago Montoya');u=await ult();
+await H.fila('Santiago Montoya');u=await ult();check(/alguien más/.test(u.t)&&u.i.bts.includes('Agregar otro'),'Pregunta si habla alguien más (hasta 4)',u.t);await H.boton('Nadie más');u=await ult();
 if(/¿Cómo es la entrada/.test(u.t)){await H.boton('Con valor');await H.escribir('40 mil')}
 u=await ult();if(/presupuesto total/.test(u.t)){await H.boton('Usar referencia')}
 u=await ult();check(/Así queda/.test(u.t)&&/20 ene/.test(u.t)&&/7:00 p\. m\./.test(u.t)&&/Tequendama/.test(u.t)&&/Santiago Montoya/.test(u.t)&&/COP 40\.000/.test(u.t),'Resumen con fecha, hora AM/PM, lugar, orador y precio',u.t);

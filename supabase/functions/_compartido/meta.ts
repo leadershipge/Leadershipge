@@ -63,7 +63,7 @@ export function leerWebhook(p: any): { mensajes: Entrante[]; estados: Estado[] }
 
 // ---------- salida ----------
 // Plantillas aprobadas: [nombre en Meta, código interno, categoría, cuerpo con {{n}}, ejemplo, botones, cuándo]
-export type Plantilla = [string, string, string, string, string[], string[], string];
+export type Plantilla = [string, string, string, string, string[], string[], string, string?];   // el último: 'IMAGE' si lleva imagen arriba
 
 const escRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 // Los saltos de línea (y las viñetas) se vuelven « · »: Meta no acepta saltos de línea dentro de una variable
@@ -97,7 +97,8 @@ export function avisoApagado(m: any, plantillas: Plantilla[]): string | null {
 
 // Primera plantilla del catálogo con ese código cuyo cuerpo cuadra con el texto
 export function plantillaDe(m: any, plantillas: Plantilla[]): { p: Plantilla; v: string[] } | null {
-  for (const p of plantillas) if (p[1] === m.codigo) { const v = variables(p[3], m.texto); if (v) return { p, v }; }
+  const foto = /^https:\/\//.test(m.imagen || '');   // las que llevan imagen arriba solo sirven si el mensaje trae una
+  for (const p of plantillas) if (p[1] === m.codigo && (p[7] !== 'IMAGE' || foto)) { const v = variables(p[3], m.texto); if (v) return { p, v }; }
   return null;
 }
 
@@ -105,6 +106,7 @@ const absoluta = (url: string, app: string) => !url ? '' : /^https?:\/\//.test(u
 
 const plantillaCuerpo = (base: any, P: Plantilla, v: string[], m: any) => {
   const comps: any[] = [];
+  if (P[7] === 'IMAGE') comps.push({ type: 'header', parameters: [{ type: 'image', image: { link: m.imagen } }] });
   if (v.length) comps.push({ type: 'body', parameters: v.map(t => ({ type: 'text', text: t })) });
   const bots: any[] = m.botones || [];
   P[5].forEach((b, i) => {
@@ -150,7 +152,7 @@ export function aGraph(m: any, o: { plantillas: Plantilla[]; app: string; ventan
     if (sections.length) return { cuerpo: { ...base, type: 'interactive', interactive: { type: 'list', body: { text: cut(texto, LIM.cuerpo) }, action: { button: cut(it.boton || 'Ver opciones', LIM.listaBt), sections } } } };
   }
   resp = resp.slice(0, LIM.bts);
-  if (resp.length) return { cuerpo: { ...base, type: 'interactive', interactive: { type: 'button', body: { text: cut(texto, LIM.cuerpo) }, action: { buttons: resp.map(b => ({ type: 'reply', reply: { id: cut(b.id, LIM.id), title: cut(b.t, LIM.btT) } })) } } } };
+  if (resp.length) return { cuerpo: { ...base, type: 'interactive', interactive: { type: 'button', ...(/^https:\/\//.test(m.imagen || '') ? { header: { type: 'image', image: { link: m.imagen } } } : {}), body: { text: cut(texto, LIM.cuerpo) }, action: { buttons: resp.map(b => ({ type: 'reply', reply: { id: cut(b.id, LIM.id), title: cut(b.t, LIM.btT) } })) } } } };
   if (!texto.trim()) return { error: 'vacio' };
   return { cuerpo: { ...base, type: 'text', text: { body: cut(texto, LIM.texto), preview_url: /https?:\/\//.test(texto) } } };
 }
