@@ -36,7 +36,7 @@ const L=require('./lib.js');const URLC=require('./preparar.js')('src27','ciudade
  await H.abrir(tel);await H.escribir('crear evento');await H.fila('Academia');await H.escribir('20 de enero');await H.escribir('7 pm');check((await H.filas()).some(x=>/Otra ciudad/.test(x)),'El paso del lugar ofrece otra ciudad o país');
  await H.fila('Otra ciudad');await H.escribir('San José');check(/existe en/.test(await ult()),'San José hay en dos países: pregunta cuál',await ult());
  await H.escribir('san jose, costa rica');check(/San José/.test(await ult())&&/hora del evento es la de San José/.test(await ult()),'Entiende la ciudad y el país',await ult());
- await H.escribir('Hotel de prueba');await H.escribir('90');const f=await H.filas();await H.fila(f[0]);let u=await ult();if(/tema/i.test(u)){await H.escribir('Liderar con el ejemplo');u=await ult()}
+ await H.escribir('Hotel de prueba');await H.escribir('90');const f=await H.filas();await H.fila(f[0]);let u=await ult();if(/alguien más/.test(u)){await H.boton('Nadie más');u=await ult()}if(/tema/i.test(u)){await H.escribir('Liderar con el ejemplo');u=await ult()}
  check(/Hotel de prueba/.test(u)&&/San José, Costa Rica/.test(u),'El resumen dice la ciudad y el país',u);
  check(!T.errs.length,'Sin errores en la página',T.errs.join(' | '));
  const ko=T.R.filter(r=>!r.ok&&r.msg).length;console.log(`RESUMEN ciudades: ${T.R.length-ko} PASS · ${ko} FAIL`);await T.b.close();process.exit(ko?1:0)

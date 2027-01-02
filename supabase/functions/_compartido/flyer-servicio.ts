@@ -75,7 +75,7 @@ export async function flyersPendientes(mo: Motor, d: DepsFlyer, ahora = Date.now
   return hechos;
 }
 
-// Eventos de las mesas (Super Meeting, Academia, Seminario…): apenas el orador confirma, por WhatsApp o en el portal, se busca
+// Eventos de las mesas (Super Meeting, Academia, Seminario…): apenas confirman todos los oradores (de 1 a 4), por WhatsApp o en el portal, se busca
 // su foto, nombre y rango en el banco de oradores (y si le faltan, en su perfil de registro) y se arma el flyer con el diseño
 // original y el pin de su rango. Queda en evento.flyerListo = { url, clave, version, cuando } y COM-01 se lo manda a
 // Comunicaciones para aprobar. Si luego cambia el orador, la foto, la fecha, el lugar o el precio, se arma de nuevo.
@@ -88,12 +88,12 @@ export async function flyersAlConfirmar(mo: Motor, d: DepsFlyer, ahora = Date.no
   for (const e0 of [...S.eventos].sort((a: any, b: any) => String(a.fecha) < String(b.fecha) ? -1 : 1)) {
     if (hechos.length >= MAX_POR_VUELTA) break;
     let e = e0;
-    if (e.serieId || e.demo || e.flyer || !M.flyHace(e) || !e.orador || !e.fecha || e.fecha < hoy || e.estado === 'CANCELADO' || !M.aprobadoEv(e) || !M.oradorOK(e) || !M.comitesEv(e).includes('Comunicaciones')) continue;
+    if (e.serieId || e.demo || e.flyer || !M.flyHace(e) || !e.orador || !e.fecha || e.fecha < hoy || e.estado === 'CANCELADO' || !M.aprobadoEv(e) || !M.oradoresOK(e) || !M.comitesEv(e).includes('Comunicaciones')) continue;
     if (M.flyListo(e)) continue;
     if (e.flyerEd?.cuando && ahora - Date.parse(e.flyerEd.cuando) < REPOSO) continue;   // lo están editando: se arma y se avisa una sola vez
     const fallo = e.flyerFallo; if (fallo && fallo.clave === M.flyClave(e) && ahora - Date.parse(fallo.cuando) < H) continue;   // si falló, reintenta cada hora
     try {
-      const o1 = M.flySpeakers(e)[0]?.o; if (!o1 || o1.autoriza === false) continue;
+      const o1 = M.flySpeakers(e)[0]?.o; if (!o1 || M.flySpeakers(e).some((s: any) => s.o?.autoriza === false)) continue;
       // Foto y rango de todos los que salen en el flyer, no solo del titular
       for (const { o } of M.flySpeakers(e)) if (o && (!o.foto || !o.rango) && d.perfil && e164(o.whatsapp || '') && !(o.perfilVisto && ahora - Date.parse(o.perfilVisto) < H)) {
         const p = await d.perfil(e164(o.whatsapp)); const c: any = { perfilVisto: new Date(ahora).toISOString() };
@@ -103,7 +103,7 @@ export async function flyersAlConfirmar(mo: Motor, d: DepsFlyer, ahora = Date.no
       }
       for (const { o } of M.flySpeakers(e)) if (o) await completarFoto(mo, d, S.oradores.find((x: any) => x.id === o.id), ahora);
       e = S.eventos.find((x: any) => x.id === e0.id) || e;
-      const sp = M.flySpeakers(e); if (!sp.length || !sp[0].foto) continue;
+      const sp = M.flySpeakers(e); if (!sp.length || !sp[0].foto || sp.some((s: any) => s.mas && !s.foto)) continue;   // de los que hablan se espera la foto de todos
       const medidas = new Map<string, boolean | null>();
       const jpg = await d.dibujar(M.flyOps(e), { ...ayudas(M), alMedir: (src, m) => medidas.set(src, m) });
       // Si una foto solo trae cara y hombros queda anotado y el motor (ORA-02) le pide al orador una de medio cuerpo
