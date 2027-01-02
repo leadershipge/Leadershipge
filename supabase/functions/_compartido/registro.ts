@@ -38,11 +38,11 @@ export function mensajesConfirmado(r: any, app: string): string[] {
   const cab = `🦁 *¡Hola${n ? ', ' + n : ''}! Tu registro quedó listo* ✅\n\nYa eres *${r.rol_nombre}*${donde ? `\n📍 ${donde}` : ''}`;
   let cuerpo = '';
   if (r.rol === 'royal') cuerpo = '📊 Desde la plataforma ves los resultados y las estadísticas de todas las mesas.';
-  else if (r.rol === 'lider_zona') cuerpo = '📊 Desde la plataforma ves cómo van las mesas de tu zona.\n\nSi algún día entregas el cargo, entra a *Invitar a mi equipo* y crea el link del nuevo Diamante de Zona. Cuando lo apruebes, sales tú y entra esa persona.';
+  else if (r.rol === 'lider_zona') cuerpo = '📊 Desde la plataforma ves cómo van las mesas de tu zona.\n\nSi algún día entregas el cargo, entra a *Invitar a mi equipo* y crea el link del nuevo Diamante de Zona. Cuando se registre, sales tú y entra esa persona.';
   else if (r.rol === 'capitan_zona') {
     cuerpo = `*Ahora arma tu equipo* 👇\nTe mando cada link en un mensaje aparte. Reenvíalo tal cual:`;
     if (grupo.length) cuerpo += '\n\n👥 *1 para el grupo*: tus capitanes de apoyo.';
-    if (caps.length) cuerpo += `\n\n🔒 *${caps.length} por interno*: uno para cada capitán de mesa (${caps.map(x => x.ciudad).join(', ')}). *No los compartas en grupos.*\nCuando se registren, te pregunto si son ellos.`;
+    if (caps.length) cuerpo += `\n\n🔒 *${caps.length} por interno*: uno para cada capitán de mesa (${caps.map(x => x.ciudad).join(', ')}). *No los compartas en grupos.*`;
     cuerpo += '\n\n¿Falta una mesa? Escríbeme *CIUDAD* y el nombre: la creo y te mando su link.\nEjemplo: _CIUDAD Manizales_';
   } else if (r.rol === 'capitan_mesa') cuerpo = '*Ahora invita a tus capitanes de comité* 👇\nReenvía el siguiente mensaje al grupo de capitanes de tu mesa.';
   else if (r.rol === 'capitan_comite') cuerpo = `*Ahora invita a tu comité de ${r.comite}* 👇\nReenvía el siguiente mensaje al grupo de tu comité. El comité ya va en el link: nadie lo puede cambiar.`;
@@ -52,27 +52,6 @@ export function mensajesConfirmado(r: any, app: string): string[] {
   // Antes de los links personales, un aviso aparte: es lo último que se lee antes de reenviarlos
   const aviso = caps.length ? [`🔒 *AHORA, LOS CAPITANES DE MESA*\n\n*No los compartas en grupos.* Envíaselo a cada uno por interno: cada link es para una sola persona.\n\n${caps.map(x => `• ${x.ciudad} → a su capitán, por interno`).join('\n')}\n\nAquí van 👇`] : [];
   return [`${cab}\n\n${LINEA}\n${cuerpo}\n${LINEA}\n\n${pie}`, ...grupo.map(x => mensajeLink(x, r, app)), ...aviso, ...caps.map(x => mensajeLink(x, r, app))];
-}
-
-// La persona confirmó su WhatsApp y falta el sí de quien la invitó
-export function textoPendiente(r: any): string {
-  if (r.rechazado) return `Tu solicitud para *${cargoDe(r)}* no fue aprobada.\n\nSi vas para un comité, pide en tu grupo el link de tu comité.`;
-  const q = [...new Set(((r.aprobadores || []) as any[]).map(a => primero(a.nombre)).filter(Boolean))].join(' o ');
-  return `✅ *WhatsApp confirmado${primero(r.nombre) ? ', ' + primero(r.nombre) : ''}*\n\nPediste registrarte como *${cargoDe(r)}*.\n\n⏳ Falta un paso: ${q || 'la administración'} tiene que decir que sí. Ya le pregunté y te aviso por aquí.\n\n_Si este no es tu cargo, no hagas nada: pide el link correcto en tu grupo._`;
-}
-
-// La pregunta a quien invitó (va con los botones Sí y No)
-export function textoSolicitud(r: any): string {
-  return `🔔 *${r.nombre}* quiere registrarse como *${cargoDe(r)}*.\n📱 +${String(r.telefono || '').replace(/\D/g, '')}\n\n¿Es la persona correcta?`;
-}
-export const botonesSolicitud = (codigo: string) => ({ tipo: 'botones', bts: [{ id: `apr:si:${codigo}`, t: 'Sí, es correcto' }, { id: `apr:no:${codigo}`, t: 'No es' }] });
-
-// Lo que se le responde a quien decidió
-export function textoDecidido(r: any): string {
-  if (!r?.ok) return `⚠️ ${r?.motivo || 'No pude guardar tu respuesta. Intenta de nuevo.'}`;
-  if (r.ya) return `Esa solicitud ya estaba respondida: *${r.nombre}* ${r.si ? 'sí quedó' : 'no quedó'} como ${cargoDe(r)}.`;
-  return r.si ? `✅ Listo. *${r.nombre}* ya es ${cargoDe(r)}. Le estoy mandando sus links.`
-    : `👍 Listo, *${r.nombre}* no queda como ${cargoDe(r)}. El link sigue sirviendo: envíaselo por interno a la persona correcta.`;
 }
 
 // Respuesta a «CIUDAD <nombre>» (r = registro_ciudad): la confirmación y, aparte, el mensaje para reenviar

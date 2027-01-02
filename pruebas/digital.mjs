@@ -12,7 +12,7 @@ const srv=async(f,a)=>{await db.exec('begin; set local role service_role');try{c
 const q=async s=>(await db.query(s)).rows;
 const aplicar=(t,u,x={})=>srv('registro_aplicar',{p_token:t,p_user:u,p_nombre:'Persona '+u.slice(-2),p_telefono:'300 000 02'+u.slice(-2),...x});
 // Los cargos de una sola persona se activan con el sí de la administración (0037)
-const aprobar=async(r,u)=>{const c=await srv('registro_confirmar',{p_codigo:r.codigo,p_tel:'5730000002'+u.slice(-2)});await rpc(ADM,'registro_decidir',{p_codigo:r.codigo,p_si:true});return r};
+const confirmar=async(r,u)=>{await srv('registro_confirmar',{p_codigo:r.codigo,p_tel:'5730000002'+u.slice(-2)});return r};
 const accion=(u,a,args={})=>srv('asistente_accion',{p_user:u,p_accion:a,p_args:args});
 const hoy=new Date(Date.now()-5*3600e3);const fechaMas=d=>new Date(hoy.getTime()+d*864e5).toISOString().slice(0,10);
 
@@ -25,7 +25,7 @@ check(op.mesas.some(m=>m.id==='leadership-digital'&&m.clase==='digital'),'existe
 // ---- Registro en la mesa digital ----
 const capD=await rpc(ADM,'invitacion_crear',{p_rol:'capitan_mesa',p_mesa:'leadership-digital'});
 check(capD.token,'la administración invita al capitán de la mesa digital',capD);
-check((await aprobar(await aplicar(capD.token,nu(1)),nu(1))).codigo,'el capitán de la mesa digital se registra');
+check((await confirmar(await aplicar(capD.token,nu(1)),nu(1))).codigo,'el capitán de la mesa digital se registra');
 const comD=await rpc(nu(1),'invitacion_crear',{p_rol:'capitan_comite',p_mesa:'leadership-digital'});
 const verD=await rpc(null,'invitacion_ver',{p_token:comD.token});
 check(verD.comites?.includes('Streaming')&&!verD.comites.includes('Logística'),'el link de comité de la mesa digital muestra sus comités',verD.comites);
@@ -47,7 +47,7 @@ check(!(await rpc(ADM,'invitar_opciones',{})).comites_digital.includes('Bienveni
 // ---- Eventos por WhatsApp ----
 await accion(ADM,'mesa_crear',{ciudad:'Pereira'});
 await db.exec(`delete from mesas_miembros where mesa_id='pereira' and rol='capitan_mesa'`);   // la mesa de prueba ya traía capitán
-const capP=await rpc(ADM,'invitacion_crear',{p_rol:'capitan_mesa',p_mesa:'pereira'});await aprobar(await aplicar(capP.token,nu(3)),nu(3));
+const capP=await rpc(ADM,'invitacion_crear',{p_rol:'capitan_mesa',p_mesa:'pereira'});await confirmar(await aplicar(capP.token,nu(3)),nu(3));
 const ev=await accion(nu(3),'evento_crear',{mesa_id:'pereira',tipo:'open',fecha:fechaMas(10),hora:'19:30',lugar:'Hotel Central'});
 check(ev.ok&&ev.estado==='borrador'&&/^Open · /.test(ev.nombre),'el capitán de mesa crea un evento de su mesa (queda en borrador)',ev);
 const evDoc=(await q(`select mesa_id, data from docs where col='eventos' and id='${ev.evento_id}'`))[0];

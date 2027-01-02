@@ -39,13 +39,13 @@ check(await ev(`S.portal==='central'&&cargos29()[0].t==='Diamante de Zona'`),'el
 const nav=p.context().browser();const c=await nav.newContext({viewport:{width:390,height:844}});const g=await c.newPage();const llam=[];
 const INV={ok:true,rol:'capitan_mesa',rol_nombre:'Capitán de mesa',mesa:'Mesa local · Pereira',ciudad:'Pereira',personal:true,invita:'Juan Pérez',comites:[]};
 await g.route('**/*',r=>{const u=new URL(r.request().url());if(u.hostname==='app.prueba.co'&&!u.pathname.includes('.'))return r.fulfill({contentType:'text/html',body:fs.readFileSync(new URL('../public/registro.html',import.meta.url),'utf8')});
- if(u.pathname.includes('/rpc/')){const f=u.pathname.split('/').pop();llam.push([f,r.request().postDataJSON()]);const R={invitacion_ver:g.inv||INV,invitar_opciones:{admin:true,comites:['Protocolo'],roles:[],mesas:[{id:'zona-eje',nombre:'Platinos y Diamantes · Eje',clase:'zona',con_capitan:true},{id:'pereira',nombre:'Mesa local · Pereira',clase:'local',zona:'zona-eje',con_capitan:false},{id:'armenia',nombre:'Mesa local · Armenia',clase:'local',zona:'zona-eje',con_capitan:true}]},
-   registro_pendientes:[{codigo:'ABC234',nombre:'Ana Ruiz',telefono:'573001234567',rol_nombre:'Capitán de mesa',mesa:'Mesa local · Pereira',confirmado:true}],registro_decidir:{ok:true,si:false,nombre:'Ana Ruiz'},invitacion_crear:{token:'tk1',rol:'capitan_mesa',rol_nombre:'Capitán de mesa',mesa:'Mesa local · Pereira',un_uso:true}};return r.fulfill({json:R[f]})}
+ if(u.pathname.includes('/rpc/')){const f=u.pathname.split('/').pop();llam.push([f,r.request().postDataJSON()]);const R={invitacion_ver:g.inv||INV,invitar_opciones:{admin:true,comites:['Protocolo'],roles:[],mesas:[{id:'zona-eje',nombre:'Platinos y Diamantes · Eje',clase:'zona',con_capitan:true},{id:'pereira',nombre:'Mesa local · Pereira',clase:'local',zona:'zona-eje',con_capitan:false},{id:'armenia',nombre:'Mesa local · Armenia',clase:'local',zona:'zona-eje',con_capitan:true}]},invitacion_crear:{token:'tk1',rol:'capitan_mesa',rol_nombre:'Capitán de mesa',mesa:'Mesa local · Pereira',un_uso:true}};return r.fulfill({json:R[f]})}
  if(u.hostname==='cdn.jsdelivr.net')return r.fulfill({contentType:'text/javascript',headers:{'access-control-allow-origin':'*'},body:"export const createClient=()=>({auth:{getSession:async()=>({data:{session:{access_token:'x'}}})}})"});
  return r.fulfill({status:204,body:''})});
 await g.goto('https://app.prueba.co/r/abc123');await g.waitForSelector('#gno');
 check(/¿Eres el capitán de la mesa de Pereira\?/.test(await g.innerText('h1')),'el link personal pregunta primero si es la persona');
 if(process.env.FOTOS)await g.screenshot({path:process.env.FOTOS+'/gate.png'});
+check(!/aprobar/.test(await g.innerText('#V')),'nadie tiene que aprobar el registro');
 check(/solo para el capitán de la mesa de Pereira/.test(await g.innerText('.quien'))&&/No te registres aquí/.test(await g.innerText('.quien')),'dice para quién es el registro y que los demás no se registren');
 await g.click('#gno');check(/no es para ti/.test(await g.innerText('h1'))&&!(await g.$('#F')),'quien dice que no, no llega al formulario');
 await g.goto('https://app.prueba.co/r/abc123');await g.click('#gsi');check(!!(await g.waitForSelector('#F')),'quien dice que sí, ve el formulario');
@@ -65,10 +65,8 @@ if(process.env.FOTOS)await g.screenshot({path:process.env.FOTOS+'/zona.png',full
 const env=g.waitForRequest(r=>r.url().endsWith('/functions/v1/registro')&&r.method()==='POST');await g.click('#fbt');const cu=(await env).postDataJSON();
 check(cu.ciudades.join()==='Trujillo,Chiclayo'&&cu.telefono==='51987654321','crea una mesa por casilla y el WhatsApp lleva el indicativo del país',[cu.ciudades,cu.telefono]);
 check(await g.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'el formulario no se sale de la pantalla del celular');
-await g.goto('https://app.prueba.co/invitar');await g.waitForSelector('[data-apr]');
+await g.goto('https://app.prueba.co/invitar');await g.waitForSelector('#irol');
 if(process.env.FOTOS)await g.screenshot({path:process.env.FOTOS+'/invitar.png',fullPage:true});
-await g.click('[data-apr]:not([data-si])');await g.waitForSelector('#ipen [role=status]');
-check(llam.some(([f,a])=>f==='registro_decidir'&&a.p_codigo==='ABC234'&&a.p_si===false),'desde «Invitar» se responde la solicitud');
 const op=await g.$$eval('#irol option',o=>o.map(x=>x.textContent));await g.selectOption('#irol',{label:'Capitán de mesa local'});
 const mesas=await g.$$eval('#imes option',o=>o.map(x=>x.value));
 check(op.includes('Diamante de Zona')&&mesas.includes('pereira')&&!mesas.includes('armenia'),'solo ofrece las mesas que no tienen capitán',[op,mesas]);

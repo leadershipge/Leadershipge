@@ -2,7 +2,7 @@
 // Uso: node pruebas/registro.mjs · Todos los nombres y números son inventados.
 import {crearBase,U} from './boletas-base.mjs';
 import {registrar,ciudadesDe} from '../supabase/functions/registro/logica.ts';
-import {mensajesConfirmado,mensajesCiudad,textoPendiente,textoSolicitud,textoDecidido} from '../supabase/functions/_compartido/registro.ts';
+import {mensajesConfirmado,mensajesCiudad} from '../supabase/functions/_compartido/registro.ts';
 let ok=0,mal=0;const check=(c,m,d)=>{c?ok++:mal++;console.log((c?'PASS ':'FAIL ')+m+(!c&&d!=null?'  :: '+JSON.stringify(d).slice(0,300):''))};
 const {db,rpc}=await crearBase();
 const ADM='00000000-0000-0000-0000-0000000000a1';
@@ -52,25 +52,9 @@ check(escA.length===1,'la administración sí edita',escA);
 
 // ---- Capitán de zona arma su zona ----
 check((await aplicar(zona.token,nu(3))).fallo,'el capitán de Platinos y Diamantes tiene que escribir las ciudades de su zona');
-// La persona equivocada abre el link primero: queda como solicitud y no gasta el link
-const mala=await aplicar(zona.token,nu(4),{p_ciudades:['Cartago']});
-check(mala.pendiente===true&&!(await q(`select 1 from mesas_miembros where user_id='${nu(4)}'`)).length,'llenar el formulario de un link personal no entrega el cargo',mala);
-check((await rpc(ADM,'registro_decidir',{p_codigo:mala.codigo,p_si:true})).fallo,'no se aprueba a quien no ha confirmado su WhatsApp');
-const malaC=await srv('registro_confirmar',{p_codigo:mala.codigo,p_tel:'573000000004'});
-check(malaC.pendiente===true&&malaC.links.length===0,'al confirmar queda esperando el sí y no recibe links',malaC);
-check((await rpc(nu(4),'registro_decidir',{p_codigo:mala.codigo,p_si:true})).fallo,'nadie se aprueba a sí mismo');
-check((await rpc(ADM,'registro_decidir',{p_codigo:mala.codigo,p_si:false})).si===false,'quien invitó dice que no');
-check(!(await q(`select 1 from docs where id='cartago'`)).length&&(await rpc(null,'invitacion_ver',{p_token:zona.token})).ok,'con un no, el link sigue sirviendo y no se crean mesas');
-const avN=await srv('registro_avisos',{});
-check(avN.length===1&&avN[0].si===false&&!avN[0].links,'la decisión se le cuenta a la persona',avN);
-check((await srv('registro_avisos',{})).length===0,'y se le cuenta una sola vez');
-check((await srv('registro_confirmar',{p_codigo:mala.codigo,p_tel:'573000000004'})).rechazado===true,'si insiste con el código, no recibe nada');
 const rz=await aplicar(zona.token,nu(3),{p_ciudades:['Dosquebradas','Manizales','Armenia']});
-check(rz.rol==='capitan_zona'&&rz.mesa==='Platinos y Diamantes · Eje Cafetero','capitán de zona registrado con su zona',rz);
-const czP=await srv('registro_confirmar',{p_codigo:rz.codigo,p_tel:'573000000003'});
-check(czP.pendiente===true&&!czP.links.length,'la persona correcta también espera el sí',czP);
-check((await rpc(ADM,'registro_decidir',{p_codigo:rz.codigo,p_si:true})).si===true,'la administración aprueba al capitán de Platinos y Diamantes');
-check((await aplicar(zona.token,nu(4),{p_ciudades:['y']})).fallo,'con el cargo entregado, el link ya no sirve');
+check(rz.rol==='capitan_zona'&&rz.mesa==='Platinos y Diamantes · Eje Cafetero'&&!('pendiente' in rz),'capitán de Platinos y Diamantes registrado con su zona, sin esperar a nadie',rz);
+check((await aplicar(zona.token,nu(4),{p_ciudades:['y']})).fallo,'el link personal sirve una sola vez');
 check((await rpc(ADM,'invitacion_crear',{p_rol:'capitan_zona',p_mesa:'zona-eje-cafetero'})).fallo,'una zona tiene una sola mesa de Platinos y Diamantes con un capitán');
 const zm=await q(`select id, data->>'zona' z from docs where col='mesas' and data->>'zona'='zona-eje-cafetero' order by id`);
 check(zm.map(x=>x.id).join()==='armenia,dosquebradas,manizales','las ciudades de la zona quedan como mesas locales de esa zona',zm);
@@ -135,24 +119,14 @@ check(ra.rol==='capitan_apoyo'&&ra.comite==='Protocolo','capitán de apoyo de Pr
 // ---- Capitán de mesa local → capitanes de comité → delegados ----
 const pereira=cz.links.find(l=>l.ciudad==='Dosquebradas').token;
 const rc=await aplicar(pereira,nu(6));
-const intruso=await aplicar(pereira,nu(5));await srv('registro_confirmar',{p_codigo:intruso.codigo,p_tel:'573000000005'});
-const esp=await srv('registro_confirmar',{p_codigo:rc.codigo,p_tel:'573111111106'});
-check(esp.pendiente&&esp.aprobadores.length===1&&esp.aprobadores[0].telefono==='573000000003','se le pregunta al capitán de Platinos y Diamantes que mandó el link',esp);
-check((await srv('registro_confirmar',{p_codigo:rc.codigo,p_tel:'573999999999'})).ok===false,'un código confirmado no le responde a otro WhatsApp');
-check((await srv('registro_pendientes_wa',{p_tel:'573000000003'})).length===2,'ve las dos solicitudes para la misma mesa');
-check((await srv('registro_decidir_wa',{p_codigo:rc.codigo,p_tel:'573000000005',p_si:true})).ok===false,'un capitán de apoyo no aprueba');
-const dc=await srv('registro_decidir_wa',{p_codigo:rc.codigo,p_tel:'573000000003',p_si:true});
-check(dc.ok&&dc.si,'aprueba por WhatsApp',dc);
-check((await srv('registro_decidir_wa',{p_codigo:intruso.codigo,p_tel:'573000000003',p_si:true})).motivo==='Ese cargo ya lo tiene otra persona','no puede quedar un segundo capitán en la misma mesa');
-await srv('registro_decidir_wa',{p_codigo:intruso.codigo,p_tel:'573000000003',p_si:false});
-const avS=await srv('registro_avisos',{p_codigo:rc.codigo});
-check(avS[0]?.telefono==='573111111106'&&avS[0].links[0]?.para==='capitan_comite','al aprobar, el capitán de mesa recibe su link para los comités',avS);
+check((await aplicar(pereira,nu(5))).fallo,'otra persona no se registra con el link de un capitán de mesa ya registrado');
 check(rc.rol==='capitan_mesa'&&rc.mesa==='Mesa local · Dosquebradas','capitán de la mesa local de Pereira',rc);
 const pe=await q(`select data from docs where col='personas' and mesa_id='dosquebradas'`);
-check(pe.length===1&&pe[0].data.rol==='Capitán'&&pe[0].data.telefono==='+573111111106','queda como persona de la mesa con su WhatsApp (el asistente la reconoce)',pe);
+check(pe.length===1&&pe[0].data.rol==='Capitán'&&pe[0].data.telefono==='+573000000006','queda como persona de la mesa con su WhatsApp (el asistente la reconoce)',pe);
 const cc=await srv('registro_confirmar',{p_codigo:rc.codigo,p_tel:'573111111106'});
 check(cc.links.length===1&&cc.links[0].para==='capitan_comite','el capitán de mesa recibe el link para sus capitanes de comité',cc);
 check((await q(`select data->>'telefono' t from docs where col='personas' and mesa_id='dosquebradas'`))[0].t==='+573111111106','el número que confirma por WhatsApp queda como su número');
+check((await srv('registro_confirmar',{p_codigo:rc.codigo,p_tel:'573999999999'})).ok===false,'un código confirmado no le responde a otro WhatsApp');
 const cc2=await srv('registro_confirmar',{p_codigo:rc.codigo,p_tel:'573111111106'});
 check(cc2.ok&&cc2.ya===true,'confirmar dos veces no rompe nada (vuelve a dar links)',cc2);
 check((await srv('registro_confirmar',{p_codigo:'ZZZZZZ',p_tel:'1'})).ok===false,'un código inventado no confirma nada');
@@ -192,7 +166,7 @@ check((await q(`select valor->'solo_numeros' s from ajustes where clave='whatsap
   await db.exec(`insert into auth.users(id,email) values ('${nu(13)}','p13@ejemplo.co'),('${nu(14)}','p14@ejemplo.co')`);
   check((await rpc(nu(3),'invitacion_crear',{p_rol:'lider_zona',p_mesa:'zona-eje-cafetero'})).fallo,'el capitán de Platinos y Diamantes no nombra al Diamante de Zona');
   const l1=await rpc(ADM,'invitacion_crear',{p_rol:'lider_zona',p_mesa:'zona-eje-cafetero'});
-  const r1=await aplicar(l1.token,nu(13));await srv('registro_confirmar',{p_codigo:r1.codigo,p_tel:'573000000013'});await rpc(ADM,'registro_decidir',{p_codigo:r1.codigo,p_si:true});
+  const r1=await aplicar(l1.token,nu(13));await srv('registro_confirmar',{p_codigo:r1.codigo,p_tel:'573000000013'});
   const ve=await rpc(nu(13),null,{},`select count(*)::int n from docs where col='mesas'`);
   const suyas=(await q(`select count(*)::int n from docs where col='mesas' and (id='zona-eje-cafetero' or data->>'zona'='zona-eje-cafetero')`))[0].n;
   check(ve[0].n===suyas,'el Diamante de Zona ve su zona y nada más',[ve,suyas]);
@@ -200,11 +174,9 @@ check((await q(`select valor->'solo_numeros' s from ajustes where clave='whatsap
   check(edz.length===0,'pero no edita nada',edz);
   check((await rpc(nu(13),'invitacion_crear',{p_rol:'capitan_mesa',p_mesa:'manizales'})).fallo&&(await rpc(nu(13),'invitacion_crear',{p_rol:'capitan_zona',p_mesa:'zona-eje-cafetero'})).fallo,'ni nombra otros capitanes');
   const l2=await rpc(nu(13),'invitacion_crear',{p_rol:'lider_zona',p_mesa:'zona-eje-cafetero'});
-  const r2=await aplicar(l2.token,nu(14));const c2=await srv('registro_confirmar',{p_codigo:r2.codigo,p_tel:'573000000014'});
-  check(c2.aprobadores[0]?.telefono==='573000000013','al entregar el cargo, se le pregunta al Diamante de Zona actual',c2);
-  check((await q(`select user_id u from mesas_miembros where rol='lider_zona'`))[0].u===nu(13),'mientras no apruebe, sigue él');
-  await srv('registro_decidir_wa',{p_codigo:r2.codigo,p_tel:'573000000013',p_si:true});
-  check((await q(`select user_id u from mesas_miembros where rol='lider_zona'`)).map(x=>x.u).join()===nu(14),'al aprobar, entra el nuevo y sale el anterior');
+  check((await q(`select user_id u from mesas_miembros where rol='lider_zona'`))[0].u===nu(13),'crear el link no le quita el cargo');
+  await aplicar(l2.token,nu(14));
+  check((await q(`select user_id u from mesas_miembros where rol='lider_zona'`)).map(x=>x.u).join()===nu(14),'al registrarse, entra el nuevo y sale el anterior');
   check((await rpc(nu(13),null,{},`select count(*)::int n from docs where col='mesas'`))[0].n===0,'y el anterior deja de ver la zona');
 }
 
@@ -278,8 +250,6 @@ check((await rpc(nu(6),'registro_confirmar',{p_codigo:rc.codigo,p_tel:'1'})).fal
   check(/SOLO PARA EL CAPITÁN DE LA MESA DE PEREIRA/.test(ms[3])&&/No lo compartas en grupos/.test(ms[3])&&ms[3].includes('/r/B2')&&!ms[3].includes('/r/A1'),'el del capitán de Pereira va aparte y dice que es personal',ms[3]);
   check(/No los compartas en grupos/.test(ms[2])&&/a cada uno por interno/.test(ms[2])&&!ms[2].includes('/r/'),'antes de los links personales va el aviso: a cada uno por interno',ms[2]);
   check(ciudadesDe(['Medellin. Bello. Rionegro','St. Louis','Lima, Cusco']).join()==='Medellin,Bello,Rionegro,St. Louis,Lima,Cusco','varias ciudades en una casilla también se separan',ciudadesDe(['Medellin. Bello. Rionegro','St. Louis','Lima, Cusco']));
-  const sol={nombre:'Ana Ruiz',rol:'capitan_mesa',mesa:'Mesa local · Pereira',ciudad:'Pereira',telefono:'573001112233',aprobadores:[{nombre:'Juan Pérez'}]};
-  check(/Juan tiene que decir que sí/.test(textoPendiente(sol))&&/Ana Ruiz/.test(textoSolicitud(sol))&&/mesa de Pereira/.test(textoSolicitud(sol))&&/sigue sirviendo/.test(textoDecidido({...sol,ok:true,si:false})),'los textos de la solicitud dicen quién, para qué y qué sigue');
   check(t.includes('CIUDAD Manizales'),'el mensaje del capitán de zona explica cómo agregar ciudades',t);
   const tcs=mensajesCiudad({ok:true,ciudad:'La Virginia',token:'C3'},'https://app.leadershipamericas.com/');
   const tc=tcs[1];check(tcs.length===2&&/LA VIRGINIA/.test(tc)&&tc.includes('https://app.leadershipamericas.com/r/C3'),'la respuesta a CIUDAD trae el link del capitán de la mesa nueva',tc);

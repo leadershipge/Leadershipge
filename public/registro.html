@@ -67,7 +67,7 @@ async function registro(){
   const donde=inv.rol==='royal'?'Ves los resultados de todas las mesas.':[inv.comite&&'Comité de '+inv.comite,inv.mesa||inv.zona].filter(Boolean).join(' · ');
   // Link personal: primero se pregunta si es la persona (mucha gente abre el link que no es)
   const cargo=inv.rol==='capitan_mesa'?(inv.ciudad&&inv.ciudad!=='Digital'?'capitán de la mesa de '+inv.ciudad:'capitán de la '+inv.mesa):inv.rol==='capitan_zona'?'capitán de la mesa de Platinos y Diamantes de '+inv.zona_nombre:'Diamante de Zona de '+inv.zona_nombre;
-  if(inv.personal&&!await new Promise(ok=>{V.innerHTML=`<span class="rol">🔒 Link personal</span><h1>¿Eres el ${E(cargo)}?</h1>${cajaQuien(inv)}<div class="box"><p>${E(inv.invita)} tiene que aprobar tu registro.</p><button type="button" class="pr xl" id="gsi">Sí, soy yo</button><button type="button" class="xl" id="gno" style="margin-top:10px">No soy yo</button></div>`;
+  if(inv.personal&&!await new Promise(ok=>{V.innerHTML=`<span class="rol">🔒 Link personal</span><h1>¿Eres el ${E(cargo)}?</h1>${cajaQuien(inv)}<div class="box"><button type="button" class="pr xl" id="gsi">Sí, soy yo</button><button type="button" class="xl" id="gno" style="margin-top:10px">No soy yo</button></div>`;
     document.getElementById('gsi').onclick=()=>ok(true);document.getElementById('gno').onclick=()=>ok(false)})){
     V.innerHTML=`<h1>Este link no es para ti</h1><p>No pasa nada: no quedaste registrado. ${E(quienEs(inv)[2])}</p><a class="b" href="/">Ir a la plataforma</a>`;return}
   scrollTo(0,0);
@@ -122,14 +122,14 @@ function listo(j){
   <div class="box"><div class="paso"><b class="n">1</b><div><b>Confirma tu WhatsApp</b><p class="m">Toca el botón: se abre WhatsApp con un mensaje listo para el asistente de Leadership. Solo dale <b>Enviar</b>.</p></div></div>
   ${j.wa?`<a class="b wa xl" href="${E(j.wa)}" target="_blank" rel="noopener">Confirmar por WhatsApp</a>`:''}
   <p class="nota">Si no se abre, escríbele al asistente: <b>CONFIRMAR ${E(j.codigo)}</b></p>
-  ${j.pendiente?`<div class="paso"><b class="n">2</b><div><b>${E(j.aprueba||'Quien te invitó')} aprueba tu registro</b><p class="m">Le preguntamos por WhatsApp. Cuando diga que sí, el asistente te avisa y te manda los links de tu equipo.</p></div></div>`:`<div class="paso"><b class="n">2</b><div><b>El asistente te responde</b><p class="m">Te confirma el registro y, si tienes equipo, te manda el link para invitarlo.</p></div></div>`}
+  <div class="paso"><b class="n">2</b><div><b>El asistente te responde</b><p class="m">Te confirma el registro y, si tienes equipo, te manda el link para invitarlo.</p></div></div>
   <div class="paso"><b class="n">3</b><div><b>Entra a la plataforma</b><p class="m">Con tu correo y tu contraseña.</p></div></div>
   <a class="b xl" href="/">Entrar a la plataforma</a></div>`;
 }
 
 // ---------- Invitar (con sesión de la plataforma) ----------
 const ROLES={royal:'Diamante Royal',lider_zona:'Diamante de Zona',capitan_zona:'Capitán de mesa de Platinos y Diamantes',capitan_apoyo:'Capitanes de apoyo',capitan_mesa:'Capitán de mesa local',capitan_comite:'Capitanes de comité de la mesa',delegado:'Delegados de un comité'};
-const QUIEN={royal:'Para el grupo de Diamantes Royal. Sirve para varios.',lider_zona:'🔒 Mándalo en privado: es solo para el nuevo Diamante de Zona. Cuando lo apruebes, el anterior sale del cargo.',capitan_zona:'🔒 Envíalo por interno: es solo para el capitán de esa mesa. Él crea las mesas de su zona al registrarse. Tú apruebas su registro.',capitan_apoyo:'👥 Para el grupo de la mesa de Platinos y Diamantes. Cada uno escoge su comité.',capitan_mesa:'🔒 Envíalo por interno: es solo para el capitán de esa mesa. No lo compartas en grupos. Tú apruebas su registro.',capitan_comite:'👥 Para el grupo de capitanes de la mesa. Cada uno escoge su comité.',delegado:'👥 Para el grupo de ese comité. El comité va en el link y nadie lo puede cambiar.'};
+const QUIEN={royal:'Para el grupo de Diamantes Royal. Sirve para varios.',lider_zona:'🔒 Mándalo en privado: es solo para el nuevo Diamante de Zona. Cuando se registre, el anterior sale del cargo.',capitan_zona:'🔒 Envíalo por interno: es solo para el capitán de esa mesa. Él crea las mesas de su zona al registrarse.',capitan_apoyo:'👥 Para el grupo de la mesa de Platinos y Diamantes. Cada uno escoge su comité.',capitan_mesa:'🔒 Envíalo por interno: es solo para el capitán de esa mesa. No lo compartas en grupos.',capitan_comite:'👥 Para el grupo de capitanes de la mesa. Cada uno escoge su comité.',delegado:'👥 Para el grupo de ese comité. El comité va en el link y nadie lo puede cambiar.'};
 async function invitar(){
   const {createClient}=await import(SB.lib);const sb=createClient(SB.url,SB.key);
   const tok=(await sb.auth.getSession()).data.session?.access_token;
@@ -151,7 +151,7 @@ async function invitar(){
   if(locDel.length)opciones.push({rol:'delegado',mesas:locDel});
   if(!opciones.length){V.innerHTML=`<h1>Invitar a tu equipo</h1><p>Con tu rol no tienes a quién invitar. Si crees que es un error, escríbele a tu capitán.</p><a class="b" href="/">Volver a la plataforma</a>`;return}
   const misComites=m=>o.admin||o.roles.some(x=>x.mesa_id===m&&x.rol==='capitan_mesa')||misZonas.some(z=>locales.find(l=>l.id===m)?.zona===z.id)?(locales.find(l=>l.id===m)?.clase==='digital'?(o.comites_digital||o.comites):o.comites):o.roles.filter(x=>x.mesa_id===m&&x.rol==='capitan_comite').map(x=>x.comite);
-  V.innerHTML=`<h1>Invitar a tu equipo</h1><div id="ipen"></div><p class="m">Crea el link y mándalo por WhatsApp. Los links vencen en 30 días.</p>
+  V.innerHTML=`<h1>Invitar a tu equipo</h1><p class="m">Crea el link y mándalo por WhatsApp. Los links vencen en 30 días.</p>
   <form id="I" class="box"><label for="irol">¿A quién vas a invitar?</label><select id="irol">${opciones.map((x,i)=>`<option value="${i}">${E(ROLES[x.rol])}</option>`).join('')}</select>
   <div id="imesa"></div><p class="nota" id="iquien"></p><div id="ierr" class="err" role="alert"></div>
   <button class="pr xl" style="margin-top:14px">Crear link</button></form><div id="ires"></div>`;
@@ -166,14 +166,6 @@ async function invitar(){
     const coms=()=>{const c=document.getElementById('icom');if(c){c.innerHTML=misComites(ms.value).map(k=>`<option>${E(k)}</option>`).join('')}};
     if(ms){ms.onchange=()=>{const w=document.getElementById('iciuW');if(w)w.hidden=ms.value!=='';coms()};coms()}};
   sel.onchange=pinta;pinta();
-  // Solicitudes de cargos personales que esperan su sí
-  const pen=document.getElementById('ipen');
-  const pintaPen=async()=>{let l=[];try{l=await rpc('registro_pendientes',{},tok)||[]}catch{}
-    pen.innerHTML=l.map(r=>`<div class="box"><span class="rol">Por aprobar</span><h2>${E(r.nombre)}</h2><p>Quiere ser <b>${E(r.rol_nombre)}</b> · ${E(r.mesa)}<br><span class="m">WhatsApp +${E(r.telefono)}</span></p>${r.confirmado?`<button type="button" class="pr xl" data-apr="${E(r.codigo)}" data-si="1">Sí, es la persona correcta</button><button type="button" class="xl" style="margin-top:10px" data-apr="${E(r.codigo)}">No es</button>`:'<p class="nota">Falta que confirme su WhatsApp.</p>'}<div class="err" role="alert"></div></div>`).join('')};
-  pen.onclick=async ev=>{const b=ev.target.closest('[data-apr]');if(!b)return;const caja=b.closest('.box');caja.querySelectorAll('button').forEach(x=>x.disabled=true);
-    try{const r=await rpc('registro_decidir',{p_codigo:b.dataset.apr,p_si:!!b.dataset.si},tok);caja.innerHTML=`<p class="${r.si?'ok':''}" role="status">${r.si?E(r.nombre)+' ya tiene el cargo. En un momento le llegan sus links por WhatsApp.':E(r.nombre)+' no queda con el cargo. El link sigue sirviendo para la persona correcta.'}</p>`}
-    catch(e){caja.querySelector('.err').textContent=e.message;caja.querySelectorAll('button').forEach(x=>x.disabled=false)}};
-  pintaPen();
   if(o.admin){V.insertAdjacentHTML('beforeend',`<div class="box"><h2>Banco de oradores</h2><p class="m">Foto para los flyers y edificación de los Royal y los capitanes.</p><button type="button" class="b" id="rver">Ver la lista</button><div id="rlista"></div></div>`);
     document.getElementById('rver').onclick=async ev=>{const L=document.getElementById('rlista');L.innerHTML='<p class="m">Cargando…</p>';
       try{const l=await rpc('perfiles_lista',{},tok);ev.target.hidden=true;

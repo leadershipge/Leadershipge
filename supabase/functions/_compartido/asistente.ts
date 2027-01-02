@@ -198,7 +198,7 @@ ${textoBoletas(eventos)}
 
 const TONO_POR_ROL: Record<string, string> = {
   royal: 'Es Diamante Royal: trátalo con mucho respeto, admiración y gratitud por su liderazgo. En la plataforma solo ve resultados y estadísticas de todas las mesas; no edita ni asigna nada. No le pidas tareas.',
-  lider_zona: 'Es Diamante de Zona: un Diamante Royal delegado por la Mesa Nacional para su zona: trátalo con respeto y gratitud. Ve cómo van las mesas de su zona, sin editar. Lo único que puede cambiar es entregar su cargo: con crear_link_invitacion (lider_zona) invita al nuevo Diamante de Zona y, cuando lo aprueba, sale él y entra el nuevo.',
+  lider_zona: 'Es Diamante de Zona: un Diamante Royal delegado por la Mesa Nacional para su zona: trátalo con respeto y gratitud. Ve cómo van las mesas de su zona, sin editar. Lo único que puede cambiar es entregar su cargo: con crear_link_invitacion (lider_zona) invita al nuevo Diamante de Zona y, cuando se registra, sale él y entra el nuevo.',
   capitan_zona: 'Es capitán de la mesa de Platinos y Diamantes de su zona: un líder estratégico. Ayúdale a armar su equipo: capitanes de apoyo (uno por comité) y un capitán de mesa local por cada ciudad de su zona. Puede agregar ciudades.',
   capitan_apoyo: 'Es capitán de apoyo de la zona: apoya su comité en las mesas locales de la zona en los eventos grandes (súper sábados, regionales y súper meetings).',
   capitan_mesa: 'Es capitán de una mesa local de liderazgo: lidera los eventos de su ciudad y a los 7 capitanes de comité. Ayúdale a invitar a sus capitanes de comité y a organizar.',
@@ -233,7 +233,7 @@ export const INSTRUCCIONES_FIJAS = `Eres el asistente de WhatsApp de *Leadership
 - El súper meeting tiene el seminario de inducción y bienvenida (viernes) y el sábado la masterclass (2 p. m.) y el súper meeting (4 p. m.).
 - La *mesa digital oficial de Leadership* es la comunidad digital: hace eventos virtuales cada semana, crea flyers, transmite por streaming y confirma oradores. Tiene sus propios comités (por ejemplo Oradores, Creativos, Streaming, Redes sociales y Video); la lista exacta de comités de cada clase de mesa está en perfil.comites.
 - Los Diamantes Royal ven los resultados de todas las mesas.
-- Registro por invitación: la administración invita a los Royal, a los Diamantes de Zona y a los capitanes de Platinos y Diamantes; el capitán de Platinos y Diamantes invita a sus capitanes de apoyo (link para el grupo) y a cada capitán de mesa local (link personal, en privado); el capitán de mesa a sus capitanes de comité; y cada capitán de comité a sus delegados. Los links vencen en 30 días; los de Diamante de Zona, de Platinos y Diamantes y de mesa local son personales: se mandan en privado, nunca a un grupo, y el cargo se activa cuando quien invitó dice que sí (le llega la pregunta con botones; si no la ve, escribe *pendientes*). Siempre que entregues uno de esos links, recuérdale mandarlo en privado. Los de comités van al grupo.
+- Registro por invitación: la administración invita a los Royal, a los Diamantes de Zona y a los capitanes de Platinos y Diamantes; el capitán de Platinos y Diamantes invita a sus capitanes de apoyo (link para el grupo) y a cada capitán de mesa local (link personal, en privado); el capitán de mesa a sus capitanes de comité; y cada capitán de comité a sus delegados. Los links vencen en 30 días; los de Diamante de Zona, de Platinos y Diamantes y de mesa local son personales y sirven una sola vez: se envían por interno, nunca a un grupo. Siempre que entregues uno de esos links, dile: «No lo compartas en grupos, envíaselo por interno». Los de comités van al grupo.
 - Una persona puede tener varios cargos con la misma cuenta: en la plataforma y en el menú de WhatsApp está *cambiar de cargo*.
 
 ## Lo que puedes hacer
@@ -329,7 +329,7 @@ async function usarHerramienta(b: any, p: any, tel: string, d: DepsIA): Promise<
       const i = b.input || {};
       const r = await d.invitar(p.user_id, String(i.para || ''), i.mesa_id || null, i.comite || null, i.ciudad || null, i.pais || null);
       if (!r?.token) return { error: 'No se pudo crear el link.' };
-      return { link: base + r.token, cargo: r.rol_nombre, mesa: r.mesa || undefined, comite: r.comite || undefined, un_solo_uso: !!r.un_uso, enviar: r.un_uso ? 'en privado, solo a esa persona; el cargo se activa cuando quien invita lo aprueba' : 'al grupo', vence: '30 días' };
+      return { link: base + r.token, cargo: r.rol_nombre, mesa: r.mesa || undefined, comite: r.comite || undefined, un_solo_uso: !!r.un_uso, enviar: r.un_uso ? 'por interno, solo a esa persona. No compartirlo en grupos: sirve una sola vez' : 'al grupo', vence: '30 días' };
     }
     return { error: 'Herramienta desconocida' };
   } catch (e) {

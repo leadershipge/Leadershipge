@@ -93,7 +93,7 @@ export async function registrar(e: Entrada, d: Deps): Promise<Salida> {
     }
     const num = String(await d.numeroAsistente() || '').replace(/\D/g, '');
     const wa = num ? `https://wa.me/${num}?text=${encodeURIComponent('CONFIRMAR ' + r.codigo)}` : null;
-    return { status: 200, body: { ok: true, codigo: r.codigo, rol_nombre: r.rol_nombre, mesa: r.mesa, comite: r.comite, pendiente: !!r.pendiente, aprueba: r.aprueba || null, wa, cuenta_nueva: nuevo, foto_ok } };
+    return { status: 200, body: { ok: true, codigo: r.codigo, rol_nombre: r.rol_nombre, mesa: r.mesa, comite: r.comite, wa, cuenta_nueva: nuevo, foto_ok } };
   } catch (err: any) {
     if (nuevo) await d.borrarUsuario(id).catch(() => { });
     const m = String(err?.message || '');
