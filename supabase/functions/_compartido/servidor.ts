@@ -282,7 +282,12 @@ export function almacenSupabase(sb: any): Almacen {
     linkRecuperacion: async (email: string, volver: string) => {
       const { data, error } = await sb.auth.admin.generateLink({ type: 'recovery', email, options: { redirectTo: volver } });
       if (error) { console.error('linkRecuperacion', error.message); return null; }
-      return data?.properties?.action_link || null;
+      // No se manda action_link: la vista previa de WhatsApp lo abre y gasta el token antes que la persona.
+      // El token va después del # del portal, que lo usa solo al guardar la contraseña nueva (linkClave28 en src27.html).
+      const t = data?.properties?.hashed_token;
+      if (!t) return null;
+      const u = new URL(volver); u.hash = 'clave=' + t;
+      return u.toString();
     },
     subirMedia: async (ruta: string, bytes: Uint8Array, mime: string) => {
       ok(await sb.storage.from('mesa').upload(ruta, bytes, { contentType: mime || 'application/octet-stream', upsert: true }));
