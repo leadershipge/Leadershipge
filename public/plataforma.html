@@ -3057,7 +3057,7 @@ const A={
  irEvento:el=>{eventoId=el.dataset.id;ls.set('la-evento',eventoId);const e=evento();if(e){mesaId=e.mesaId;ls.set('la-mesa',mesaId)}S.evTab='checklist';S.f='todas';S.q='';location.hash='evento';window.scrollTo(0,0);render()},
  tab:el=>{S.tab=el.dataset.id;render()},evTab:el=>{S.evTab=el.dataset.id;render()},fil:el=>{S.f=el.dataset.id;render()},
  nuevaPersona:el=>A.persona(null,el?.dataset?.rol,el?.dataset?.com),editPersona:el=>A.persona(S.personas.find(p=>p.id===el.dataset.id)),
- persona:(p,rol,com)=>{if(!need())return;const m=mesa();if(!m)return;const f=form(p?'Editar persona':'Agregar persona',[{k:'foto',type:'file',v:p?.foto},{k:'nombre',l:'Nombre completo',v:p?.nombre,req:1},{k:'telefono',l:'WhatsApp',v:p?.telefono,type:'tel',req:1,hp:'Con indicativo del país, por ejemplo +57 300 000 0000. Ahí llegan las alertas.'},{k:'correo',l:'Correo',v:p?.correo,type:'email'},{k:'rango',l:'Rango',opts:RANGOS,v:p?.rango||'Oro'},{k:'rol',l:'Rol en la mesa',opts:ROLES,v:p?.rol||rol||'Miembro de comité'},{k:'comite',l:'Comité',opts:['Sin comité'].concat(COMITES),v:p?.comite||com||'Sin comité',hp:'Capitán, subcapitanes y diamante responsable no necesitan comité.'}],p?'Guardar':'Agregar',async o=>{const foto=await shrink(o.foto);await put('personas',p?.id||uid(),{nombre:o.nombre,telefono:o.telefono,correo:o.correo,rango:o.rango,rol:o.rol,comite:COMITES.includes(o.comite)?o.comite:'',mesaId:p?.mesaId||m.id,foto:foto||p?.foto||''});toast(p?'Persona actualizada':'Persona agregada')},p?`<button type="button" class="btn s gh" style="color:var(--bad);justify-self:start" id="delP">Quitar de la mesa</button>`:'');if(p)$('#delP').onclick=async()=>{await del('personas',p.id);$('#dlg').close();toast('Persona quitada')}},
+ persona:(p,rol,com)=>{if(!need())return;const m=mesa();if(!m)return;const f=form(p?'Editar persona':'Agregar persona',[{k:'foto',type:'file',v:p?.foto},{k:'nombre',l:'Nombre completo',v:p?.nombre,req:1},{k:'telefono',l:'WhatsApp',v:p?.telefono,type:'tel',req:1,hp:'Con indicativo del país, por ejemplo +57 300 000 0000. Ahí llegan las alertas.'},{k:'correo',l:'Correo',v:p?.correo,type:'email'},{k:'rango',l:'Rango',opts:RANGOS,v:p?.rango||'Oro'},{k:'rol',l:'Rol en la mesa',opts:ROLES,v:p?.rol||rol||'Miembro de comité'},{k:'comite',l:'Comité',opts:['Sin comité'].concat(COMITES),v:p?.comite||com||'Sin comité',hp:'Capitán, subcapitanes y diamante responsable no necesitan comité.'}],p?'Guardar':'Agregar',async o=>{const foto=await shrink(o.foto);await put('personas',p?.id||uid(),{nombre:o.nombre,telefono:o.telefono,correo:o.correo,rango:o.rango,rol:o.rol,comite:COMITES.includes(o.comite)?o.comite:'',mesaId:p?.mesaId||m.id,foto:foto||p?.foto||'',...(p?.user_id?{user_id:p.user_id,registro:p.registro||''}:{})});toast(p?'Persona actualizada':'Persona agregada')},p?`<button type="button" class="btn s gh" style="color:var(--bad);justify-self:start" id="delP">Quitar de la mesa</button>`:'');if(p)$('#delP').onclick=async()=>{await del('personas',p.id);$('#dlg').close();toast('Persona quitada')}},
  tarea:async el=>{if(!isDemo(el.dataset.id)&&!need())return;const tk=S.tareas.find(x=>x.id===el.dataset.id);const s2=el.dataset.s;if(flyBloq(tk,s2))return;const por=tk?(s2==='hecho'?(yo()?.nombre||capitan(tk.mesaId)?.nombre||'Capitán'):(delegado(tk.mesaId,tk.comite)?.nombre||tk.comite)):'';await upd('tareas',el.dataset.id,{estado:s2,cambio:new Date().toISOString(),por});syncOrador(tk,s2,por);toast({hecho:'Tarea aprobada',revision:'Enviada al capitán para aprobar',pendiente:'Tarea reabierta'}[el.dataset.s])},
  checkin:async el=>{if(!need())return;await upd('registros',el.dataset.id,{checkin:true});toast('Llegada registrada')},
  pick:el=>{S.pick=+el.dataset.id;render()},otraCompra:()=>{S.lastReg=null;render()},
@@ -7376,8 +7376,14 @@ function hora27(t){const n=f27(t).replace(/\./g,'').replace(/\s+/g,' ');if(/\bme
  return{amb:true,H,M}}
 
 // ---------- identidad: el número de teléfono (sin login) ----------
+// Una persona puede tener varios cargos (una ficha por mesa): se trabaja con el que escogió; si no ha escogido, con el de más rango
+const RANGO27=p=>LIDER.includes(p.rol)?0:p.rol==='Coordinador de comité'?1:2;
+function cargos27(num){const d=dig27(num);if(d.length<7)return[];const k=d.slice(-10);return S.personas.filter(x=>x.telefono&&dig27(x.telefono).slice(-10)===k).map((p,i)=>[p,i]).sort((a,b)=>RANGO27(a[0])-RANGO27(b[0])||a[1]-b[1]).map(x=>x[0])}
+function ponCargo27(num,id){(S.wa27.cargo=S.wa27.cargo||{})[dig27(num).slice(-10)]=id||''}
+const nomCargo27=p=>LIDER.includes(p.rol)?p.rol+' de mesa':p.rol==='Coordinador de comité'?'Capitán de '+(p.comite||'comité'):'Delegado'+(p.comite?' de '+p.comite:'');
+function pideCargo27(Q){return out27(Q,`Hola, ${nom27(Q.nombre)} 👋 Tienes varios cargos. ¿Con cuál quieres trabajar ahora?\n\nPuedes cambiar cuando quieras: escribe *cambiar de cargo*.`,lista27('Ver mis cargos',[{t:'Mis cargos',filas:cargos27(Q.dig).slice(0,10).map(p=>{const ms=S.mesas.find(m=>m.id===p.mesaId);return{id:'cargo:'+p.id,t:nomCargo27(p),d:ms?ms.nombre||ms.ciudad||'':''}})}]))}
 function q27(num){const d=dig27(num);if(d.length<7)return null;const k=d.slice(-10);
- const p=S.personas.find(x=>x.telefono&&dig27(x.telefono).slice(-10)===k);
+ const cs=cargos27(num);const p=cs.find(x=>x.id===(S.wa27.cargo||{})[k])||cs[0];
  if(p){const ms=S.mesas.find(m=>m.id===p.mesaId);const rol=LIDER.includes(p.rol)?'capmesa':p.rol==='Coordinador de comité'?'capcom':'deleg';return{k:'p',p,ms,rol,com:LIDER.includes(p.rol)?'':(p.comite||''),conv:p.id,nombre:p.nombre,dig:d}}
  const o=S.oradores.find(x=>x.whatsapp&&dig27(x.whatsapp).slice(-10)===k);
  if(o){const Q={k:'o',o,rol:'orador',com:'',conv:'ora:'+o.id,nombre:oraNombre(o),dig:d};const e=evsOra27(o)[0];Q.ms=e?S.mesas.find(m=>m.id===e.mesaId):null;return Q}
@@ -7440,9 +7446,11 @@ function filas27(Q){const e=Q.e;const c=Q.com;const R=[];const add=(id,t,d,s)=>R
  if(Q.rol==='deleg'){add('go:ayuda','Pedir ayuda','Le escribo a tu coordinador','Ayuda');add('go:noPuedo','No puedo esta semana','Pido reemplazo','Ayuda')}
  if(Q.rol==='capcom')add('go:ayuda','Pedir ayuda','Le escribo al capitán','Ayuda');
  return R}
-function menu27(Q,pre){const e=Q.e;const L=evs27(Q);let R=filas27(Q);if(L.length>1)R.push({id:'go:eventos',t:'Cambiar de evento',d:L.length+' eventos activos',s:'Evento'});
+function menu27(Q,pre){const nC=Q.k==='p'?cargos27(Q.dig).length:1;if(nC>1&&!(S.wa27.cargo||{})[Q.dig.slice(-10)])return pideCargo27(Q);
+ const e=Q.e;const L=evs27(Q);let R=filas27(Q);if(L.length>1)R.push({id:'go:eventos',t:'Cambiar de evento',d:L.length+' eventos activos',s:'Evento'});
  // prioridad: lo que más se usa queda dentro de las 10 filas
  if(R.length>LIM27.filas){const ev=R.find(r=>r.id==='go:eventos');R=R.filter(r=>r.id!=='go:eventos').slice(0,ev?9:10);if(ev)R.push(ev)}
+ if(nC>1){R=R.slice(0,LIM27.filas-1);R.push({id:'cargo',t:'Cambiar de cargo',d:'Tienes '+nC+' cargos',s:'Mis cargos'})}
  const secs=[];for(const r of R){let s=secs.find(x=>x.t===r.s);if(!s)secs.push(s={t:r.s,filas:[]});s.filas.push({id:r.id,t:r.t,d:r.d})}
  const ms=Q.ms;const quien=Q.k==='o'?'orador':(Q.rol==='capmesa'?Q.p.rol:Q.rol==='capcom'?'capitán de '+Q.com:'delegado de '+Q.com);
  const evT=e?`\nEvento: *${e.nombre}* · ${fch27(e.fecha)}${e.estado==='BORRADOR'?' (borrador)':''}`:'\nNo tienes un evento activo.';
@@ -7882,6 +7890,8 @@ async function go27(Q,k,arg){const no=perm27(Q,k);if(no){fin27(Q);return out27(Q
  const F=FL27[k];if(!F){fin27(Q);return fuera27(Q)}fin27(Q);return F.ini(Q,arg)}
 async function p27(Q,inp){const ses=Q.ses;const id=inp.id||'';
  if(id==='menu'){fin27(Q);return menu27(Q)}
+ if(Q.k==='p'&&cargos27(Q.dig).length>1&&(id==='cargo'||(!id&&/^(cambiar )?(de )?cargos?$/.test(f27(inp.txt||''))))){fin27(Q);return pideCargo27(Q)}
+ if(id.startsWith('cargo:')&&Q.k==='p'){const p=cargos27(Q.dig).find(x=>x.id===id.slice(6));fin27(Q);if(!p)return menu27(Q);ponCargo27(Q.dig,p.id);const ms=S.mesas.find(m=>m.id===p.mesaId);return menu27(ctx27(Q.dig),`Listo, ahora trabajas como *${nomCargo27(p)}*${ms?' · '+(ms.ciudad||ms.nombre):''}.`)}
  if(id.startsWith('go:'))return go27(Q,id.slice(3));
  if(id.startsWith('ev:')&&S.eventos.some(e=>e.id===id.slice(3))){fin27(Q);ses.evId=id.slice(3);Q.e=S.eventos.find(e=>e.id===ses.evId);return menu27(Q,`Listo, ahora trabajamos con «${Q.e.nombre}».`)}
  if(id.startsWith('ad:')){const t=S.tareas.find(x=>x.id===id.slice(3));if(t)return FL27.evid.ini(Q,{tarea:t.id})}
@@ -8070,7 +8080,7 @@ document.addEventListener('change',ev=>{if(ev.target.id==='w27Mesa'){S.wa27.mesa
 setInterval(()=>{const r=ruta27();if(!r||r.k!=='chat'||!S.loaded||document.hidden)return;try{waSync()}catch(_){}if(S.mensajes.length!==S.wa27.n&&document.activeElement?.id!=='w27In')render()},15000);
 
 // Acceso para pruebas automáticas
-window.WA27={S,LIM27,CAT27,INT27,q27,ctx27,int27,entrada:entrada27,plata:plata27,fecha:fecha27,hora:hora27,lim:lim27,viol:()=>S.wa27.viol.slice(),reset:()=>{S.wa27.ses={};S.wa27.viol=[]}};
+window.WA27={S,LIM27,CAT27,INT27,q27,cargos27,ponCargo27,ctx27,int27,entrada:entrada27,plata:plata27,fecha:fecha27,hora:hora27,lim:lim27,viol:()=>S.wa27.viol.slice(),reset:()=>{S.wa27.ses={};S.wa27.viol=[]}};
 
 // ===== Adaptador Supabase · imita la base del prototipo (collection/doc/onSnapshot/batch) sobre public.docs =====
 // Tres modos:
@@ -8159,7 +8169,7 @@ function publicador28(sb){
 
 // Al entrar, cada persona va directo a su mesa, su rol y su comité (mesas_miembros)
 function aplicarAcceso28(a){
- const ms=(a&&a.miembros)||[];const royal=!!(a&&a.admin)||ms.some(m=>m.rol==='royal');
+ const ms=(a&&a.miembros)||[];const royal=!!(a&&a.admin)||ms.some(m=>m.rol==='royal'||m.rol==='lider_zona');
  const vale=p=>p&&(royal||(p!=='central'&&ms.some(m=>m.mesa_id===p)));
  if(vale(S.portal))return;
  if(royal){S.portal='central';S.tipo='';ls.set('la-portal','central');ls.set('la-tipo23','');return}
@@ -8256,7 +8266,7 @@ async function laDb(){
 // los ajustes se guardan directo en public.ajustes (RLS: solo admins escriben).
 const ADM28={tab:'usuarios',usuarios:null,q:'',err:'',ed:null,clave:null,ocupado:false};
 const ACC28=[['oradores_crear','Agregar oradores al banco nacional'],['oradores_editar','Editar oradores del banco nacional'],['oradores_borrar','Borrar oradores del banco nacional'],['calificaciones_ver','Ver la calificación interna de oradores (A/B/C)'],['publicar_eventos','Publicar eventos en la Cartelera y los links']];
-const ROLES28=[['royal','ROYAL'],['capitan_zona','Capitán de zona'],['capitan_apoyo','Capitán de apoyo'],['capitan_mesa','Capitán de mesa'],['capitan_comite','Capitán de comité'],['delegado','Delegado'],['orador','Orador']];
+const ROLES28=[['royal','ROYAL'],['lider_zona','Capitán de Zona'],['capitan_zona','Capitán de Platinos y Diamantes'],['capitan_apoyo','Capitán de apoyo'],['capitan_mesa','Capitán de mesa'],['capitan_comite','Capitán de comité'],['delegado','Delegado'],['orador','Orador']];
 const COMITES28=['Oradores','Comunicaciones','Audiovisuales','Logística','Protocolo','Finanzas','Atención al orador'];
 const ENT28=[['correo_clave','Correo y clave','La forma principal. Tú creas el usuario con una clave temporal y la persona escoge la suya al entrar.'],
  ['whatsapp','Código por WhatsApp','La persona escribe su celular y le llega un código de 6 dígitos. Necesita el número verificado en Meta, la plantilla aprobada y el hook activo (ver docs/admin28.md).'],
@@ -8381,7 +8391,15 @@ addEventListener('hashchange',admRender28);
 // en su lugar tiene Cambiar contraseña y Salir (y Administración si es admin).
 const miembro29=()=>typeof LA==='object'&&LA.modo==='miembro';
 // Boletería: admin, ROYAL, capitán de mesa y Finanzas (la base decide qué eventos ve cada uno)
-const inv29=()=>{const a=LA.acceso||{};return !!a.admin||(a.miembros||[]).some(m=>['capitan_zona','capitan_mesa','capitan_comite'].includes(m.rol))};
+const inv29=()=>{const a=LA.acceso||{};return !!a.admin||(a.miembros||[]).some(m=>['lider_zona','capitan_zona','capitan_mesa','capitan_comite'].includes(m.rol))};
+// Varios cargos en la misma cuenta: se escoge con cuál entrar
+const TIPO29={capitan_mesa:'capmesa',capitan_zona:'capmesa',capitan_comite:'capcom',capitan_apoyo:'capcom',delegado:'deleg'};
+function cargos29(){const a=LA.acceso||{},ms=a.miembros||[],L=[];const cen=a.admin?'Administración':ms.some(m=>m.rol==='royal')?'Diamante Royal':ms.some(m=>m.rol==='lider_zona')?'Capitán de Zona':'';
+ if(cen)L.push({t:cen,d:cen==='Capitán de Zona'?'Las mesas de tu zona':'Todas las mesas',aqui:S.portal==='central'});
+ for(const m of ms){const t=TIPO29[m.rol];if(!t)continue;const ms0=S.mesas.find(x=>x.id===m.mesa_id);L.push({m,t:(ROLES28.find(r=>r[0]===m.rol)||[])[1]+(m.comite?' · '+m.comite:''),d:ms0?ms0.nombre||ms0.ciudad:'',aqui:S.portal===m.mesa_id&&S.tipo===t&&(!m.comite||S.com23===m.comite)})}
+ return L}
+A.cargos29=()=>{if(typeof cerrarMas18==='function')cerrarMas18();const L=cargos29();const d=capa28('sbCargos',`<h2 class="sb-h">Cambiar de cargo</h2><p class="sb-p">¿Con cuál quieres trabajar ahora?</p><div class="sb-f">${L.map((c,i)=>`<button type="button" class="btn sb-b${c.aqui?' pri':''}" data-cargo29="${i}"${c.aqui?' aria-current="true"':''} style="height:auto;padding:10px 14px;flex-direction:column;gap:2px;white-space:normal"><b>${esc(c.t)}</b><span class="xs">${esc(c.d)}${c.aqui?' · estás aquí':''}</span></button>`).join('')}</div>`,true);
+ d.addEventListener('click',ev=>{const b=ev.target.closest('[data-cargo29]');if(!b)return;const c=L[+b.dataset.cargo29];d.remove();if(!c.m){entrar23('royal');return}entrar23(TIPO29[c.m.rol],c.m.mesa_id,c.m.persona_id,c.m.comite);if(c.m.comite&&S.com23!==c.m.comite){S.com23=S.com=c.m.comite;ls.set('la-com23',c.m.comite);ls.set('la-com',c.m.comite);render()}})};
 const bol29=()=>{const a=LA.acceso||{};return !!a.admin||(a.miembros||[]).some(m=>m.rol==='royal'||m.rol==='capitan_mesa'||m.comite==='Finanzas')};
 A.clave29=()=>{if(typeof cerrarMas18==="function")cerrarMas18();cambiarClave28(LA.sb,false)};
 A.salir29=async()=>{if(typeof cerrarMas18==="function")cerrarMas18();ls.set('la-portal','');ls.set('la-tipo23','');await LA.sb.auth.signOut()};
@@ -8391,16 +8409,19 @@ function limpia29(raiz){raiz.querySelectorAll(QUITA29).forEach(e=>e.remove());
 // La administración ve todas las mesas, pero no es ROYAL: se nombra como lo que es
 const adminNoRoyal29=()=>{const a=LA.acceso||{};return !!a.admin&&!(a.miembros||[]).some(m=>m.rol==='royal')};
 const ROT29={'Portal Administrativo ROYAL':'Administración','ROYAL':'ADMINISTRACIÓN'};
-function rotula29(raiz){if(!miembro29()||!adminNoRoyal29()||!raiz)return;const w=document.createTreeWalker(raiz,NodeFilter.SHOW_TEXT);let n;while((n=w.nextNode())){const v=n.nodeValue.trim();if(ROT29[v])n.nodeValue=n.nodeValue.replace(v,ROT29[v])}}
+// El Capitán de Zona usa la misma vista de solo lectura, con su nombre
+const soloZona29=()=>{const a=LA.acceso||{},ms=a.miembros||[];return !a.admin&&ms.some(m=>m.rol==='lider_zona')&&!ms.some(m=>m.rol==='royal')};
+const ROT29Z={'Portal Administrativo ROYAL':'Capitán de Zona','ROYAL':'CAPITÁN DE ZONA'};
+function rotula29(raiz){if(!miembro29()||!raiz)return;const ROT=adminNoRoyal29()?ROT29:soloZona29()?ROT29Z:null;if(!ROT)return;const w=document.createTreeWalker(raiz,NodeFilter.SHOW_TEXT);let n;while((n=w.nextNode())){const v=n.nodeValue.trim();if(ROT[v])n.nodeValue=n.nodeValue.replace(v,ROT[v])}}
 const masHTML29_0=masHTML18;
 masHTML18=function(){const h=masHTML29_0();if(!miembro29())return h;const t=document.createElement('template');t.innerHTML=h;limpia29(t.content);rotula29(t.content);
- const filas=(LA.acceso?.admin?qrow18('href="#admin"',P23.IC.ajustes,'Administración',''):'')+(inv29()?qrow18('href="/invitar"','yo','Invitar a mi equipo',''):'')+(bol29()?qrow18('href="/boletas#equipo"','ticket','Boletería',''):'')+qrow18('data-a="clave29" type="button"','yo','Cambiar contraseña','','button')+qrow18('data-a="salir29" type="button"','portal','Salir','','button');
+ const filas=(cargos29().length>1?qrow18('data-a="cargos29" type="button"','yo','Cambiar de cargo','','button'):'')+(LA.acceso?.admin?qrow18('href="#admin"',P23.IC.ajustes,'Administración',''):'')+(inv29()?qrow18('href="/invitar"','yo','Invitar a mi equipo',''):'')+(bol29()?qrow18('href="/boletas#equipo"','ticket','Boletería',''):'')+qrow18('data-a="clave29" type="button"','yo','Cambiar contraseña','','button')+qrow18('data-a="salir29" type="button"','portal','Salir','','button');
  const g=t.content.querySelector('[data-a=tema]')?.closest('.shg');if(g)g.insertAdjacentHTML('beforeend',filas);else t.content.append(document.createRange().createContextualFragment(`<div class="shs">Cuenta</div><div class="shg">${filas}</div>`));
  return t.innerHTML};
 const render29_0=render;
 render=function(){render29_0();if(!miembro29()){document.body.classList.remove('m29');$('#sfoot29')?.remove();return}
  document.body.classList.add('m29');const sf0=$('#sfoot');let sf=$('#sfoot29');if(!sf&&sf0){sf=document.createElement('div');sf.id='sfoot29';sf.className='sfoot';sf0.after(sf)}
- const k29=(LA.acceso?.admin?'a':'m')+(bol29()?'b':'')+(inv29()?'i':'');if(sf&&sf.dataset.k29!==k29){sf.dataset.k29=k29;sf.innerHTML=`${LA.acceso?.admin?'<a class="btn s" href="#admin">Administración</a>':''}${inv29()?'<a class="btn s" href="/invitar">Invitar a mi equipo</a>':''}${bol29()?'<a class="btn s" href="/boletas#equipo">Boletería</a>':''}<button class="btn s" data-a="clave29">Cambiar contraseña</button><button class="btn s" data-a="salir29">Salir</button>`}
+ const k29=(LA.acceso?.admin?'a':'m')+(bol29()?'b':'')+(inv29()?'i':'')+(cargos29().length>1?'c':'');if(sf&&sf.dataset.k29!==k29){sf.dataset.k29=k29;sf.innerHTML=`${k29.endsWith('c')?'<button class="btn s" data-a="cargos29">Cambiar de cargo</button>':''}${LA.acceso?.admin?'<a class="btn s" href="#admin">Administración</a>':''}${inv29()?'<a class="btn s" href="/invitar">Invitar a mi equipo</a>':''}${bol29()?'<a class="btn s" href="/boletas#equipo">Boletería</a>':''}<button class="btn s" data-a="clave29">Cambiar contraseña</button><button class="btn s" data-a="salir29">Salir</button>`}
  const app=$('#app');if(app)limpia29(app);rotula29(document.body)};
 document.head.insertAdjacentHTML('beforeend','<style>body.m29 #sfoot{display:none!important}body.sheet-on #sbCuenta{display:none}</style>');
 // ===== fin capa 29 =====

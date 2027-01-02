@@ -1,7 +1,7 @@
 // Lógica del módulo admin de usuarios (sin dependencias, para poder probarla en Node).
 // La usa index.ts con un cliente de Supabase con la llave de servicio, que vive solo en el servidor.
 
-export const ROLES = ['royal', 'capitan_mesa', 'capitan_comite', 'delegado', 'orador'];
+export const ROLES = ['royal', 'lider_zona', 'capitan_zona', 'capitan_apoyo', 'capitan_mesa', 'capitan_comite', 'delegado', 'orador'];
 export const COMITES = ['Oradores', 'Comunicaciones', 'Audiovisuales', 'Logística', 'Protocolo', 'Finanzas', 'Atención al orador'];
 
 type Miembro = { mesa_id: string; rol: string; comite?: string | null; persona_id?: string | null };
@@ -40,7 +40,7 @@ export function validarMiembros(ms: unknown): Miembro[] {
     if (!mesa_id) bad('Falta la mesa');
     if (!ROLES.includes(m.rol)) bad('Rol no válido: ' + m.rol);
     const comite = m.comite ? String(m.comite) : null;
-    if ((m.rol === 'capitan_comite' || m.rol === 'delegado') && !comite) bad('Falta el comité para ' + m.rol);
+    if ((m.rol === 'capitan_comite' || m.rol === 'capitan_apoyo' || m.rol === 'delegado') && !comite) bad('Falta el comité para ' + m.rol);
     if (comite && !COMITES.includes(comite)) bad('Comité no válido: ' + comite);
     return { mesa_id, rol: m.rol, comite, persona_id: m.persona_id ? String(m.persona_id) : null };
   });

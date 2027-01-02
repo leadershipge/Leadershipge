@@ -69,6 +69,9 @@ export async function crearMotor(o: Opciones) {
     M, S, escrituras, ms: Date.now() - t0,
     // ¿Quién escribe? (por número). null = número que no está en ninguna mesa ni en el banco de oradores
     quien(num: string) { const Q = W.q27(num); return Q ? { conv: Q.conv, nombre: Q.nombre, rol: Q.rol, comite: Q.com || '', mesaId: Q.ms?.id || Q.e?.mesaId || '' } : null; },
+    // Varios cargos con el mismo número: cuántos son y con cuál se trabaja (el primero de la lista que exista)
+    cargos(num: string) { return W.cargos27 ? W.cargos27(num).length : 1; },
+    ponerCargo(num: string, ...ids: (string | undefined)[]) { const L = W.cargos27(num); const p = ids.map(i => L.find((x: any) => x.id === i)).find(Boolean); W.ponCargo27(num, p ? p.id : ''); },
     // ¿Este texto libre lo responde la IA? Sí cuando no hay un paso en curso y el motor no reconoce lo que pide
     paraIA(num: string, txt: string, ses?: any) {
       const n = String(txt).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9ñ\s]/g, ' ').split(/\s+/).filter(Boolean);
@@ -77,6 +80,7 @@ export async function crearMotor(o: Opciones) {
       if (ses?.flow) return n.length >= 8;
       const Q = M.ctx27(num); if (!Q || typeof M.int27 !== 'function') return false;
       const it = M.int27(txt, Q) || {}; const k = it.k;
+      if (W.cargos27?.(num).length > 1 && /^(cambiar )?(de )?cargos?$/.test(n.join(' '))) return false;   // «cambiar de cargo»: lo responde el menú
       if (k === 'fuera') return true;
       // Frases largas («¿cómo invito a…?», «programa el evento semanal…», «el orador es…»): el motor reconoce palabras
       // sueltas y se confunde; si lo que reconoce es una parte pequeña de la frase, mejor la IA (pregunta u orden)

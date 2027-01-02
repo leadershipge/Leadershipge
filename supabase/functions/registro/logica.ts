@@ -3,7 +3,7 @@
 
 export type Entrada = {
   token?: string; nombre?: string; apellido?: string; telefono?: string; correo?: string; clave?: string;
-  comite?: string; zona?: string; ciudades?: string[] | string;
+  comite?: string; ciudades?: string[] | string;
   foto?: string; edificacion?: string;                               // solo Diamante Royal: foto (data:image/...;base64) y edificación
 };
 export type Deps = {
@@ -23,7 +23,7 @@ export const CORREO = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 export const FOTO_MAX = 5 * 1024 * 1024;
 // Cargos que suben foto para flyers y edificación al registrarse: todos son oradores posibles (los delegados no)
-export const CON_PERFIL = ['royal', 'capitan_zona', 'capitan_apoyo', 'capitan_mesa', 'capitan_comite'];
+export const CON_PERFIL = ['royal', 'lider_zona', 'capitan_zona', 'capitan_apoyo', 'capitan_mesa', 'capitan_comite'];
 export const pidePerfil = (inv: any) => CON_PERFIL.includes(inv?.rol);
 const MIMES = ['image/jpeg', 'image/png', 'image/webp'];
 export function fotoDe(d: unknown): { bytes: Uint8Array; mime: string } | null {
@@ -51,15 +51,12 @@ export function validar(e: Entrada, inv: any): string | null {
     if (f.bytes.length > FOTO_MAX) return 'La foto pesa mucho: máximo 5 MB.';
     if (edificacionDe(e.edificacion).length < 20) return 'Escribe tu edificación (cómo quieres que te presenten).';
   }
-  if (inv?.pide_zona) {
-    if (!limpia(e.zona)) return 'Escribe el nombre de tu zona.';
-    if (!ciudadesDe(e.ciudades).length) return 'Escribe al menos una ciudad de tu zona.';
-  }
+  if (inv?.pide_ciudades && !(inv.ciudades || []).length && !ciudadesDe(e.ciudades).length) return 'Escribe al menos una ciudad de tu zona.';
   return null;
 }
 
 export function ciudadesDe(c: unknown): string[] {
-  const l = Array.isArray(c) ? c : String(c ?? '').split(/[,\n;]+/);
+  const l = Array.isArray(c) ? c : String(c ?? '').split(/[,\n;./]+/);
   const vistas = new Set<string>(); const r: string[] = [];
   for (const x of l) { const t = limpia(x, 40); const k = t.toLowerCase(); if (t && !vistas.has(k)) { vistas.add(k); r.push(t); } }
   return r.slice(0, 20);
@@ -86,7 +83,7 @@ export async function registrar(e: Entrada, d: Deps): Promise<Salida> {
   }
   try {
     const r = await d.aplicar({ p_token: token, p_user: id, p_nombre: nombre, p_telefono: telefono, p_comite: inv.pide_comite ? e.comite : null,
-      p_zona: inv.pide_zona ? limpia(e.zona) : null, p_ciudades: inv.pide_zona ? ciudadesDe(e.ciudades) : null });
+      p_zona: null, p_ciudades: inv.pide_ciudades ? ciudadesDe(e.ciudades) : null });
     let foto_ok: boolean | undefined;
     if (pidePerfil(inv) && d.guardarPerfil) {
       const f = fotoDe(e.foto)!;
@@ -95,7 +92,7 @@ export async function registrar(e: Entrada, d: Deps): Promise<Salida> {
     }
     const num = String(await d.numeroAsistente() || '').replace(/\D/g, '');
     const wa = num ? `https://wa.me/${num}?text=${encodeURIComponent('CONFIRMAR ' + r.codigo)}` : null;
-    return { status: 200, body: { ok: true, codigo: r.codigo, rol_nombre: r.rol_nombre, mesa: r.mesa, comite: r.comite, wa, cuenta_nueva: nuevo, foto_ok } };
+    return { status: 200, body: { ok: true, codigo: r.codigo, rol_nombre: r.rol_nombre, mesa: r.mesa, comite: r.comite, pendiente: !!r.pendiente, aprueba: r.aprueba || null, wa, cuenta_nueva: nuevo, foto_ok } };
   } catch (err: any) {
     if (nuevo) await d.borrarUsuario(id).catch(() => { });
     const m = String(err?.message || '');

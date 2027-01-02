@@ -2,7 +2,7 @@
 // Todo lo que toca la base pasa por un «almacén» (en Supabase: almacenSupabase; en las pruebas: uno en memoria).
 import { avisoApagado, aGraph, bajarMedia, e164, enviar, leerWebhook, puedeEnviar, type Entrante, type Plantilla } from './meta.ts';
 import type { Escritura } from './motor.ts';
-import { textoConfirmado, textoCiudad } from './registro.ts';
+import { botonesSolicitud, mensajesCiudad, mensajesConfirmado, textoDecidido, textoPendiente, textoSolicitud } from './registro.ts';
 import { flyersPendientes, recibirImagen, type DepsFlyer } from './flyer-servicio.ts';
 
 type Fila = { col: string; id: string; mesa_id: string | null; data: any; actualizado?: string };
@@ -22,8 +22,11 @@ export type Almacen = {
   subirMedia(ruta: string, bytes: Uint8Array, mime: string): Promise<string>; // devuelve un link para el portal
   usuariosPorTelefono?(tel: string): Promise<{ email: string; nombre: string }[]>; // «olvidé mi contraseña»: cuentas con ese WhatsApp
   linkRecuperacion?(email: string, volver: string): Promise<string | null>;          // link de un solo uso para poner contraseña nueva
-  confirmarRegistro?(codigo: string, tel: string): Promise<any>;
-  ciudadZona?(tel: string, ciudad: string): Promise<any>;                            // registro_ciudad: el capitán de zona suma una ciudad                     // registro_confirmar: número confirmado + links de la cadena
+  confirmarRegistro?(codigo: string, tel: string): Promise<any>;                     // registro_confirmar: número confirmado + links de la cadena, o solicitud pendiente
+  decidirRegistro?(codigo: string, tel: string, si: boolean): Promise<any>;          // el sí o el no de quien invitó
+  pendientesRegistro?(tel: string): Promise<any[]>;                                  // solicitudes que esperan su respuesta
+  avisosRegistro?(codigo?: string): Promise<any[]>;                                  // decisiones por contarle a la persona (se entregan una vez)
+  ciudadZona?(tel: string, ciudad: string): Promise<any>;                            // registro_ciudad: el capitán de zona suma una ciudad
 };
 type Motor = Awaited<ReturnType<typeof import('./motor.ts').crearMotor>>;
 export type Ctx = { almacen: Almacen; motor: () => Promise<Motor>; meta: { token: string; phoneId: string }; fetch: (u: string, i?: any) => Promise<Response>; app: string; ahora?: () => number;
@@ -64,9 +67,46 @@ async function confirmarRegistro(e: Entrante, ctx: Ctx, aj: any): Promise<string
   const r = await ctx.almacen.confirmarRegistro!(cod, e164(e.de));
   const mo = await ctx.motor();
   const abierto = { ...(aj || {}), solo_numeros: [] };
-  const texto = r?.ok ? textoConfirmado(r, ctx.app) : '🤔 No encuentro ese código de registro.\n\nRevisa que esté escrito igual al de la página, o abre otra vez el link que te mandaron.';
-  await mandar({ id: 'reg-' + e.wamid, telefono: e.de, codigo: 'LIBRE', texto }, ctx, mo, abierto, true);
-  return r?.ok ? 'registro: confirmado ' + r.rol : 'registro: código no existe';
+  const textos = !r?.ok ? ['🤔 No encuentro ese código de registro.\n\nRevisa que esté escrito igual al de la página, o abre otra vez el link que te mandaron.']
+    : r.pendiente || r.rechazado ? [textoPendiente(r)] : mensajesConfirmado(r, ctx.app);
+  await enSerie(textos, 'reg-' + e.wamid, e.de, ctx, mo, abierto, true);
+  if (!r?.ok) return 'registro: código no existe';
+  if (!r.pendiente) return r.rechazado ? 'registro: no aprobado' : 'registro: confirmado ' + r.rol;
+  // Se le pregunta a quien invitó (una sola vez por solicitud)
+  for (const a of r.aprobadores || []) await preguntar(r, a.telefono, 'sol-' + r.codigo + '-' + e164(a.telefono), ctx, mo, abierto);
+  return 'registro: solicitud ' + r.rol;
+}
+async function enSerie(textos: string[], id: string, tel: string, ctx: Ctx, mo: Motor, aj: any, ventana = false) {
+  for (let i = 0; i < textos.length; i++) await mandar({ id: i ? id + '-' + i : id, telefono: tel, codigo: 'LIBRE', texto: textos[i] }, ctx, mo, aj, ventana);
+}
+const preguntar = (r: any, tel: string, id: string, ctx: Ctx, mo: Motor, aj: any, ventana = false) =>
+  mandar({ id, telefono: tel, codigo: 'LIBRE', texto: textoSolicitud(r), i27: botonesSolicitud(r.codigo) }, ctx, mo, aj, ventana);
+
+// Quien invitó tocó «Sí» o «No»: se guarda y se le cuenta a la persona
+const DECIDE = /^apr:(si|no):([A-Za-z0-9]{6})$/;
+async function decidirRegistro(e: Entrante, ctx: Ctx, aj: any): Promise<string> {
+  const [, v, cod] = String(e.inp!.id).match(DECIDE)!;
+  const r = await ctx.almacen.decidirRegistro!(cod, e164(e.de), v === 'si');
+  const mo = await ctx.motor(); const abierto = { ...(aj || {}), solo_numeros: [] };
+  await mandar({ id: 'dec-' + e.wamid, telefono: e.de, codigo: 'LIBRE', texto: textoDecidido(r) }, ctx, mo, abierto, true);
+  if (!r?.ok) return 'registro: decisión no válida';
+  await contarDecisiones(ctx, mo, abierto, cod);
+  return 'registro: ' + (r.ya ? 'ya decidida' : r.si ? 'aprobada' : 'no aprobada');
+}
+// También la usa wa-cron para lo que se aprueba desde la página «Invitar»
+async function contarDecisiones(ctx: Ctx, mo: Motor, aj: any, codigo?: string) {
+  const l = ctx.almacen.avisosRegistro ? await ctx.almacen.avisosRegistro(codigo) : [];
+  for (const r of l || []) await enSerie(r.si ? mensajesConfirmado(r, ctx.app) : [textoPendiente({ ...r, rechazado: true })], 'apr-' + r.codigo, r.telefono, ctx, mo, aj);
+  return (l || []).length;
+}
+// «PENDIENTES»: por si la pregunta no le llegó (ventana de 24 h cerrada)
+const PENDIENTES = /^\s*(pendientes|solicitudes|aprobar)\s*$/i;
+async function verPendientes(e: Entrante, ctx: Ctx, aj: any): Promise<string | null> {
+  const l = (await ctx.almacen.pendientesRegistro!(e164(e.de)) || []).filter((r: any) => r.confirmado);
+  if (!l.length) return null;
+  const mo = await ctx.motor(); const abierto = { ...(aj || {}), solo_numeros: [] };
+  for (const r of l.slice(0, 10)) await preguntar(r, e.de, 'pen-' + e.wamid + '-' + r.codigo, ctx, mo, abierto, true);
+  return 'registro: ' + l.length + ' pendientes';
 }
 
 // El capitán de zona escribe «CIUDAD Manizales»: se crea la mesa local y recibe el link para su capitán.
@@ -75,7 +115,7 @@ async function sumarCiudad(e: Entrante, ctx: Ctx, aj: any): Promise<string | nul
   const r = await ctx.almacen.ciudadZona!(e164(e.de), ciudad);
   if (!r?.ok && r?.motivo === 'no_zona') return null;   // no es capitán de zona: sigue el flujo normal
   const mo = await ctx.motor();
-  await mandar({ id: 'ciu-' + e.wamid, telefono: e.de, codigo: 'LIBRE', texto: textoCiudad(r, ctx.app) }, ctx, mo, { ...(aj || {}), solo_numeros: [] }, true);
+  await enSerie(mensajesCiudad(r, ctx.app), 'ciu-' + e.wamid, e.de, ctx, mo, { ...(aj || {}), solo_numeros: [] }, true);
   return 'registro: ciudad ' + (r?.ciudad || ciudad);
 }
 
@@ -115,6 +155,8 @@ async function atender(e: Entrante, ctx: Ctx): Promise<string> {
   // Interruptor general y lista de números del piloto: quien no está, no usa el asistente (ni se procesa nada suyo)
   if (e.tipo === 'texto' && ctx.almacen.confirmarRegistro && CONFIRMA.test(e.inp?.txt || '')) return await confirmarRegistro(e, ctx, aj);
   if (e.tipo === 'texto' && ctx.almacen.ciudadZona && CIUDAD.test(e.inp?.txt || '')) { const n = await sumarCiudad(e, ctx, aj); if (n) return n; }
+  if (ctx.almacen.decidirRegistro && DECIDE.test(String(e.inp?.id || ''))) return await decidirRegistro(e, ctx, aj);
+  if (e.tipo === 'texto' && ctx.almacen.pendientesRegistro && PENDIENTES.test(e.inp?.txt || '')) { const n = await verPendientes(e, ctx, aj); if (n) return n; }
   const pase = puedeEnviar(aj, e.de);
   // Fuera de la lista del piloto, con el envío real encendido, el asistente atiende a las personas registradas y
   // responde con IA el texto libre de cualquiera (ayuda de la boletería). Las respuestas a quien escribe salen;
@@ -124,6 +166,12 @@ async function atender(e: Entrante, ctx: Ctx): Promise<string> {
   const libre = e.tipo === 'texto' && !e.media && !e.inp?.id ? String(e.inp?.txt || '').trim() : '';
   if (e.tipo === 'texto' && OLVIDO.test(e.inp?.txt || '')) return await recuperarClave(e, ctx, abierto);
   const mo = await ctx.motor();
+  // Varios cargos con el mismo WhatsApp: se recuerda con cuál está trabajando. Un botón de un aviso es del cargo de ese aviso.
+  const kCargo = 'cargo:' + e164(e.de);
+  if ((mo as any).cargos?.(e.de) > 1) {
+    const idB = String(e.inp?.id || ''); const mB = idB.startsWith('tpl:') ? mo.S.mensajes.find((x: any) => x.id === idB.slice(4, idB.lastIndexOf(':'))) : null;
+    (mo as any).ponerCargo(e.de, mB?.para, (await ctx.almacen.sesion(kCargo))?.id);
+  }
   const q = mo.quien(e.de);
   // Imagen para los flyers automáticos: diseño de fondo de Creativos, flyer propio o foto del orador que faltaba
   if (e.media?.tipo === 'foto' && e.media.id && ctx.flyer) {
@@ -186,6 +234,7 @@ async function atender(e: Entrante, ctx: Ctx): Promise<string> {
   } else r = await mo.entrada(e.de, { txt: e.inp.txt }, ses);
   await mo.esperar();
   if (r?.ses) await ctx.almacen.guardarSesion(q.conv, r.ses);
+  if (id.startsWith('cargo:')) await ctx.almacen.guardarSesion(kCargo, { id: id.slice(6) });
   // Fuera del piloto: sale la respuesta a quien escribió; a los demás, solo si están en la lista del piloto
   await despachar(r?.salientes || [], ctx, mo, pase.ok ? aj : { ...ajPiloto, solo_numeros: [...(ajPiloto?.solo_numeros || []), e164(e.de)] });
   return 'ok · ' + (r?.salientes?.length || 0) + ' salientes';
@@ -227,6 +276,7 @@ export function procesarCron(ctx: Ctx) {
     const mo = await ctx.motor();
     // Flyers de los eventos semanales que ya tienen orador con foto (el motor los manda a aprobar en esta misma vuelta)
     if (ctx.flyer) { try { await flyersPendientes(mo as any, ctx.flyer, (ctx.ahora || Date.now)()); } catch (err) { console.error('flyers', err); } }
+    try { await contarDecisiones(ctx, mo, { ...aj, solo_numeros: [] }); } catch (err) { console.error('registro-avisos', err); }
     const r = await mo.sync();
     // Respaldo: plantillas que el servidor marcó como enviadas pero no alcanzó a enviar (caída entre pasos)
     const ahora = (ctx.ahora || Date.now)();
@@ -277,6 +327,9 @@ export function almacenSupabase(sb: any): Almacen {
     estadoEnvio: async (w: string, est: string, err: string) => { ok(await sb.from('wa_envios').update({ estado: est, error: err || null, actualizado: new Date().toISOString() }).eq('wamid', w)); },
     ajustes: async () => { const d = ok(await sb.from('ajustes').select('valor').eq('clave', 'whatsapp').maybeSingle()); return d?.valor || {}; },
     confirmarRegistro: async (codigo: string, tel: string) => ok(await sb.rpc('registro_confirmar', { p_codigo: codigo, p_tel: tel })),
+    decidirRegistro: async (codigo: string, tel: string, si: boolean) => ok(await sb.rpc('registro_decidir_wa', { p_codigo: codigo, p_tel: tel, p_si: si })),
+    pendientesRegistro: async (tel: string) => ok(await sb.rpc('registro_pendientes_wa', { p_tel: tel })) || [],
+    avisosRegistro: async (codigo?: string) => ok(await sb.rpc('registro_avisos', { p_codigo: codigo || null })) || [],
     ciudadZona: async (tel: string, ciudad: string) => ok(await sb.rpc('registro_ciudad', { p_tel: tel, p_ciudad: ciudad })),
     usuariosPorTelefono: async (tel: string) => ok(await sb.rpc('usuario_por_telefono', { tel })) || [],
     linkRecuperacion: async (email: string, volver: string) => {

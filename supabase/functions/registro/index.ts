@@ -21,7 +21,7 @@ Deno.serve(async req => {
       claveValida: async (c, k) => {
         const pub = createClient(env('SUPABASE_URL'), env('SUPABASE_ANON_KEY'), opc);
         const { data, error } = await pub.auth.signInWithPassword({ email: c, password: k });
-        if (!error && data?.session) await pub.auth.signOut().catch(() => { });
+        if (!error && data?.session) await pub.auth.signOut({ scope: 'local' }).catch(() => { });
         return !error && !!data?.session;
       },
       crearUsuario: async (c, k, meta) => {

@@ -243,6 +243,29 @@ step('15. «Olvidé mi contraseña» por WhatsApp: link de un solo uso');
   check(lk === 'https://app.leadershipamericas.com/#clave=' + T, 'El link abre el portal con el token después del #: la vista previa de WhatsApp no lo gasta', lk);
 }
 
+step('15b. Link personal: se le pregunta a quien invitó y el cargo se entrega con su sí');
+{
+  const AC = almacenMemoria(); AC.ajustes = { envio_real: true, solo_numeros: ['573215966681'] };
+  const N = '573001230001', J = '573001230002'; const dec = []; let avisos = [];
+  const sol = { ok: true, pendiente: true, codigo: 'ABC234', nombre: 'Ana Ruiz', telefono: N, rol: 'capitan_mesa', rol_nombre: 'Capitán de mesa', mesa: 'Mesa local · Pereira', ciudad: 'Pereira', aprobadores: [{ telefono: J, nombre: 'Juan Pérez' }] };
+  AC.api.confirmarRegistro = async () => sol;
+  AC.api.decidirRegistro = async (c, tel, si) => { dec.push([c, tel, si]); if (tel !== J) return { ok: false, motivo: 'Solo quien invitó o la administración puede responder esta solicitud' }; avisos = [{ ...sol, si, links: [{ para: 'capitan_comite', token: 'TK9' }] }]; return { ...sol, ok: true, ya: false, si }; };
+  AC.api.avisosRegistro = async () => { const a = avisos; avisos = []; return a; };
+  AC.api.pendientesRegistro = async tel => tel === J ? [{ ...sol, confirmado: true }] : [];
+  const cx = { ...ctx, almacen: AC.api };
+  await procesarWebhook(wh([txt(J, 'hola')]), cx);
+  let rr = await procesarWebhook(wh([txt(N, 'CONFIRMAR ABC234')]), cx);
+  const pide = enviados.filter(x => x.to === J).at(-1);
+  check(rr[0] === 'registro: solicitud capitan_mesa' && /Falta un paso/.test(cuerpoDe(ultimo(N))) && !/\/r\//.test(cuerpoDe(ultimo(N))), 'La persona queda esperando y no recibe links', rr);
+  check(pide.interactive?.action?.buttons?.map(b => b.reply.id).join() === 'apr:si:ABC234,apr:no:ABC234', 'A quien invitó le llega la pregunta con dos botones', pide);
+  rr = await procesarWebhook(wh([{ ...txt(N, ''), type: 'interactive', text: undefined, interactive: { type: 'button_reply', button_reply: { id: 'apr:si:ABC234', title: 'Sí' } } }]), cx);
+  check(rr[0] === 'registro: decisión no válida' && !/TK9/.test(cuerpoDe(ultimo(N))), 'La misma persona no se puede aprobar', rr);
+  rr = await procesarWebhook(wh([txt(J, 'pendientes')]), cx);
+  check(rr[0] === 'registro: 1 pendientes', 'Con «pendientes» vuelve a ver la pregunta', rr);
+  rr = await procesarWebhook(wh([{ ...txt(J, ''), type: 'interactive', text: undefined, interactive: { type: 'button_reply', button_reply: { id: 'apr:si:ABC234', title: 'Sí' } } }]), cx);
+  check(rr[0] === 'registro: aprobada' && dec.at(-1)[2] === true && /TK9/.test(cuerpoDe(ultimo(N))), 'Con el sí, la persona recibe su link para los comités', rr);
+}
+
 step('16. Registro por invitación: «CONFIRMAR <código>» confirma el número y entrega el link de la cadena');
 {
   const AC = almacenMemoria(); const pedidos = [];
@@ -254,7 +277,7 @@ step('16. Registro por invitación: «CONFIRMAR <código>» confirma el número 
   const N = '573001239876';
   let rr = await procesarWebhook(wh([txt(N, 'CONFIRMAR abc234')]), cx);
   check(rr[0] === 'registro: confirmado capitan_mesa' && pedidos[0][0] === 'ABC234' && pedidos[0][1] === N, 'Confirma el código desde su número aunque no esté todavía en la lista del piloto', [rr, pedidos]);
-  const t = cuerpoDe(ultimo(N));
+  const t = enviados.filter(x => x.to === N).slice(-2).map(cuerpoDe).join('\n');
   check(/Hola, Laura/.test(t) && /Capitán de mesa local/.test(t) && t.includes(APP.replace(/\/+$/, '') + '/r/TOK1'), 'Le responde con su rol y el link para invitar a sus capitanes de comité', t);
   rr = await procesarWebhook(wh([txt(N, 'confirmar ZZZ999')]), cx);
   check(rr[0] === 'registro: código no existe' && /No encuentro ese código/.test(cuerpoDe(ultimo(N))), 'Código inventado: le dice que revise', rr);
