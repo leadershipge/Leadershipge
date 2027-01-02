@@ -6,7 +6,7 @@ import { createHmac } from 'node:crypto';
 import { MARCADO, CODIGO } from '../supabase/functions/_compartido/portal.js';
 import { crearMotor } from '../supabase/functions/_compartido/motor.ts';
 import { firmaMeta, verificacion, leerWebhook, aGraph, variables, plantillaDe, e164, puedeEnviar } from '../supabase/functions/_compartido/meta.ts';
-import { procesarWebhook, procesarCron, despachar, motorCompartido } from '../supabase/functions/_compartido/servidor.ts';
+import { procesarWebhook, procesarCron, despachar, motorCompartido, almacenSupabase } from '../supabase/functions/_compartido/servidor.ts';
 
 const R = []; const check = (c, m, d) => { R.push(!!c); console.log((c ? 'PASS ' : 'FAIL ') + m + (!c && d != null ? '  :: ' + (typeof d === 'string' ? d : JSON.stringify(d)).slice(0, 400) : '')); };
 const step = t => console.log('\n== ' + t);
@@ -237,6 +237,10 @@ step('15. «Olvidé mi contraseña» por WhatsApp: link de un solo uso');
   AC.ajustes = { envio_real: true, solo_numeros: [] };
   rr = await procesarWebhook(wh([txt(CAP, 'olvidé el evento de mañana')]), cx);
   check(!/^clave/.test(rr[0]), 'Otros textos con «olvidé» siguen al asistente normal', rr);
+  // La vista previa de WhatsApp abre el link antes que la persona: no puede ser el de Supabase (/verify), que se gasta al abrirlo
+  const T = 'a1b2c3d4'.repeat(7); const sbF = { auth: { admin: { generateLink: async () => ({ data: { properties: { action_link: 'https://x.supabase.co/auth/v1/verify?token=' + T, hashed_token: T } }, error: null }) } } };
+  const lk = await almacenSupabase(sbF).linkRecuperacion('laura@x.co', 'https://app.leadershipamericas.com/');
+  check(lk === 'https://app.leadershipamericas.com/#clave=' + T, 'El link abre el portal con el token después del #: la vista previa de WhatsApp no lo gasta', lk);
 }
 
 step('16. Registro por invitación: «CONFIRMAR <código>» confirma el número y entrega el link de la cadena');

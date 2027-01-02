@@ -1,4 +1,4 @@
-// Edge Function boletas-pagos: lee cada 10 minutos el archivo de control de cada evento y confirma los pedidos que cuadran.
+// Edge Function boletas-pagos: lee cada minuto el archivo de control de cada evento y confirma los pedidos que cuadran.
 // La llama pg_cron (supabase/boletas-cron.sql) con x-cron-secreto = WA_CRON_SECRETO.
 // Secretos: WA_CRON_SECRETO y GOOGLE_CUENTA_SERVICIO (el JSON de la cuenta de servicio). El archivo se comparte con ese correo como Lector.
 // Desplegar: supabase functions deploy boletas-pagos --no-verify-jwt   (la protege el secreto del encabezado)
